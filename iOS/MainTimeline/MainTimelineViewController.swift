@@ -167,15 +167,17 @@ final class MainTimelineViewController: UIViewController, UndoableCommandRunner 
 		// If the first responder is the WKWebView (ArticleWebView) we don’t want to supply any keyboard
 		// commands that the system is looking for by going up the responder chain. They will interfere with
 		// the WKWebViews built in hardware keyboard shortcuts, specifically the up and down arrow keys.
-		guard let current = UIResponder.currentFirstResponder, !(current is ArticleWebView) else { return nil }
+		guard let current = UIResponder.currentFirstResponder, !(current is ArticleWebView) else {
+			return nil
+		}
 
 		guard isNextUnreadButtonFocused else {
-			return keyboardManager.keyCommands
+			return AppCommands.keyCommands(for: .timeline)
 		}
 		// While the Next button has focus, its keys replace the commands that use the same keys.
 		let buttonKeyCommands = nextUnreadButtonKeyCommands
 		let buttonInputs = Set(buttonKeyCommands.compactMap { $0.input })
-		let otherKeyCommands = keyboardManager.keyCommands.filter { keyCommand in
+		let otherKeyCommands = AppCommands.keyCommands(for: .timeline).filter { keyCommand in
 			guard let input = keyCommand.input else {
 				return true
 			}
@@ -206,7 +208,6 @@ final class MainTimelineViewController: UIViewController, UndoableCommandRunner 
 
 	// MARK: Private Constants
 	private let searchController = UISearchController(searchResultsController: nil)
-	private let keyboardManager = KeyboardManager(type: .timeline)
 	private static let logger = Logger(subsystem: Logger.nnwSubsystem, category: "MainTimelineViewController")
 	/// Cells queued within this interval, such as for several thumbnail downloads that failed, are reloaded together.
 	private static let cellReloadDelay: TimeInterval = 0.1
@@ -592,16 +593,6 @@ final class MainTimelineViewController: UIViewController, UndoableCommandRunner 
 	}
 
 	// MARK: - IBActions
-
-	@objc func openInBrowser(_ sender: Any?) {
-		assert(coordinator != nil)
-		coordinator?.showBrowserForCurrentArticle()
-	}
-
-	@objc func openInAppBrowser(_ sender: Any?) {
-		assert(coordinator != nil)
-		coordinator?.showInAppBrowser()
-	}
 
 	@IBAction func toggleFilter(_ sender: Any) {
 		assert(coordinator != nil)
@@ -1323,8 +1314,8 @@ private extension MainTimelineViewController {
 		let activateTitle = NSLocalizedString("Go to Next Feed or Folder", comment: "Keyboard command: activates the Next button after the last article")
 		let unfocusTitle = NSLocalizedString("Back to Articles", comment: "Keyboard command: moves keyboard focus from the Next button back to the articles")
 		let activateInputs = ["\r", " "]
-		var keyCommands = activateInputs.map { KeyboardManager.createKeyCommand(title: activateTitle, action: "activateNextUnreadButton:", input: $0, modifiers: []) }
-		keyCommands.append(KeyboardManager.createKeyCommand(title: unfocusTitle, action: "unfocusNextUnreadButton:", input: UIKeyCommand.inputEscape, modifiers: []))
+		var keyCommands = activateInputs.map { AppCommands.keyCommand(title: activateTitle, action: #selector(activateNextUnreadButton(_:)), input: $0) }
+		keyCommands.append(AppCommands.keyCommand(title: unfocusTitle, action: #selector(unfocusNextUnreadButton(_:)), input: UIKeyCommand.inputEscape))
 		return keyCommands
 	}
 
