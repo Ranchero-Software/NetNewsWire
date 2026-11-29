@@ -86,17 +86,19 @@ body > header a:link,
 body > header a:visited {
 	color: var(--header-color);
 }
+
 body > header .headerTable {
 	width: 100%;
 }
+
 body > header .headerTable td,
 body > header .headerTable th {
 	color: var(--header-color);
 	padding: 0.2em;
 	border: none;
 	font-family: sans-serif;
-	font-size: 0.9rem;
 }
+
 body > header .headerTable td.avatar {
 	width: 33%;
 }
@@ -384,20 +386,11 @@ a.footnote:hover,
 		word-break: break-word;
 		-webkit-hyphens: auto;
 		-webkit-text-size-adjust: none;
-		font-size: calc([[font-size]]px + 2px);
-	}
-
-	figcaption {
-		font-size: calc([[font-size]]px + 0px);
-	}
-	
-	code,
-	pre {
-		font-size: calc([[font-size]]px - 2px);
+		--article-font-size: calc([[font-size]]px + 2px);
 	}
 
 	.articleTitle h1 {
-		font-size: 1.5em;
+		font-size: calc(var(--article-font-size) + 10px);
 	}
 
 	pre {
@@ -419,72 +412,31 @@ a.footnote:hover,
 		padding-right: 48px;
 		font-family: Charter, Georgia, sans-serif;
 	}
-
-	.smallText {
-		font-size: 14px;
+	
+	body:has(.smallText) { 
+		--article-font-size: 14px;
+	}
 		
-		figcaption {
-			font-size: 12px;
-		}
-		
-		code,
-		pre {
-			font-size: 10px;
-		}
+	body:has(.mediumText)  { 
+		--article-font-size: 16px;
 	}
 	
-	.mediumText {
-		font-size: 16px;
-		
-		figcaption {
-			font-size: 14px;
-		}
-	
-		code,
-		pre {
-			font-size: 12px;
-		}
+	body:has(.largeText) { 
+		--article-font-size: 18px;
 	}
 	
-	.largeText {
-		font-size: 18px;
-	
-	 	figcaption {
-			font-size: 16px;
-		}
-	
-		code,
-		pre {
-			font-size: 14px;
-		}
+	body:has(.xlargeText)  { 
+		--article-font-size: 20px;
 	}
-
-	.xlargeText {
-		font-size: 20px;
 	
-		figcaption {
-			font-size: 18px;
-		}
-			
-		code,
-		pre {
-			font-size: 16px;
-		}	
+	body:has(.xxlargeText) {
+		--article-font-size: 22px;
 	}
-
-	.xxlargeText {
-		font-size: 22px;
-			
-		figcaption {
-			font-size: 20px;
-		}
 	
-		code,
-		pre {
-			font-size: 18px;
-		}
+	.articleTitle h1 { 
+		font-size: calc(var(--article-font-size) + 12px);
 	}
-
+	
 	pre {
 		border: 1px solid var(--primary-accent-color);
 		padding: 10px;
@@ -495,12 +447,63 @@ a.footnote:hover,
 	}
 }
 
+/* font-sizes */
+body > header .headerTable td, 
+body > header .headerTable th { 
+	font-size: calc(var(--article-font-size) - 4px);
+}
+
+.articleDateline {
+	font-size: calc(var(--article-font-size) - 2px);
+}
+
+.articleDatelineTitle {
+	font-size: calc(var(--article-font-size) - 0px);
+}
+
+div.externalLink {
+	font-size: calc(var(--article-font-size) - 4px);
+}
+
+.nnw-enclosure-caption {
+	font-size: calc(var(--article-font-size) - 2px);
+}
+
+.articleBody { 
+	font-size: var(--article-font-size); 
+}
+
+figcaption {
+	font-size: calc(1em - 2px);
+}
+
 small {
 	font-size: calc(1em - 2px);
 }
 
 figcaption small {
 	font-size: calc(1em - 0px);
+}
+
+code,
+pre {
+	font-size: calc(1em - 4px);
+}
+
+sup {
+	font-size: calc(1em - 3.5px);
+}
+
+sup:has(a.footnote[href^="#fn"]) {
+  font-size: calc(var(--article-font-size) * .675);
+}
+
+a.footnote[href^="#fn"] {
+	font-size: 1em;
+}
+
+.newsfoot-footnote-popover {
+  font-size: calc(var(--article-font-size) - 2px);
 }
 
 /* Substack */
@@ -511,7 +514,7 @@ figcaption small {
 .image-link-expand .icon-container:hover svg {
 	text-shadow: 0 1px rgba(0, 0, 0, 2);
 	opacity: 0.8;
-	stroke: color-mix(in hsl, var(--link-underline-color), firebrick 70%)
+	stroke: color-mix(in hsl, var(--link-underline-color), firebrick 70%);
 }
 
 /* WordPress */
@@ -564,6 +567,13 @@ div:has([href*="macworld.com/newsletters/signup"]) :is(figcaption, button.lightb
 body:has(a.feedlink[href="https://daringfireball.net/"]) {
 	audio {
 		width: 100%;
+	}
+}
+
+/* The eBook Reader.com */
+body:has(a.feedlink[href="https://blog.the-ebook-reader.com/"]) {
+	.nnw-primary-media {
+		display: none;
 	}
 }
 
