@@ -48,9 +48,6 @@
         }
       }
     },
-    "A username and password are required." : {
-      "comment" : "Credentials Error"
-    },
     "A web browser will open the Feedly login for you to authorize access." : {
       "comment" : "Alert informative text when adding a Feedly account and waiting for authorization from the user.",
       "localizations" : {
@@ -189,7 +186,7 @@
       "comment" : "Credentials Error"
     },
     "API Token" : {
-      "comment" : "Miniflux authentication mode and token field"
+      "comment" : "API Token"
     },
     "API URL: https://fresh.rss.net/api/greader.php" : {
       "comment" : "FreshRSS API Helper"
@@ -264,14 +261,14 @@
         }
       }
     },
+    "Authentication" : {
+      "comment" : "Authentication"
+    },
     "Author‘s website:" : {
       "comment" : "Author's Website"
     },
     "Author’s website:\n%@" : {
       "comment" : "Authors website"
-    },
-    "Authentication" : {
-      "comment" : "Miniflux authentication mode picker"
     },
     "Automatic" : {
       "comment" : "Automatic"
@@ -286,7 +283,7 @@
       "comment" : "Feed finder"
     },
     "Can’t Add iCloud Account" : {
-      "comment" : "CloudKit account setup failure description — iCloud Drive not enabled."
+      "comment" : "CloudKit account setup failure description — iCloud not available."
     },
     "Can’t add this feed because of a download error: “%@”" : {
       "comment" : "Feed finder"
@@ -532,7 +529,7 @@
       "comment" : "No FreshRSS"
     },
     "Don’t have a Miniflux instance?" : {
-      "comment" : "No Miniflux"
+      "comment" : "Don’t have a Miniflux instance?"
     },
     "Don’t have a The Old Reader account?" : {
       "comment" : "No OldReader"
@@ -672,7 +669,7 @@
       "comment" : "Find in Article"
     },
     "Find out more" : {
-      "comment" : "No FreshRSS Button\nNo Miniflux Button"
+      "comment" : "Find out more"
     },
     "Find Out More" : {
       "comment" : "Find Out More"
@@ -826,9 +823,6 @@
     },
     "Invalid API URL." : {
       "comment" : "Invalid API URL"
-    },
-    "Invalid credentials." : {
-      "comment" : "Credentials Error"
     },
     "Invalid email/password combination." : {
       "comment" : "Credentials Error"
@@ -1111,7 +1105,7 @@
     "Open Settings" : {
       "comment" : "Open Settings button"
     },
-    "Open Settings to configure iCloud and enable iCloud Drive." : {
+    "Open Settings to sign in to iCloud and turn on iCloud for NetNewsWire." : {
       "comment" : "CloudKit account setup recovery suggestion"
     },
     "Open System Preferences" : {
@@ -1120,7 +1114,7 @@
     "Open System Settings" : {
       "comment" : "Open System Settings button"
     },
-    "Open System Settings to configure iCloud and enable iCloud Drive." : {
+    "Open System Settings to sign in to iCloud and turn on iCloud for NetNewsWire." : {
       "comment" : "CloudKit account setup recovery suggestion"
     },
     "Open Theme Folder" : {
@@ -1136,7 +1130,7 @@
       "comment" : "Overwrite"
     },
     "Password" : {
-      "comment" : "Password field placeholder"
+      "comment" : "Password"
     },
     "Pending" : {
       "comment" : "Pending"
@@ -1370,13 +1364,13 @@
     "Sidebar" : {
       "comment" : "Sidebar"
     },
-    "Sign in to your BazQux account and sync your feeds across your devices. Your username and password will be encrypted and stored in Keychain.\n\nDon’t have a BazQux account?" : {
+    "Sign in to your BazQux account and sync your feeds across your devices. Your username and password will be stored securely in your keychain.\n\nDon’t have a BazQux account?" : {
       "comment" : "BazQux"
     },
     "Sign in to your BazQux account." : {
       "comment" : "BazQux"
     },
-    "Sign in to your Feedbin account and sync your feeds across your devices. Your username and password will be encrypted and stored in Keychain.\n\nDon’t have a Feedbin account?" : {
+    "Sign in to your Feedbin account and sync your feeds across your devices. Your username and password will be stored securely in your keychain.\n\nDon’t have a Feedbin account?" : {
       "comment" : "Feedbin"
     },
     "Sign in to your Feedbin account." : {
@@ -1385,28 +1379,28 @@
     "Sign in to your FreshRSS account." : {
       "comment" : "FreshRSS"
     },
-    "Sign in to your FreshRSS instance and sync your feeds across your devices. Your username and password will be encrypted and stored in Keychain.\n\nDon’t have a FreshRSS instance?" : {
+    "Sign in to your FreshRSS instance and sync your feeds across your devices. Your username and password will be stored securely in your keychain.\n\nDon’t have a FreshRSS instance?" : {
       "comment" : "FreshRSS"
     },
-    "Sign in to your Inoreader account and sync your feeds across your devices. Your username and password will be encrypted and stored in Keychain.\n\nDon’t have an Inoreader account?" : {
+    "Sign in to your Inoreader account and sync your feeds across your devices. Your username and password will be stored securely in your keychain.\n\nDon’t have an Inoreader account?" : {
       "comment" : "Inoreader"
     },
     "Sign in to your Inoreader account." : {
       "comment" : "Inoreader"
     },
     "Sign in to your Miniflux account." : {
+      "comment" : "Sign in to your Miniflux account."
+    },
+    "Sign in to your Miniflux instance and sync your feeds across your devices. Your credentials will be stored securely in your keychain.\n\nDon’t have a Miniflux instance?" : {
       "comment" : "Miniflux"
     },
-    "Sign in to your Miniflux instance and sync your feeds across your devices. Your credentials will be encrypted and stored in Keychain.\n\nDon’t have a Miniflux instance?" : {
-      "comment" : "Miniflux"
-    },
-    "Sign in to your NewsBlur account and sync your feeds across your devices. Your username and password will be encrypted and stored in Keychain.\n\nDon’t have a NewsBlur account?" : {
+    "Sign in to your NewsBlur account and sync your feeds across your devices. Your username and password will be stored securely in your keychain.\n\nDon’t have a NewsBlur account?" : {
       "comment" : "NewsBlur"
     },
     "Sign in to your NewsBlur account." : {
       "comment" : "SignIn"
     },
-    "Sign in to your The Old Reader account and sync your feeds across your devices. Your username and password will be encrypted and stored in Keychain.\n\nDon’t have a The Old Reader account?" : {
+    "Sign in to your The Old Reader account and sync your feeds across your devices. Your username and password will be stored securely in your keychain.\n\nDon’t have a The Old Reader account?" : {
       "comment" : "TOR"
     },
     "Sign in to your The Old Reader account." : {
@@ -1753,11 +1747,11 @@
     "Use iCloud" : {
       "comment" : "Use iCloud button"
     },
+    "Username" : {
+      "comment" : "Username"
+    },
     "Username and password are required." : {
       "comment" : "Credentials Error"
-    },
-    "Username and Password" : {
-      "comment" : "Miniflux authentication mode"
     },
     "Username or Email" : {
       "comment" : "Username field placeholder"

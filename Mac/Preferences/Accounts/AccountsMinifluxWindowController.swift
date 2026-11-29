@@ -2,6 +2,7 @@
 //  AccountsMinifluxWindowController.swift
 //  NetNewsWire
 //
+//  Created by Dave Marquard on 7/15/26.
 //  Copyright © 2026 Ranchero Software. All rights reserved.
 //
 
@@ -12,60 +13,72 @@ import Secrets
 
 final class AccountsMinifluxWindowController: NSWindowController {
 
-	@IBOutlet var titleImageView: NSImageView!
-	@IBOutlet var titleLabel: NSTextField!
+	@IBOutlet var titleImageView: NSImageView?
+	@IBOutlet var titleLabel: NSTextField?
 
-	@IBOutlet var gridView: NSGridView!
-	@IBOutlet var progressIndicator: NSProgressIndicator!
-	@IBOutlet var usernameTextField: NSTextField!
-	@IBOutlet var apiURLTextField: NSTextField!
-	@IBOutlet var passwordTextField: NSSecureTextField!
-	@IBOutlet var apiTokenTextField: NSSecureTextField!
-	@IBOutlet var authModeControl: NSSegmentedControl!
-	@IBOutlet var createAccountButton: NSButton!
-	@IBOutlet var errorMessageLabel: NSTextField!
-	@IBOutlet var actionButton: NSButton!
-	@IBOutlet var noAccountTextField: NSTextField!
+	@IBOutlet var gridView: NSGridView?
+	@IBOutlet var progressIndicator: NSProgressIndicator?
+	@IBOutlet var usernameTextField: NSTextField?
+	@IBOutlet var apiURLTextField: NSTextField?
+	@IBOutlet var passwordTextField: NSSecureTextField?
+	@IBOutlet var apiTokenTextField: NSSecureTextField?
+	@IBOutlet var authenticationPopUpButton: NSPopUpButton?
+	@IBOutlet var createAccountButton: NSButton?
+	@IBOutlet var errorMessageLabel: NSTextField?
+	@IBOutlet var actionButton: NSButton?
+	@IBOutlet var noAccountTextField: NSTextField?
 
 	var account: Account?
 
 	private weak var hostWindow: NSWindow?
 
-	/// Fixed row indices in `gridView`: API URL, Username, Password, API Token.
-	private let usernameRowIndex = 1
-	private let passwordRowIndex = 2
-	private let apiTokenRowIndex = 3
+	private let labelColumnIndex = 0
+	private let usernameRowIndex = 2
+	private let passwordRowIndex = 3
+	private let apiTokenRowIndex = 4
+
+	private enum AuthMode: Int {
+		case usernameAndPassword = 0
+		case apiToken = 1
+	}
+
+	private var isTokenMode: Bool {
+		authenticationPopUpButton?.selectedTag() == AuthMode.apiToken.rawValue
+	}
 
 	convenience init() {
 		self.init(windowNibName: NSNib.Name("AccountsMiniflux"))
 	}
 
 	override func windowDidLoad() {
-		titleImageView.image = Assets.Images.accountMiniflux
-		titleLabel.stringValue = NSLocalizedString("Sign in to your Miniflux account.", comment: "Miniflux")
-		noAccountTextField.stringValue = NSLocalizedString("Don’t have a Miniflux instance?", comment: "No Miniflux")
-		createAccountButton.title = NSLocalizedString("Find out more", comment: "No Miniflux Button")
-		apiURLTextField.placeholderString = NSLocalizedString("https://miniflux.example.com", comment: "Miniflux API Helper")
+		titleImageView?.image = Assets.Images.accountMiniflux
+		titleLabel?.stringValue = NSLocalizedString("Sign in to your Miniflux account.", comment: "Sign in to your Miniflux account.")
+		noAccountTextField?.stringValue = NSLocalizedString("Don’t have a Miniflux instance?", comment: "Don’t have a Miniflux instance?")
+		createAccountButton?.title = NSLocalizedString("Find out more", comment: "Find out more")
+		apiURLTextField?.placeholderString = NSLocalizedString("https://miniflux.example.com", comment: "Miniflux API Helper")
 
-		authModeControl.selectedSegment = 0
+		authenticationPopUpButton?.menu?.item(withTag: AuthMode.usernameAndPassword.rawValue)?.title = NSLocalizedString("Password", comment: "Password")
+		authenticationPopUpButton?.menu?.item(withTag: AuthMode.apiToken.rawValue)?.title = NSLocalizedString("API Token", comment: "API Token")
+		authenticationPopUpButton?.selectItem(withTag: AuthMode.usernameAndPassword.rawValue)
 
 		if let account {
 			if let tokenCredentials = try? account.retrieveCredentials(type: .minifluxAPIToken) {
-				apiTokenTextField.stringValue = tokenCredentials.secret
-				authModeControl.selectedSegment = 1
+				apiTokenTextField?.stringValue = tokenCredentials.secret
+				authenticationPopUpButton?.selectItem(withTag: AuthMode.apiToken.rawValue)
 			} else if let basicCredentials = try? account.retrieveCredentials(type: .minifluxBasic) {
-				usernameTextField.stringValue = basicCredentials.username
-				authModeControl.selectedSegment = 0
+				usernameTextField?.stringValue = basicCredentials.username
+				authenticationPopUpButton?.selectItem(withTag: AuthMode.usernameAndPassword.rawValue)
 			}
-			apiURLTextField.stringValue = account.endpointURL?.absoluteString ?? ""
-			actionButton.title = NSLocalizedString("Update", comment: "Update")
+			apiURLTextField?.stringValue = account.endpointURL?.absoluteString ?? ""
+			actionButton?.title = NSLocalizedString("Update", comment: "Update")
 		} else {
-			actionButton.title = NSLocalizedString("Add", comment: "Add button")
+			actionButton?.title = NSLocalizedString("Add", comment: "Add button")
 		}
 
+		fixLabelColumnWidth()
 		updateAuthModeVisibility()
 		enableAutofill()
-		apiURLTextField.becomeFirstResponder()
+		apiURLTextField?.becomeFirstResponder()
 	}
 
 	// MARK: API
@@ -82,46 +95,48 @@ final class AccountsMinifluxWindowController: NSWindowController {
 	// MARK: Actions
 
 	@IBAction func cancel(_ sender: Any) {
-		hostWindow!.endSheet(window!, returnCode: NSApplication.ModalResponse.cancel)
+		guard let hostWindow, let window else {
+			return
+		}
+		hostWindow.endSheet(window, returnCode: NSApplication.ModalResponse.cancel)
 	}
 
 	@IBAction func action(_ sender: Any) {
-		errorMessageLabel.stringValue = ""
+		errorMessageLabel?.stringValue = ""
 
-		guard let apiURL = normalizedEndpointURL(from: apiURLTextField.stringValue) else {
-			errorMessageLabel.stringValue = NSLocalizedString("Invalid API URL.", comment: "Invalid API URL")
+		guard let apiURL = Miniflux.normalizedEndpointURL(from: apiURLTextField?.stringValue ?? "") else {
+			errorMessageLabel?.stringValue = NSLocalizedString("Invalid API URL.", comment: "Invalid API URL")
 			return
 		}
 
-		let isTokenMode = authModeControl.selectedSegment == 1
 		let credentials: Credentials
 
 		if isTokenMode {
-			let token = apiTokenTextField.stringValue.trimmingWhitespace
+			let token = apiTokenTextField?.stringValue.trimmingWhitespace ?? ""
 			guard !token.isEmpty else {
-				errorMessageLabel.stringValue = NSLocalizedString("An API token is required.", comment: "Credentials Error")
+				errorMessageLabel?.stringValue = NSLocalizedString("An API token is required.", comment: "Credentials Error")
 				return
 			}
 			credentials = Credentials(type: .minifluxAPIToken, username: "", secret: token)
 		} else {
-			let trimmedUsername = usernameTextField.stringValue.trimmingWhitespace
-			let password = passwordTextField.stringValue
+			let trimmedUsername = usernameTextField?.stringValue.trimmingWhitespace ?? ""
+			let password = passwordTextField?.stringValue ?? ""
 			guard !trimmedUsername.isEmpty, !password.isEmpty else {
-				errorMessageLabel.stringValue = NSLocalizedString("Username and password are required.", comment: "Credentials Error")
+				errorMessageLabel?.stringValue = NSLocalizedString("Username and password are required.", comment: "Credentials Error")
 				return
 			}
 			credentials = Credentials(type: .minifluxBasic, username: trimmedUsername, secret: password)
 		}
 
 		Task { @MainActor in
-			actionButton.isEnabled = false
-			progressIndicator.isHidden = false
-			progressIndicator.startAnimation(self)
+			actionButton?.isEnabled = false
+			progressIndicator?.isHidden = false
+			progressIndicator?.startAnimation(self)
 
 			@MainActor func stopAnimation() {
-				actionButton.isEnabled = true
-				progressIndicator.isHidden = true
-				progressIndicator.stopAnimation(self)
+				actionButton?.isEnabled = true
+				progressIndicator?.isHidden = true
+				progressIndicator?.stopAnimation(self)
 			}
 
 			do {
@@ -129,51 +144,52 @@ final class AccountsMinifluxWindowController: NSWindowController {
 				stopAnimation()
 
 				guard let validatedCredentials else {
-					errorMessageLabel.stringValue = NSLocalizedString("Invalid username/password combination, or invalid API token.", comment: "Credentials Error")
+					errorMessageLabel?.stringValue = NSLocalizedString("Invalid username/password combination, or invalid API token.", comment: "Credentials Error")
 					return
 				}
 
-				guard account != nil || !AccountManager.shared.duplicateServiceAccount(type: .miniflux, endpointURL: apiURL, username: validatedCredentials.username) else {
-					errorMessageLabel.stringValue = NSLocalizedString("There is already a Miniflux account for this user on this server.", comment: "Duplicate Error")
+				guard account != nil || !AccountManager.shared.duplicateServiceAccount(type: .miniflux, username: validatedCredentials.username, endpoint: apiURL) else {
+					errorMessageLabel?.stringValue = NSLocalizedString("There is already a Miniflux account for this user on this server.", comment: "Duplicate Error")
 					return
 				}
 
-				if account == nil {
+				let isNewAccount = account == nil
+				if isNewAccount {
 					account = AccountManager.shared.createAccount(type: .miniflux)
 				}
 
 				do {
+					// The Keychain key comes from the endpoint and username, so remove the old credentials before either changes.
+					try? account?.removeCredentials(type: .minifluxBasic)
+					try? account?.removeCredentials(type: .minifluxAPIToken)
 					account?.endpointURL = apiURL
-
-					// Remove any credentials of the other type so a stale token or
-					// password doesn't take precedence after switching auth modes.
-					let staleCredentialsType: CredentialsType = validatedCredentials.type == .minifluxAPIToken ? .minifluxBasic : .minifluxAPIToken
-					try? account?.removeCredentials(type: staleCredentialsType)
 					try account?.storeCredentials(validatedCredentials)
 
-					hostWindow?.endSheet(window!, returnCode: NSApplication.ModalResponse.OK)
-
-					let refreshingAccount = account
-					Task { @MainActor in
-						do {
-							try await refreshingAccount?.refreshAll()
-						} catch {
-							NSApplication.shared.presentError(error)
-						}
+					if let hostWindow, let window {
+						hostWindow.endSheet(window, returnCode: NSApplication.ModalResponse.OK)
 					}
+
+					account?.triggerRefreshAll()
 				} catch {
-					errorMessageLabel.stringValue = NSLocalizedString("Keychain error while storing credentials.", comment: "Credentials Error")
+					if isNewAccount, let account {
+						AccountManager.shared.deleteAccount(account)
+						self.account = nil
+					}
+					errorMessageLabel?.stringValue = NSLocalizedString("Keychain error while storing credentials.", comment: "Credentials Error")
 				}
 
 			} catch {
 				stopAnimation()
-				errorMessageLabel.stringValue = error.localizedDescription
+				errorMessageLabel?.stringValue = error.localizedDescription
 			}
 		}
 	}
 
 	@IBAction func createAccountWithProvider(_ sender: Any) {
-		NSWorkspace.shared.open(URL(string: "https://miniflux.app")!)
+		guard let url = URL(string: "https://miniflux.app") else {
+			return
+		}
+		NSWorkspace.shared.open(url)
 	}
 
 	@IBAction func authModeChanged(_ sender: Any) {
@@ -183,50 +199,25 @@ final class AccountsMinifluxWindowController: NSWindowController {
 	// MARK: Autofill
 
 	func enableAutofill() {
-		usernameTextField.contentType = .username
-		passwordTextField.contentType = .password
+		usernameTextField?.contentType = .username
+		passwordTextField?.contentType = .password
 	}
 
 	// MARK: Auth Mode
 
+	/// Hidden rows don’t count toward column width, so pin the label column to its widest label to keep the fields from shifting.
+	private func fixLabelColumnWidth() {
+		guard let gridView else {
+			return
+		}
+		let labelColumn = gridView.column(at: labelColumnIndex)
+		let labelWidths = (0..<labelColumn.numberOfCells).compactMap { labelColumn.cell(at: $0).contentView?.fittingSize.width }
+		labelColumn.width = labelWidths.max() ?? NSGridView.sizedForContent
+	}
+
 	private func updateAuthModeVisibility() {
-		let isTokenMode = authModeControl.selectedSegment == 1
-		gridView.row(at: usernameRowIndex).isHidden = isTokenMode
-		gridView.row(at: passwordRowIndex).isHidden = isTokenMode
-		gridView.row(at: apiTokenRowIndex).isHidden = !isTokenMode
+		gridView?.row(at: usernameRowIndex).isHidden = isTokenMode
+		gridView?.row(at: passwordRowIndex).isHidden = isTokenMode
+		gridView?.row(at: apiTokenRowIndex).isHidden = !isTokenMode
 	}
-
-	// MARK: URL Normalization
-
-	/// Trims whitespace, adds a `https://` scheme if none was given, drops a
-	/// trailing slash, and strips a trailing `/v1` path component in case the
-	/// user pasted the API URL rather than the instance's base URL —
-	/// e.g. `https://host/v1/` becomes `https://host`.
-	private func normalizedEndpointURL(from string: String) -> URL? {
-		var trimmed = string.trimmingWhitespace
-		guard !trimmed.isEmpty else {
-			return nil
-		}
-
-		if !trimmed.contains("://") {
-			trimmed = "https://" + trimmed
-		}
-
-		if trimmed.hasSuffix("/") {
-			trimmed = String(trimmed.dropLast())
-		}
-		if trimmed.hasSuffix("/v1") {
-			trimmed = String(trimmed.dropLast(3))
-		}
-		if trimmed.hasSuffix("/") {
-			trimmed = String(trimmed.dropLast())
-		}
-
-		guard !trimmed.isEmpty else {
-			return nil
-		}
-
-		return URL(string: trimmed)
-	}
-
 }
