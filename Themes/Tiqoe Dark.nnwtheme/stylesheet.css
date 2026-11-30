@@ -597,8 +597,8 @@ body:has(a.feedlink[href="https://blog.the-ebook-reader.com/"]) {
 	margin-block: 1em;
 	
 	img {
-	max-height: 66.6667vh;
-	width: auto;
+		max-height: 66.6667vh;
+		width: auto;
 	}
 }
 
