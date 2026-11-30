@@ -551,6 +551,17 @@ body:has(a.feedlink[href="https://www.propublica.org/"]) {
 	audio {
 		width: 100%;
 	}
+	
+	p:last-of-type:has(> a:first-child[href*="propublica.org/article"] + a:last-child[href="https://www.propublica.org"]) {
+	display: none;
+	}
+}
+
+/* Mozilla */
+body:has(a.feedlink[href="https://blog.mozilla.org/en/"]) {
+	p:last-of-type:has(> a:first-child[href*="blog.mozilla.org"] + a:last-child[href="https://blog.mozilla.org/en/"]) {
+	display: none;
+	}
 }
 
 /* TechCrunch → Reader View */
@@ -575,6 +586,18 @@ body:has(a.feedlink[href="https://blog.the-ebook-reader.com/"]) {
 	.nnw-primary-media {
 		display: none;
 	}
+}
+
+/* Blot.im */
+body:has(a.feedlink[href="https://ilovewasting.ink/"]) {
+	img[src*="blot.im"] {
+		max-height: 66.6667vh;
+		width: auto;
+	}
+	
+	div.two.column:has(> img[src*="blot.im"]) {
+		margin-block: 1em;
+	}	
 }
 
 /* Ghost */
