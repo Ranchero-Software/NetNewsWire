@@ -579,7 +579,7 @@ body:has(a.feedlink[href="https://blog.the-ebook-reader.com/"]) {
 
 /* Ghost */
 .kg-card.kg-audio-card {
-	audio{ 
+	audio { 
 		width: 100%; 
 	}
 	
