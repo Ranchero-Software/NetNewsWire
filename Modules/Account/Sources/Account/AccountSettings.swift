@@ -21,6 +21,7 @@ import RSWeb
 		case lastArticleFetchStartTime
 		case lastRefreshCompletedDate
 		case endpointURL
+		case detectedServerVersion
 		case externalID
 		case imported
 	}
@@ -127,6 +128,16 @@ import RSWeb
 				return
 			}
 			UserDefaults.standard.set(trimmed, forKey: defaultsKey(.endpointURL))
+		}
+	}
+
+	/// The version the sync server reports, for services whose endpoints vary by version.
+	var detectedServerVersion: String? {
+		get {
+			UserDefaults.standard.string(forKey: defaultsKey(.detectedServerVersion))
+		}
+		set {
+			UserDefaults.standard.set(newValue, forKey: defaultsKey(.detectedServerVersion))
 		}
 	}
 

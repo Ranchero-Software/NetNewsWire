@@ -82,6 +82,17 @@ final class MainFeedCollectionViewController: UICollectionViewController, Undoab
 	private var isApplyingSnapshot = false
 	private var queuedSidebarUpdates = [QueuedSidebarUpdate]()
 
+	// An animated apply that overlaps a sidebar width change can leave a stale cell on screen.
+	private var sidebarWidth: CGFloat = 0 {
+		didSet {
+			if sidebarWidth != oldValue {
+				sidebarWidthChangeDate = Date()
+			}
+		}
+	}
+	private var sidebarWidthChangeDate = Date.distantPast
+	private static let widthChangeAnimationSuppressionInterval: TimeInterval = 0.5
+
 	// Write via applySnapshot/reconfigureItems. Read via currentSidebarSnapshot
 	// and the lookup methods — in an apply completion if you need post-update state.
 	private var dataSource: UICollectionViewDiffableDataSource<String, SidebarItemNode>!
@@ -99,6 +110,7 @@ final class MainFeedCollectionViewController: UICollectionViewController, Undoab
 
 	override func viewDidLayoutSubviews() {
 		super.viewDidLayoutSubviews()
+		sidebarWidth = view.bounds.width
 		coordinator?.sidebarDidLayout()
 	}
 
@@ -190,15 +202,11 @@ final class MainFeedCollectionViewController: UICollectionViewController, Undoab
 
 	func registerForNotifications() {
 		NotificationCenter.default.addObserver(self, selector: #selector(unreadCountDidChange(_:)), name: .UnreadCountDidChange, object: nil)
-		NotificationCenter.default.addObserver(self, selector: #selector(faviconDidBecomeAvailable(_:)), name: .FaviconDidBecomeAvailable, object: nil)
-		// TODO: fix this temporary hack, which will probably require refactoring image handling.
-		// We want to know when to possibly reconfigure our cells with a new image, and we don’t
-		// always know when an image is available — but watching the .htmlMetadataAvailable Notification
-		// lets us know that it’s time to request an image.
-		NotificationCenter.default.addObserver(self, selector: #selector(faviconDidBecomeAvailable(_:)), name: .htmlMetadataAvailable, object: nil)
-		NotificationCenter.default.addObserver(self, selector: #selector(feedIconDidBecomeAvailable(_:)), name: .feedIconDidBecomeAvailable, object: nil)
+		NotificationCenter.default.addObserver(self, selector: #selector(handleFeedIconImageDidChange(_:)), name: .feedIconImageDidChange, object: nil)
+		NotificationCenter.default.addObserver(self, selector: #selector(handleGrayscaleIconsDidChange(_:)), name: .grayscaleIconsDidChange, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(feedSettingDidChange(_:)), name: .feedSettingDidChange, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(handleUnreadCountDisplaySettingDidChange(_:)), name: .unreadCountDisplaySettingDidChange, object: nil)
+		NotificationCenter.default.addObserver(self, selector: #selector(handleSidebarShowsIconsDidChange(_:)), name: .sidebarShowsIconsDidChange, object: nil)
 
 		registerForTraitChanges([UITraitPreferredContentSizeCategory.self], target: self, action: #selector(preferredContentSizeCategoryDidChange))
 	}
@@ -215,7 +223,10 @@ final class MainFeedCollectionViewController: UICollectionViewController, Undoab
 			guard let self else {
 				return nil
 			}
-			if indexPath.section == 0 { return UISwipeActionsConfiguration(actions: []) }
+			// The smart feeds section has an empty identifier. It’s absent when every smart feed is hidden.
+			if let sectionID = self.dataSource.sectionIdentifier(for: indexPath.section), sectionID.isEmpty {
+				return UISwipeActionsConfiguration(actions: [])
+			}
 			var actions = [UIContextualAction]()
 
 			// Set up the delete action
@@ -485,7 +496,7 @@ final class MainFeedCollectionViewController: UICollectionViewController, Undoab
 		}
 
 		// Animating a batch update while detached from a window strands cells too.
-		let animatingDifferences = animated && viewIfLoaded?.window != nil
+		let animatingDifferences = animated && viewIfLoaded?.window != nil && !isSidebarWidthChanging
 
 		isApplyingSnapshot = true
 		dataSource.apply(snapshot, animatingDifferences: animatingDifferences) { [weak self] in
@@ -508,6 +519,10 @@ final class MainFeedCollectionViewController: UICollectionViewController, Undoab
 	private func survivingItems(_ items: [SidebarItemNode], in snapshot: NSDiffableDataSourceSnapshot<String, SidebarItemNode>) -> [SidebarItemNode] {
 		let currentItems = Set(snapshot.itemIdentifiers)
 		return items.filter { currentItems.contains($0) }
+	}
+
+	private var isSidebarWidthChanging: Bool {
+		Date().timeIntervalSince(sidebarWidthChangeDate) < Self.widthChangeAnimationSuppressionInterval
 	}
 
 	private func finishSkippedSidebarUpdate(_ queuedUpdate: QueuedSidebarUpdate) {
@@ -630,7 +645,7 @@ final class MainFeedCollectionViewController: UICollectionViewController, Undoab
 		let title = NSLocalizedString("Mark All as Read", comment: "Command")
 		let articlesToMark = coordinator.articles
 
-		MarkAsReadAlertController.confirm(self, coordinator: coordinator, confirmTitle: title, sourceType: contentView) { [weak self] in
+		MarkAsReadAlertController.confirm(self, confirmTitle: title, sourceType: contentView) { [weak self] in
 			self?.coordinator.markAsReadAndShowSidebar(articlesToMark)
 		}
 	}
@@ -822,6 +837,7 @@ final class MainFeedCollectionViewController: UICollectionViewController, Undoab
 			cell.feedTitle.text = sidebarItem.nameForDisplay
 			cell.unreadCount = sidebarItem.unreadCount
 			cell.indentationLevel = indentationLevel
+			cell.showsIcon = AppDefaults.sidebarShowsIcons
 			configureIcon(cell, sidebarItem: sidebarItem)
 		}
 	}
@@ -833,6 +849,7 @@ final class MainFeedCollectionViewController: UICollectionViewController, Undoab
 		if let folder = node.representedObject as? Folder {
 			cell.folderTitle.text = folder.nameForDisplay
 			cell.unreadCount = folder.unreadCount
+			cell.showsIcon = AppDefaults.sidebarShowsIcons
 			configureIcon(cell, sidebarItem: folder)
 		}
 
@@ -843,9 +860,6 @@ final class MainFeedCollectionViewController: UICollectionViewController, Undoab
 
 	private func findHeaderViewForAccount(_ account: Account) -> MainFeedCollectionHeaderReusableView? {
 		guard let sectionIndex = dataSource.snapshot().sectionIdentifiers.firstIndex(of: account.accountID) else {
-			return nil
-		}
-		guard sectionIndex > 0 else { // Skip smart feeds.
 			return nil
 		}
 
@@ -885,7 +899,6 @@ final class MainFeedCollectionViewController: UICollectionViewController, Undoab
 	// MARK: - Notifications
 
 	@objc func preferredContentSizeCategoryDidChange() {
-		IconImageCache.shared.emptyCache()
 		reloadAllVisibleCells()
 	}
 
@@ -925,6 +938,16 @@ final class MainFeedCollectionViewController: UICollectionViewController, Undoab
 		reconfigureItems(dataSource.snapshot().itemIdentifiers)
 	}
 
+	@objc func handleSidebarShowsIconsDidChange(_ notification: Notification) {
+		// Only realized cells are reconfigured. Others pick up the setting when dequeued.
+		reconfigureItems(dataSource.snapshot().itemIdentifiers)
+	}
+
+	@objc func handleGrayscaleIconsDidChange(_ notification: Notification) {
+		// Only realized cells are reconfigured. Others pick up the setting when dequeued.
+		reconfigureItems(dataSource.snapshot().itemIdentifiers)
+	}
+
 	@objc func feedSettingDidChange(_ note: Notification) {
 		guard let feed = note.object as? Feed, let key = note.userInfo?[Feed.SettingUserInfoKey] as? Feed.SettingKey else {
 			return
@@ -934,12 +957,8 @@ final class MainFeedCollectionViewController: UICollectionViewController, Undoab
 		}
 	}
 
-	@objc func faviconDidBecomeAvailable(_ note: Notification) {
-		applyToAvailableCells(configureIcon)
-	}
-
-	@objc func feedIconDidBecomeAvailable(_ note: Notification) {
-		guard let feed = note.userInfo?[UserInfoKey.feed] as? Feed else {
+	@objc func handleFeedIconImageDidChange(_ notification: Notification) {
+		guard let feed = notification.userInfo?[UserInfoKey.feed] as? Feed else {
 			return
 		}
 		applyToCellsForRepresentedObject(feed, configureIcon(_:_:))
@@ -1294,7 +1313,6 @@ extension MainFeedCollectionViewController {
 			  feed.unreadCount > 0 else {
 			return nil
 		}
-		let articles = feed.fetchArticles()
 		guard let contentView = self.collectionView.cellForItem(at: indexPath)?.contentView else {
 				return nil
 		}
@@ -1306,7 +1324,8 @@ extension MainFeedCollectionViewController {
 		}
 
 		let action = UIAlertAction(title: title, style: .default) { [weak self] _ in
-			MarkAsReadAlertController.confirm(self, coordinator: self?.coordinator, confirmTitle: title, sourceType: contentView, cancelCompletion: cancel) { [weak self] in
+			MarkAsReadAlertController.confirm(self, confirmTitle: title, sourceType: contentView, cancelCompletion: cancel) { [weak self] in
+				let articles = feed.fetchUnreadArticles()
 				self?.coordinator.markAllAsRead(Array(articles), in: feed)
 				completion(true)
 			}
@@ -1390,7 +1409,7 @@ extension MainFeedCollectionViewController {
 		let localizedMenuText = NSLocalizedString("Mark All as Read in “%@”", comment: "Command")
 		let title = NSString.localizedStringWithFormat(localizedMenuText as NSString, sidebarItem.nameForDisplay) as String
 		let action = UIAction(title: title, image: Assets.Images.markAllAsRead) { [weak self] _ in
-			MarkAsReadAlertController.confirm(self, coordinator: self?.coordinator, confirmTitle: title, sourceType: contentView) { [weak self] in
+			MarkAsReadAlertController.confirm(self, confirmTitle: title, sourceType: contentView) { [weak self] in
 				let articles = sidebarItem.fetchUnreadArticles()
 				self?.coordinator.markAllAsRead(Array(articles), in: sidebarItem)
 			}
@@ -1407,7 +1426,7 @@ extension MainFeedCollectionViewController {
 		let localizedMenuText = NSLocalizedString("Mark All as Read in “%@”", comment: "Command")
 		let title = NSString.localizedStringWithFormat(localizedMenuText as NSString, account.nameForDisplay) as String
 		let action = UIAction(title: title, image: Assets.Images.markAllAsRead) { [weak self] _ in
-			MarkAsReadAlertController.confirm(self, coordinator: self?.coordinator, confirmTitle: title, sourceType: contentView) { [weak self] in
+			MarkAsReadAlertController.confirm(self, confirmTitle: title, sourceType: contentView) { [weak self] in
 				// If you don’t have this delay the screen flashes when it executes this code
 				DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
 					let articles = account.fetchArticles(.unread())

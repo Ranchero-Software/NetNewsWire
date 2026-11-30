@@ -52,7 +52,7 @@ final class FeedInspectorViewController: UITableViewController {
 		homePageLabel.text = feed.homePageURL
 		feedURLLabel.text = feed.url
 
-		NotificationCenter.default.addObserver(self, selector: #selector(feedIconDidBecomeAvailable(_:)), name: .feedIconDidBecomeAvailable, object: nil)
+		NotificationCenter.default.addObserver(self, selector: #selector(handleFeedIconImageDidChange(_:)), name: .feedIconImageDidChange, object: nil)
 
 		NotificationCenter.default.addObserver(self, selector: #selector(updateNotificationSettings), name: UIApplication.willEnterForegroundNotification, object: nil)
 
@@ -71,7 +71,7 @@ final class FeedInspectorViewController: UITableViewController {
 	}
 
 	// MARK: Notifications
-	@objc func feedIconDidBecomeAvailable(_ notification: Notification) {
+	@objc func handleFeedIconImageDidChange(_ notification: Notification) {
 		headerView?.iconView.iconImage = iconImage
 	}
 
@@ -144,15 +144,7 @@ extension FeedInspectorViewController {
 	}
 
 	override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
-		let cell = super.tableView(tableView, cellForRowAt: shift(indexPath))
-		if indexPath.section == 0 && indexPath.row == 1 {
-			guard let label = cell.contentView.subviews.filter({ $0.isKind(of: UILabel.self) })[0] as? UILabel else {
-				return cell
-			}
-			label.numberOfLines = 2
-			label.text = feed.notificationDisplayName.capitalized
-		}
-		return cell
+		super.tableView(tableView, cellForRowAt: shift(indexPath))
 	}
 
 	override func tableView(_ tableView: UITableView, titleForHeaderInSection section: Int) -> String? {

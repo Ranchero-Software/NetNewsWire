@@ -28,8 +28,6 @@ final class ArticleViewController: UIViewController {
 	@IBOutlet private weak var starBarButtonItem: UIBarButtonItem!
 	@IBOutlet private weak var actionBarButtonItem: UIBarButtonItem!
 
-	@IBOutlet private var searchBar: ArticleSearchBar!
-	@IBOutlet private var searchBarBottomConstraint: NSLayoutConstraint!
 	private var defaultControls: [UIBarButtonItem]?
 
 	private var pageViewController: UIPageViewController!
@@ -51,6 +49,10 @@ final class ArticleViewController: UIViewController {
 		}
 		return button
 	}()
+
+	private let fullScreenTapZone = UIView()
+	private var horizontalToolbarItems: [UIBarButtonItem]?
+	private var horizontalRightBarButtonItems: [UIBarButtonItem]?
 
 	weak var coordinator: SceneCoordinator!
 
@@ -117,6 +119,9 @@ final class ArticleViewController: UIViewController {
 	override var keyCommands: [UIKeyCommand]? {
 		return keyboardManager.keyCommands
 	}
+	override var canBecomeFirstResponder: Bool {
+		true
+	}
 
 	override func viewDidLoad() {
 		super.viewDidLoad()
@@ -124,6 +129,7 @@ final class ArticleViewController: UIViewController {
 		NotificationCenter.default.addObserver(self, selector: #selector(unreadCountDidChange(_:)), name: .UnreadCountDidChange, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(statusesDidChange(_:)), name: .StatusesDidChange, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(contentSizeCategoryDidChange(_:)), name: UIContentSizeCategory.didChangeNotification, object: nil)
+		NotificationCenter.default.addObserver(self, selector: #selector(handleArticleSwipeNavigationEnabledDidChange(_:)), name: .articleSwipeNavigationEnabledDidChange, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(willEnterForeground(_:)), name: UIApplication.willEnterForegroundNotification, object: nil)
 
 		let appearance = UINavigationBarAppearance()
@@ -132,18 +138,42 @@ final class ArticleViewController: UIViewController {
 		navigationItem.scrollEdgeAppearance = appearance
 		navigationItem.compactAppearance = appearance
 
-		let fullScreenTapZone = UIView()
 		NSLayoutConstraint.activate([
 			fullScreenTapZone.widthAnchor.constraint(equalToConstant: 150),
 			fullScreenTapZone.heightAnchor.constraint(equalToConstant: 44)
 		])
 		fullScreenTapZone.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(didTapNavigationBar)))
-		navigationItem.titleView = fullScreenTapZone
+		updateFullScreenTapZone()
+		#if compiler(>=6.4.2)
+		if #available(iOS 27.1, *) {
+			registerForTraitChanges(UITraitCollection.systemTraitsAffectingVerticalBarEdge) { (self: Self, _) in
+				self.updateFullScreenTapZone()
+				self.updateBarItemsForVerticalBar()
+			}
+		}
+		#endif
 
 		articleExtractorButton.addTarget(self, action: #selector(toggleArticleExtractor(_:)), for: .touchUpInside)
 		let articleExtractorBarButtonItem = UIBarButtonItem(customView: articleExtractorButton)
+		articleExtractorBarButtonItem.title = NSLocalizedString("Reader View", comment: "Reader View")
 
 		if #available(iOS 26, *) {
+			#if compiler(>=6.4)
+			// visibilityPriority is new in iOS 27.
+			if #available(iOS 27, *) {
+				readBarButtonItem.visibilityPriority = .standard
+				starBarButtonItem.visibilityPriority = .standard
+				nextUnreadBarButtonItem.visibilityPriority = .high
+				articleExtractorBarButtonItem.visibilityPriority = .low
+				actionBarButtonItem.visibilityPriority = .high
+			}
+			#endif
+			#if compiler(>=6.4.2)
+			// A custom view’s axes can’t be inferred, so without this the button sits outside the vertical bar.
+			if #available(iOS 27.1, *) {
+				articleExtractorBarButtonItem.axisBehavior = .verticalPreferred
+			}
+			#endif
 			toolbarItems?.insert(articleExtractorBarButtonItem, at: 5)
 		} else {
 			let flex = { UIBarButtonItem(barButtonSystemItem: .flexibleSpace, target: nil, action: nil) }
@@ -159,10 +189,13 @@ final class ArticleViewController: UIViewController {
 				actionBarButtonItem
 			]
 		}
+		horizontalToolbarItems = toolbarItems
+		horizontalRightBarButtonItems = navigationItem.rightBarButtonItems
+		updateBarItemsForVerticalBar()
 
 		pageViewController = UIPageViewController(transitionStyle: .scroll, navigationOrientation: .horizontal, options: [:])
 		pageViewController.delegate = self
-		pageViewController.dataSource = self
+		updatePageViewControllerDataSource()
 
 		// This code is to disallow paging if we scroll from the left edge.  If this code is removed
 		// PoppableGestureRecognizerDelegate will allow us to both navigate back and page back at the
@@ -203,13 +236,7 @@ final class ArticleViewController: UIViewController {
 			controller.hideBars()
 		}
 
-		// Search bar
-		searchBar.translatesAutoresizingMaskIntoConstraints = false
-		NotificationCenter.default.addObserver(self, selector: #selector(beginFind(_:)), name: .FindInArticle, object: nil)
-		NotificationCenter.default.addObserver(self, selector: #selector(endFind(_:)), name: .EndFindInArticle, object: nil)
-		NotificationCenter.default.addObserver(self, selector: #selector(keyboardWillChangeFrame(_:)), name: UIWindow.keyboardWillChangeFrameNotification, object: nil)
-		searchBar.delegate = self
-		view.bringSubviewToFront(searchBar)
+		NotificationCenter.default.addObserver(self, selector: #selector(handleFindInArticle(_:)), name: .FindInArticle, object: nil)
 
 		updateUI()
 	}
@@ -230,7 +257,6 @@ final class ArticleViewController: UIViewController {
 			navigationController?.navigationBar.topItem?.subtitle = nil
 		}
 		coordinator.isArticleViewControllerPending = false
-		searchBar.shouldBeginEditing = true
 		// Scoped to the article screen — restored in viewDidDisappear.
 		if let parentNavController = navigationController?.parent as? UINavigationController,
 			let gestureRecognizer = parentNavController.interactivePopGestureRecognizer {
@@ -244,13 +270,9 @@ final class ArticleViewController: UIViewController {
 
 	override func viewWillDisappear(_ animated: Bool) {
 		super.viewWillDisappear(animated)
-		if searchBar != nil && !searchBar.isHidden {
-			endFind()
-			searchBar.shouldBeginEditing = false
-		}
 		// Pass animated: false — animating the nav bar / toolbar visibility change during the
 		// disappear transition triggers an Auto Layout assertion (NSISEngine) and crashes.
-		currentWebViewController?.showBars(animated: false)
+		currentWebViewController?.restoreBars(animated: false)
 	}
 
 	override func viewDidDisappear(_ animated: Bool) {
@@ -327,6 +349,15 @@ final class ArticleViewController: UIViewController {
 		currentWebViewController?.fullReload()
 	}
 
+	@objc func handleArticleSwipeNavigationEnabledDidChange(_ notification: Notification) {
+		updatePageViewControllerDataSource()
+	}
+
+	/// A nil data source turns off swipe paging. `setViewControllers` still works.
+	func updatePageViewControllerDataSource() {
+		pageViewController.dataSource = AppDefaults.articleSwipeNavigationEnabled ? self : nil
+	}
+
 	@objc func willEnterForeground(_ note: Notification) {
 		// The toolbar will come back on you if you don't hide it again
 		if AppDefaults.logicalArticleFullscreenEnabled {
@@ -382,10 +413,19 @@ final class ArticleViewController: UIViewController {
 		coordinator.navigateToTimeline()
 	}
 
+	@objc func scrollLineDown(_ sender: Any?) {
+		currentWebViewController?.scrollLineDown()
+	}
+
+	@objc func scrollLineUp(_ sender: Any?) {
+		currentWebViewController?.scrollLineUp()
+	}
+
 	// MARK: API
 
+	// Focus this view controller rather than the web view, since the web view is replaced on each article change.
 	func focus() {
-		currentWebViewController?.focus()
+		becomeFirstResponder()
 	}
 
 	func canScrollDown() -> Bool {
@@ -420,73 +460,41 @@ final class ArticleViewController: UIViewController {
 // MARK: Find in Article
 public extension Notification.Name {
 	static let FindInArticle = Notification.Name("FindInArticle")
-	static let EndFindInArticle = Notification.Name("EndFindInArticle")
-}
-
-extension ArticleViewController: SearchBarDelegate {
-
-	func searchBar(_ searchBar: ArticleSearchBar, textDidChange searchText: String) {
-		currentWebViewController?.searchText(searchText) { found in
-			searchBar.resultsCount = found.count
-
-			if let index = found.index {
-				searchBar.selectedResult = index + 1
-			}
-		}
-	}
-
-	func doneWasPressed(_ searchBar: ArticleSearchBar) {
-		NotificationCenter.default.post(name: .EndFindInArticle, object: nil)
-	}
-
-	func nextWasPressed(_ searchBar: ArticleSearchBar) {
-		if searchBar.selectedResult < searchBar.resultsCount {
-			currentWebViewController?.selectNextSearchResult()
-			searchBar.selectedResult += 1
-		}
-	}
-
-	func previousWasPressed(_ searchBar: ArticleSearchBar) {
-		if searchBar.selectedResult > 1 {
-			currentWebViewController?.selectPreviousSearchResult()
-			searchBar.selectedResult -= 1
-		}
-	}
 }
 
 extension ArticleViewController {
 
-	@objc func beginFind(_ _: Any? = nil) {
-		searchBar.isHidden = false
-		navigationController?.setToolbarHidden(true, animated: true)
-		currentWebViewController?.additionalSafeAreaInsets.bottom = searchBar.frame.height
-		searchBar.becomeFirstResponder()
+	@objc func handleFindInArticle(_ notification: Notification) {
+		presentFindNavigator()
 	}
 
-	@objc func endFind(_ _: Any? = nil) {
-		searchBar.resignFirstResponder()
-		searchBar.isHidden = true
-		navigationController?.setToolbarHidden(false, animated: true)
-		currentWebViewController?.additionalSafeAreaInsets.bottom = 0
-		currentWebViewController?.endSearch()
+	override func find(_ sender: Any?) {
+		presentFindNavigator()
 	}
 
-	@objc func keyboardWillChangeFrame(_ notification: Notification) {
-		if !searchBar.isHidden,
-			let duration = notification.userInfo?[UIWindow.keyboardAnimationDurationUserInfoKey] as? Double,
-			let curveRaw = notification.userInfo?[UIWindow.keyboardAnimationCurveUserInfoKey] as? UInt,
-			let frame = notification.userInfo?[UIWindow.keyboardFrameEndUserInfoKey] as? CGRect {
+	override func findNext(_ sender: Any?) {
+		currentWebViewController?.findInteraction?.findNext()
+	}
 
-			let curve = UIView.AnimationOptions(rawValue: curveRaw)
-			let newHeight = view.safeAreaLayoutGuide.layoutFrame.maxY - frame.minY
-			currentWebViewController?.additionalSafeAreaInsets.bottom = newHeight + searchBar.frame.height + 10
-			self.searchBarBottomConstraint.constant = newHeight
-			UIView.animate(withDuration: duration, delay: 0, options: curve, animations: {
-				self.view.layoutIfNeeded()
-			})
+	override func findPrevious(_ sender: Any?) {
+		currentWebViewController?.findInteraction?.findPrevious()
+	}
+
+	// The web view handles Use Selection for Find while it has focus. When this view controller
+	// has focus instead, the web view isn’t in the responder chain, so pass it along.
+	override func useSelectionForFind(_ sender: Any?) {
+		currentWebViewController?.useSelectionForFind()
+	}
+
+	override func canPerformAction(_ action: Selector, withSender sender: Any?) -> Bool {
+		if action == #selector(useSelectionForFind(_:)) {
+			return currentWebViewController?.canUseSelectionForFind ?? false
 		}
+		if action == #selector(find(_:)) || action == #selector(findNext(_:)) || action == #selector(findPrevious(_:)) {
+			return currentWebViewController?.findInteraction != nil
+		}
+		return super.canPerformAction(action, withSender: sender)
 	}
-
 }
 
 // MARK: WebViewControllerDelegate
@@ -576,11 +584,13 @@ extension ArticleViewController: UIGestureRecognizerDelegate {
     }
 
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer) -> Bool {
-		let point = gestureRecognizer.location(in: nil)
-		if point.x > 40 {
+		// Paging is the only thing to hold back near the left edge. Refusing every other
+		// recognizer there also blocked the split view's reveal gesture, so an edge swipe
+		// did nothing over the article while it still worked alongside the toolbars.
+		guard otherGestureRecognizer === pageViewController.scrollViewInsidePageControl?.panGestureRecognizer else {
 			return true
 		}
-		return false
+		return gestureRecognizer.location(in: nil).x > 40
     }
 
 }
@@ -589,12 +599,41 @@ extension ArticleViewController: UIGestureRecognizerDelegate {
 
 private extension ArticleViewController {
 
+	func presentFindNavigator() {
+		currentWebViewController?.findInteraction?.presentFindNavigator(showingReplace: false)
+	}
+
 	func createWebViewController(_ article: Article?, updateView: Bool = true) -> WebViewController {
 		let controller = WebViewController()
 		controller.coordinator = coordinator
 		controller.delegate = self
 		controller.setArticle(article, updateView: updateView)
 		return controller
+	}
+
+	/// No tap zone with a vertical bar (Duo) — it would be the only thing in the top bar.
+	func updateFullScreenTapZone() {
+		#if compiler(>=6.4.2)
+		if #available(iOS 27.1, *), traitCollection.verticalBarEdge != .unspecified {
+			navigationItem.titleView = nil
+			return
+		}
+		#endif
+		navigationItem.titleView = fullScreenTapZone
+	}
+
+	/// With a vertical bar (Duo), Next Unread moves up below Previous and Next Article, near mid-column where the thumb rests.
+	/// <https://github.com/Ranchero-Software/NetNewsWire/issues/5566>
+	func updateBarItemsForVerticalBar() {
+		#if compiler(>=6.4.2)
+		if #available(iOS 27.1, *), traitCollection.verticalBarEdge != .unspecified {
+			toolbarItems = horizontalToolbarItems?.filter { $0 !== nextUnreadBarButtonItem }
+			navigationItem.rightBarButtonItems = [nextUnreadBarButtonItem, .fixedSpace()] + (horizontalRightBarButtonItems ?? [])
+			return
+		}
+		#endif
+		toolbarItems = horizontalToolbarItems
+		navigationItem.rightBarButtonItems = horizontalRightBarButtonItems
 	}
 
 	func syncArticleExtractorButtonState() {
