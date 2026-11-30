@@ -614,12 +614,12 @@ div.fluid-width-video-wrapper iframe[src*="youtube.com"][height="100%"] {
 }
 
 a[title="Download" i] .kg-file-card-icon svg {
-		fill: none;
-		stroke: currentColor;
-		max-height: 1.5em;
-		max-width: 1.5em;
-	}
+	fill: none;
+	stroke: currentColor;
+	max-height: 1.5em;
+	max-width: 1.5em;
 }
+
 
 /* 7.3 */
 .nnw-primary-image img,
