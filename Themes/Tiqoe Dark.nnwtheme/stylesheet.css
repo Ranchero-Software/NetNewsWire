@@ -613,6 +613,11 @@ div.fluid-width-video-wrapper iframe[src*="youtube.com"][height="100%"] {
 	max-height: 66.6667vh;
 }
 
+.kg-video-container video {
+	max-height: 66.6667vh;
+	width: auto;
+}
+
 a[title="Download" i] .kg-file-card-icon svg {
 	fill: none;
 	stroke: currentColor;
