@@ -577,6 +577,50 @@ body:has(a.feedlink[href="https://blog.the-ebook-reader.com/"]) {
 	}
 }
 
+/* Ghost */
+.kg-card.kg-audio-card {
+	audio{ 
+		width: 100%; 
+	}
+	
+	+ div.voiceover-caption {
+		font-size: calc(1em - 2px);
+		margin-block-end: 1em;
+	}
+}
+
+.kg-card.kg-embed-card iframe[src*="youtube.com"] {
+	width: 100%
+}
+
+.kg-gallery-image {
+	margin-block: 1em;
+	
+	img {
+	max-height: 66.6667vh;
+	width: auto;
+	}
+}
+
+#bodyContainer > img[src*="ghost.io"],
+#bodyContainer > img[src*="citationneeded.news"],
+.kg-card.kg-image-card img {
+	max-height: 66.6667vh;
+	width: auto;
+}
+
+div.fluid-width-video-wrapper iframe[src*="youtube.com"][height="100%"] {
+	max-height: 66.6667vh;
+}
+
+a[title="Download" i] .kg-file-card-icon svg {
+		fill: none;
+		stroke: currentColor;
+		max-height: 1.5em;
+		max-width: 1.5em;
+	}
+}
+
 /* 7.3 */
 .nnw-primary-image img,
 .nnw-enclosure-image img {
