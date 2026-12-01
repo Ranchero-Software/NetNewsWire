@@ -50,3 +50,37 @@ if (feedLink.href.includes("https://www.propublica.org/")) {
 	});
 }
 </script>
+
+<script type="module">
+const feedLink = document.querySelector(".feedlink");
+
+// xkcd
+if (feedLink.href.startsWith("https://xkcd.com/")) {
+	
+	// https://mtlynch.io/notes/xkcd-2x-resolution/
+	document.querySelectorAll("img[src*='imgs.xkcd.com']").forEach(img => {
+	  img.src = img.src.replace(/(?=\.\w+$)/, "_2x");
+	});
+}
+</script>
+
+<script type="module">
+// macOS
+if (!CSS.supports("-webkit-touch-callout", "none")) {
+
+	// xkcd
+	const feedLink = document.querySelector(".feedlink");
+
+	if (feedLink.href.startsWith("https://xkcd.com/")) {
+
+		document.querySelectorAll("img").forEach(img => {
+		
+			const a = document.createElement("a");
+			a.href = img.src;
+
+			img.before(a);
+			a.append(img);
+		});
+	}
+}
+</script>
