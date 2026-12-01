@@ -564,6 +564,13 @@ body:has(a.feedlink[href="https://blog.mozilla.org/en/"]) {
 	}
 }
 
+/* Boston.com */
+body:has(a.feedlink[href="https://www.boston.com/"]) {
+	p:last-of-type:has(> a:first-child[href*="boston.com"] + a:last-child[href="https://www.boston.com"]) {
+	display: none;
+	}
+}
+
 /* TechCrunch → Reader View */
 .affiliate-disclaimer-text:has([href*="techcrunch.com/techcrunch-affiliate-monetization-standards"]) {
 	display: none;
@@ -609,6 +616,7 @@ body:has(a.feedlink[href="https://ilovewasting.ink/"]) {
 	+ div.voiceover-caption {
 		font-size: calc(1em - 2px);
 		margin-block-end: 1em;
+		line-height: 1.3em;
 	}
 }
 
