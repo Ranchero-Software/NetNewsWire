@@ -554,21 +554,21 @@ body:has(a.feedlink[href="https://www.propublica.org/"]) {
 	}
 	
 	p:last-of-type:has(> a:first-child[href*="propublica.org/article"] + a:last-child[href="https://www.propublica.org"]) {
-	display: none;
+		display: none;
 	}
 }
 
 /* Mozilla */
 body:has(a.feedlink[href="https://blog.mozilla.org/en/"]) {
 	p:last-of-type:has(> a:first-child[href*="blog.mozilla.org"] + a:last-child[href="https://blog.mozilla.org/en/"]) {
-	display: none;
+		display: none;
 	}
 }
 
 /* Boston.com */
 body:has(a.feedlink[href="https://www.boston.com/"]) {
 	p:last-of-type:has(> a:first-child[href*="boston.com"] + a:last-child[href="https://www.boston.com"]) {
-	display: none;
+		display: none;
 	}
 }
 
@@ -664,7 +664,7 @@ a[title="Download" i] .kg-file-card-icon svg {
 	width: auto;
 }
 
-.nnw-primary-image-caption{
+.nnw-primary-image-caption {
 	line-height: 1.3em;
 	margin-block-start: .5em;
 }
