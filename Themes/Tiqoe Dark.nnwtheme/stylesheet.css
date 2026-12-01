@@ -622,7 +622,7 @@ body:has(a.feedlink[href="https://ilovewasting.ink/"]) {
 }
 
 .kg-card.kg-embed-card iframe[src*="youtube.com"] {
-	width: 100%
+	width: 100%;
 }
 
 .kg-gallery-image {
