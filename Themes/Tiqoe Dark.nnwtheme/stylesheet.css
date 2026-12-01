@@ -465,7 +465,8 @@ div.externalLink {
 	font-size: calc(var(--article-font-size) - 4px);
 }
 
-.nnw-enclosure-caption {
+.nnw-enclosure-caption,
+.nnw-primary-image-caption {
 	font-size: calc(var(--article-font-size) - 2px);
 }
 
@@ -661,6 +662,11 @@ a[title="Download" i] .kg-file-card-icon svg {
 .nnw-enclosure-image img {
 	max-height: 66.6667vh;
 	width: auto;
+}
+
+.nnw-primary-image-caption{
+	line-height: 1.3em;
+	margin-block-start: .5em;
 }
 
 .nnw-enclosure-audio {
