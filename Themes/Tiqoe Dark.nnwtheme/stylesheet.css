@@ -576,6 +576,12 @@ body:has(a.feedlink[href="https://www.boston.com/"]) {
 	}
 }
 
+/* xkcd */
+img {
+	max-height: 83.3333vh;
+	width: auto;
+}
+
 /* TechCrunch → Reader View */
 .affiliate-disclaimer-text:has([href*="techcrunch.com/techcrunch-affiliate-monetization-standards"]) {
 	display: none;
