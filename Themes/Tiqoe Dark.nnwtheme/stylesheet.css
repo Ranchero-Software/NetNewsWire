@@ -556,6 +556,10 @@ body:has(a.feedlink[href="https://www.propublica.org/"]) {
 	p:last-of-type:has(> a:first-child[href*="propublica.org/article"] + a:last-child[href="https://www.propublica.org"]) {
 		display: none;
 	}
+	
+	div:has(+ figcaption) > figure + figure:last-child {
+		margin-block-end: 0em;
+	}
 }
 
 /* Mozilla */
