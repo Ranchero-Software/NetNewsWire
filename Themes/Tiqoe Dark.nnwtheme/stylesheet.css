@@ -584,6 +584,14 @@ body:has(a.feedlink[href="https://xkcd.com/"]) {
 	}
 }
 
+/* Cat and Girl */
+body:has(a.feedlink[href="https://catandgirl.com/"]) {
+	img {
+		max-height: 100vh;
+		width: auto;
+	}
+}
+
 /* TechCrunch → Reader View */
 .affiliate-disclaimer-text:has([href*="techcrunch.com/techcrunch-affiliate-monetization-standards"]) {
 	display: none;
