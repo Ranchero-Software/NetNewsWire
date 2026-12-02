@@ -4,7 +4,7 @@ body {
 	margin-left: auto;
 	margin-right: auto;
 	overflow-wrap: break-word;
-	max-width: 44em;
+	max-width: 35.2em;
 	background-color: #17120f;
 	color: #c5c2c1;
 }
@@ -386,6 +386,7 @@ a.footnote:hover,
 		word-break: break-word;
 		-webkit-hyphens: auto;
 		-webkit-text-size-adjust: none;
+		/* On iOS, [[font-size]] is replaced by the user’s Dynamic Type Text Size setting as a unitless number */
 		--article-font-size: calc([[font-size]]px + 2px);
 	}
 
@@ -474,6 +475,11 @@ div.externalLink {
 	font-size: var(--article-font-size); 
 }
 
+/* Affects `body { max-width: 35.2em; }`. Keeps characters per line constant. Without it, 35.2em equals 35.2rem (563.2px, currently). */
+body {
+	font-size: var(--article-font-size);
+}
+
 figcaption {
 	font-size: calc(1em - 2px);
 }
@@ -559,6 +565,14 @@ body:has(a.feedlink[href="https://www.propublica.org/"]) {
 	
 	div:has(+ figcaption) > figure + figure:last-child {
 		margin-block-end: 0em;
+	}
+}
+
+/* Atavist Magazine */
+body:has(a.feedlink[href="https://magazine.atavist.com/"]) {
+	img {
+		max-height: 66.6667vh;
+		width: auto;
 	}
 }
 
@@ -692,12 +706,16 @@ a[title="Download" i] .kg-file-card-icon svg {
 .nnw-enclosure-audio {
 	display: flex;
 	flex-direction: column;
-	margin-block: 0 1em;
-	row-gap: 1em;
+	margin-block: 0 .8em;
+	row-gap: .8em;
 }
 
 .nnw-enclosure-caption {
 	order: -1;
+}
+
+.nnw-primary-media {
+margin-block: 1rem;
 }
 
 .nnw-primary-media:has(.nnw-enclosure-audio), 
