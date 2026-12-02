@@ -386,7 +386,7 @@ a.footnote:hover,
 		word-break: break-word;
 		-webkit-hyphens: auto;
 		-webkit-text-size-adjust: none;
-		/* On iOS, [[font-size]] is replaced by the user’s Dynamic Type Text Size setting as a unitless number */
+		/* On iOS, [[font-size]] is replaced by the user’s Dynamic Type Text Size setting as a unitless number. */
 		--article-font-size: calc([[font-size]]px + 2px);
 	}
 
