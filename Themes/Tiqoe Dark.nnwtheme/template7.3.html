@@ -20,6 +20,7 @@
 // macOS
 if (!CSS.supports("-webkit-touch-callout", "none")) {
 
+	// make each .nnw-enclosure-image img a link to its img file
 	document.querySelectorAll(".nnw-enclosure-image img").forEach(img => {
 
 		const a = document.createElement("a");
@@ -32,6 +33,7 @@ if (!CSS.supports("-webkit-touch-callout", "none")) {
 </script>
 
 <script>
+// `slice` WordPress → `sizes=auto,`
 const feedLink = document.querySelector(".feedlink");
 
 // TechCrunch → Reader View
@@ -44,6 +46,14 @@ if (feedLink.href.includes("techcrunch.com")) {
 
 // ProPublica
 if (feedLink.href.includes("https://www.propublica.org/")) {
+
+	document.querySelectorAll("img[sizes^='auto']").forEach(img => {
+		img.sizes = img.sizes.split(",").slice(1).join(",").trim();
+	});
+}
+
+// Atavist
+if (feedLink.href.includes("https://magazine.atavist.com/")) {
 
 	document.querySelectorAll("img[sizes^='auto']").forEach(img => {
 		img.sizes = img.sizes.split(",").slice(1).join(",").trim();
@@ -68,11 +78,12 @@ if (feedLink.href.startsWith("https://xkcd.com/")) {
 // macOS
 if (!CSS.supports("-webkit-touch-callout", "none")) {
 
-	// xkcd
 	const feedLink = document.querySelector(".feedlink");
-
+	
+	// xkcd
 	if (feedLink.href.startsWith("https://xkcd.com/")) {
-
+		
+		// make each img a link to its img file
 		document.querySelectorAll("img").forEach(img => {
 		
 			const a = document.createElement("a");
