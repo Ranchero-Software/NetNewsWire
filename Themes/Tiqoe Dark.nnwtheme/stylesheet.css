@@ -577,9 +577,11 @@ body:has(a.feedlink[href="https://www.boston.com/"]) {
 }
 
 /* xkcd */
-img {
-	max-height: 83.3333vh;
-	width: auto;
+body:has(a.feedlink[href="https://xkcd.com/"]) {
+	img {
+		max-height: 83.3333vh;
+		width: auto;
+	}
 }
 
 /* TechCrunch → Reader View */
