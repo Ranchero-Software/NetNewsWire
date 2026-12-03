@@ -98,6 +98,15 @@ import Articles
 		#expect(ArticleRenderer.primaryImage(imageLink: imageURL, thumbnailLink: nil, attachments: nil, body: body, bodyImageIdentities: ArticleRenderer.bodyImageIdentities(body, baseURL: nil)) == nil)
 	}
 
+	// xkcd via Feedbin on 2026-12-02: Feedbin’s image is the page’s og:image, the comic’s high-resolution copy.
+	@Test func bodyImageGetsHighResolutionCopyAsSrcset() {
+		let imageURL = "https://imgs.xkcd.com/comics/home_advice_2x.png"
+		let body = #"<img src="https://imgs.xkcd.com/comics/home_advice.png" title="'Hi, I can recommend the sprinkler model I used when I had that same problem with a wooden crate in my basement.'" alt="'Hi, I can recommend the sprinkler model I used when I had that same problem with a wooden crate in my basement.'" />"#
+
+		#expect(ArticleRenderer.primaryImage(imageLink: imageURL, thumbnailLink: nil, attachments: nil, body: body, bodyImageIdentities: ArticleRenderer.bodyImageIdentities(body, baseURL: nil)) == nil)
+		#expect(ArticleRenderer.addingHighResolutionSource(body, imageURL: imageURL, baseURL: nil).hasPrefix(#"<img srcset="https://imgs.xkcd.com/comics/home_advice_2x.png 2x" src="https://imgs.xkcd.com/comics/home_advice.png""#))
+	}
+
 	// Engadget’s “NHTSA investigates if Waymo robotaxis are still running school bus stop signs”:
 	// the enclosure is the body’s image with an `l-` prefix.
 	@Test func primaryImageSkippedWhenBodyHasEngadgetCopy() throws {
