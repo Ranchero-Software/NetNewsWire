@@ -578,6 +578,15 @@ body:has(a.feedlink[href="https://magazine.atavist.com/"]) {
 	audio {
 		inline-size: 100%;
 	}
+	
+	div[class*="wp"][style*="min-height"] {
+		min-height: 0 !important;
+	}
+	
+	.telex-audio-player__play-btn,
+	.telex-audio-player__controls {
+	display: none;
+	}
 }
 
 /* Mozilla */
