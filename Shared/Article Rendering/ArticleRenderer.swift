@@ -232,7 +232,11 @@ private extension ArticleRenderer {
 	}
 
 	private var articleCSS: String {
-		return try! MacroProcessor.renderedText(withTemplate: styleString(), substitutions: styleSubstitutions())
+		let css = try! MacroProcessor.renderedText(withTemplate: styleString(), substitutions: styleSubstitutions())
+		guard extractedArticle == nil, let feedSpecificCSS = ArticleRenderingSpecialCases.feedSpecificCSS(feedURL: article?.feed?.url) else {
+			return css
+		}
+		return css + "\n" + feedSpecificCSS
 	}
 
 	static var defaultStyleSheet: String = {

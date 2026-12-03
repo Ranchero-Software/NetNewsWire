@@ -116,6 +116,24 @@ struct ArticleRenderingSpecialCases {
 		return feedURLsWithTitleInContent.contains(feedURL)
 	}
 
+	// Hide clutter in Reactor’s post header.
+	private static let reactorAdditionalCSS = """
+		.post-hero-symbol, .post-hero-publish, .post-hero-caption-vertical, .post-hero-quick-access {
+			display: none;
+		}
+		"""
+
+	private static let feedSpecificCSSByFeedURL = [
+		"https://reactormag.com/feed/": reactorAdditionalCSS
+	]
+
+	static func feedSpecificCSS(feedURL: String?) -> String? {
+		guard let feedURL else {
+			return nil
+		}
+		return feedSpecificCSSByFeedURL[feedURL]
+	}
+
 	static func filterHTMLIfNeeded(baseURL: String, html: String) -> String {
 		var filteredHTML = removeLocationHrefRedirectScripts(html)
 
