@@ -458,18 +458,19 @@ final class TimelineViewController: NSViewController, UndoableCommandRunner, Unr
 	// MARK: - Actions
 
 	@objc func openArticleInBrowser(_ sender: Any?) {
-		let article: Article?
-
-		if let tableView = sender as? NSTableView, tableView === self.tableView, let clickedArticle = articles.articleAtRow(tableView.clickedRow) {
-			article = clickedArticle
-			if !clickedArticle.status.read {
-				markArticles(Set([clickedArticle]), statusKey: .read, flag: true)
-			}
-		} else {
-			article = oneSelectedArticle
+		guard let article = oneSelectedArticle else {
+			return
 		}
 
-		if let link = article?.preferredLink {
+		// A ⌘- or ⇧-double-click can leave a different article, or several, selected.
+		// <https://github.com/Ranchero-Software/NetNewsWire/issues/5581>
+		if let tableView = sender as? NSTableView, tableView === self.tableView {
+			guard let clickedArticle = articles.articleAtRow(tableView.clickedRow), ArticleIdentityKey(clickedArticle) == ArticleIdentityKey(article) else {
+				return
+			}
+		}
+
+		if let link = article.preferredLink {
 			Browser.open(link, invertPreference: NSApp.currentEvent?.modifierFlags.contains(.shift) ?? false)
 		}
 	}

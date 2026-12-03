@@ -20,11 +20,34 @@ final class TimelineTableView: NSTableView {
 	weak var keyboardDelegate: KeyboardDelegate?
 	weak var rowHeightDelegate: TimelineTableViewRowHeightDelegate?
 
+	private var lastMouseDownClickCount = 0
+	private var lastMouseDownTimestamp: TimeInterval = 0
+	private var uncountedClicks = 0
+
 	override func accessibilityLabel() -> String? {
 		return NSLocalizedString("Timeline", comment: "Timeline")
 	}
 
 	// MARK: - NSResponder
+
+	/// On macOS 27 the click that activates an inactive window doesn’t reach the table,
+	/// but the next click still counts it — so selecting an article would also open it.
+	/// Subtract clicks the table never received from `clickCount`.
+	/// <https://github.com/Ranchero-Software/NetNewsWire/issues/5584>
+	override func mouseDown(with event: NSEvent) {
+		let continuesClickSequence = event.clickCount == lastMouseDownClickCount + 1 && event.timestamp - lastMouseDownTimestamp <= NSEvent.doubleClickInterval
+		if !continuesClickSequence {
+			uncountedClicks = event.clickCount - 1
+		}
+		lastMouseDownClickCount = event.clickCount
+		lastMouseDownTimestamp = event.timestamp
+
+		guard uncountedClicks > 0, let adjustedEvent = NSEvent.mouseEvent(with: event.type, location: event.locationInWindow, modifierFlags: event.modifierFlags, timestamp: event.timestamp, windowNumber: event.windowNumber, context: nil, eventNumber: event.eventNumber, clickCount: event.clickCount - uncountedClicks, pressure: event.pressure) else {
+			super.mouseDown(with: event)
+			return
+		}
+		super.mouseDown(with: adjustedEvent)
+	}
 
 	override func keyDown(with event: NSEvent) {
 		if keyboardDelegate?.keydown(event, in: self) ?? false {
