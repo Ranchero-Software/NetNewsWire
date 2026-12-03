@@ -595,8 +595,11 @@ private extension DateParser {
 		if charsRead == 0 {
 			return 0
 		}
-		// "gmt" and "utc" both → 0.
+		// "gmt" and "utc" both → 0, unless an offset follows (`GMT-0800`).
 		if packed == gmtPacked || packed == utcPacked {
+			if i < slice.endIndex && (slice[i] == UInt8(ascii: "+") || slice[i] == UInt8(ascii: "-")) {
+				return parseNumericTimeZoneOffset(slice, startingIndex: i)
+			}
 			return 0
 		}
 		return timeZoneOffsets[packed] ?? 0

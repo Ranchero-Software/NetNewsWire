@@ -240,6 +240,9 @@ import Testing
 		                 Self.dateWithValues(2010, 6, 9, 0, 0, 0))
 		assertParsedDate("Wed, 09 Jun 2010 10:00:00 AEST",
 		                 Self.dateWithValues(2010, 6, 9, 0, 0, 0))
+		// JavaScript Date.toString(): offset follows GMT.
+		assertParsedDate("Wed Nov 25 2026 10:00:00 GMT-0800 (Pacific Standard Time)",
+		                 Self.dateWithValues(2026, 11, 25, 18, 0, 0))
 	}
 
 	@Test func timeZoneLowercaseZ() {
