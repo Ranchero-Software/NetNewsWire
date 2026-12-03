@@ -33,6 +33,7 @@ import ActivityLog
 
 	private var lastStatusRepairDate: Date?
 	private static let statusRepairInterval: TimeInterval = 1 * 60 * 60
+	private static let defaultPorts = ["http": 80, "https": 443]
 
 	public var isSuspended = false
 
@@ -186,6 +187,10 @@ import ActivityLog
 
 	// MARK: - API
 
+	public func isiCloudAvailable() async -> Bool {
+		await CloudKitAccountDelegate.isiCloudAvailable()
+	}
+
 	public func createAccount(type: AccountType) -> Account {
 		if type == .cloudKit {
 			if let existingiCloudAccount = iCloudAccount {
@@ -240,19 +245,40 @@ import ActivityLog
 	}
 
 	public func duplicateServiceAccount(type: AccountType, username: String?, endpoint: URL? = nil) -> Bool {
+		Self.duplicateServiceAccount(type: type, username: username, endpoint: endpoint, among: accounts)
+	}
+
+	/// Self-hosted services can have the same username on different servers, so when both endpoints are known, they must match too.
+	static func duplicateServiceAccount(type: AccountType, username: String?, endpoint: URL?, among accounts: [Account]) -> Bool {
 		guard type != .onMyMac else {
 			return false
 		}
-		for account in accounts {
-			if account.type == type && username == account.username {
-				// Self-hosted services can have the same username on different servers.
-				if let endpoint, let existingEndpoint = account.endpointURL, endpoint != existingEndpoint {
-					continue
-				}
+		let normalizedEndpoint = normalizedEndpointForComparison(endpoint)
+		return accounts.contains { account in
+			guard account.type == type, account.username == username else {
+				return false
+			}
+			guard let normalizedEndpoint, let existingEndpoint = normalizedEndpointForComparison(account.endpointURL) else {
 				return true
 			}
+			return normalizedEndpoint == existingEndpoint
 		}
-		return false
+	}
+
+	/// Host, non-default port, and path, so that case, scheme, default port, and a trailing slash don’t hide a duplicate.
+	static func normalizedEndpointForComparison(_ url: URL?) -> String? {
+		guard let url, let host = url.host?.lowercased() else {
+			return nil
+		}
+		var normalized = host
+		if let port = url.port, port != defaultPorts[url.scheme?.lowercased() ?? ""] {
+			normalized += ":\(port)"
+		}
+		var path = url.path
+		while path.hasSuffix("/") {
+			path.removeLast()
+		}
+		return normalized + path
 	}
 
 	public func existingAccount(accountID: String) -> Account? {

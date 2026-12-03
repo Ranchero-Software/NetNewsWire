@@ -35,12 +35,13 @@ private extension UIViewController {
 		let title = NSLocalizedString("Account Error", comment: "Account Error")
 		let alertController = UIAlertController(title: title, message: error.localizedDescription, preferredStyle: .alert)
 
-		if let account = AccountError.account(from: error), CredentialsAccountView.accountTypes.contains(account.type) {
+		if let account = AccountError.account(from: error), account.hasCredentialsView {
 			let credentialsTitle = NSLocalizedString("Update Credentials", comment: "Update Credentials")
 			let credentialsAction = UIAlertAction(title: credentialsTitle, style: .default) { [weak self] _ in
 				dismiss?()
 
-				let hostingController = UIHostingController(rootView: CredentialsAccountView(accountType: account.type, account: account, didAddAccount: nil))
+				// Built here, not when the alert is shown, since CredentialsAccountView reads the Keychain in its init.
+				let hostingController = UIHostingController(rootView: account.credentialsView())
 				hostingController.modalPresentationStyle = .formSheet
 				hostingController.preferredContentSize = UIViewController.formSheetSize
 				self?.present(hostingController, animated: true)

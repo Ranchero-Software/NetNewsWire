@@ -82,6 +82,17 @@ final class MainFeedCollectionViewController: UICollectionViewController, Undoab
 	private var isApplyingSnapshot = false
 	private var queuedSidebarUpdates = [QueuedSidebarUpdate]()
 
+	// An animated apply that overlaps a sidebar width change can leave a stale cell on screen.
+	private var sidebarWidth: CGFloat = 0 {
+		didSet {
+			if sidebarWidth != oldValue {
+				sidebarWidthChangeDate = Date()
+			}
+		}
+	}
+	private var sidebarWidthChangeDate = Date.distantPast
+	private static let widthChangeAnimationSuppressionInterval: TimeInterval = 0.5
+
 	// Write via applySnapshot/reconfigureItems. Read via currentSidebarSnapshot
 	// and the lookup methods — in an apply completion if you need post-update state.
 	private var dataSource: UICollectionViewDiffableDataSource<String, SidebarItemNode>!
@@ -99,6 +110,7 @@ final class MainFeedCollectionViewController: UICollectionViewController, Undoab
 
 	override func viewDidLayoutSubviews() {
 		super.viewDidLayoutSubviews()
+		sidebarWidth = view.bounds.width
 		coordinator?.sidebarDidLayout()
 	}
 
@@ -484,7 +496,7 @@ final class MainFeedCollectionViewController: UICollectionViewController, Undoab
 		}
 
 		// Animating a batch update while detached from a window strands cells too.
-		let animatingDifferences = animated && viewIfLoaded?.window != nil
+		let animatingDifferences = animated && viewIfLoaded?.window != nil && !isSidebarWidthChanging
 
 		isApplyingSnapshot = true
 		dataSource.apply(snapshot, animatingDifferences: animatingDifferences) { [weak self] in
@@ -507,6 +519,10 @@ final class MainFeedCollectionViewController: UICollectionViewController, Undoab
 	private func survivingItems(_ items: [SidebarItemNode], in snapshot: NSDiffableDataSourceSnapshot<String, SidebarItemNode>) -> [SidebarItemNode] {
 		let currentItems = Set(snapshot.itemIdentifiers)
 		return items.filter { currentItems.contains($0) }
+	}
+
+	private var isSidebarWidthChanging: Bool {
+		Date().timeIntervalSince(sidebarWidthChangeDate) < Self.widthChangeAnimationSuppressionInterval
 	}
 
 	private func finishSkippedSidebarUpdate(_ queuedUpdate: QueuedSidebarUpdate) {
@@ -629,7 +645,7 @@ final class MainFeedCollectionViewController: UICollectionViewController, Undoab
 		let title = NSLocalizedString("Mark All as Read", comment: "Command")
 		let articlesToMark = coordinator.articles
 
-		MarkAsReadAlertController.confirm(self, coordinator: coordinator, confirmTitle: title, sourceType: contentView) { [weak self] in
+		MarkAsReadAlertController.confirm(self, confirmTitle: title, sourceType: contentView) { [weak self] in
 			self?.coordinator.markAsReadAndShowSidebar(articlesToMark)
 		}
 	}
@@ -1297,7 +1313,6 @@ extension MainFeedCollectionViewController {
 			  feed.unreadCount > 0 else {
 			return nil
 		}
-		let articles = feed.fetchArticles()
 		guard let contentView = self.collectionView.cellForItem(at: indexPath)?.contentView else {
 				return nil
 		}
@@ -1309,7 +1324,8 @@ extension MainFeedCollectionViewController {
 		}
 
 		let action = UIAlertAction(title: title, style: .default) { [weak self] _ in
-			MarkAsReadAlertController.confirm(self, coordinator: self?.coordinator, confirmTitle: title, sourceType: contentView, cancelCompletion: cancel) { [weak self] in
+			MarkAsReadAlertController.confirm(self, confirmTitle: title, sourceType: contentView, cancelCompletion: cancel) { [weak self] in
+				let articles = feed.fetchUnreadArticles()
 				self?.coordinator.markAllAsRead(Array(articles), in: feed)
 				completion(true)
 			}
@@ -1393,7 +1409,7 @@ extension MainFeedCollectionViewController {
 		let localizedMenuText = NSLocalizedString("Mark All as Read in “%@”", comment: "Command")
 		let title = NSString.localizedStringWithFormat(localizedMenuText as NSString, sidebarItem.nameForDisplay) as String
 		let action = UIAction(title: title, image: Assets.Images.markAllAsRead) { [weak self] _ in
-			MarkAsReadAlertController.confirm(self, coordinator: self?.coordinator, confirmTitle: title, sourceType: contentView) { [weak self] in
+			MarkAsReadAlertController.confirm(self, confirmTitle: title, sourceType: contentView) { [weak self] in
 				let articles = sidebarItem.fetchUnreadArticles()
 				self?.coordinator.markAllAsRead(Array(articles), in: sidebarItem)
 			}
@@ -1410,7 +1426,7 @@ extension MainFeedCollectionViewController {
 		let localizedMenuText = NSLocalizedString("Mark All as Read in “%@”", comment: "Command")
 		let title = NSString.localizedStringWithFormat(localizedMenuText as NSString, account.nameForDisplay) as String
 		let action = UIAction(title: title, image: Assets.Images.markAllAsRead) { [weak self] _ in
-			MarkAsReadAlertController.confirm(self, coordinator: self?.coordinator, confirmTitle: title, sourceType: contentView) { [weak self] in
+			MarkAsReadAlertController.confirm(self, confirmTitle: title, sourceType: contentView) { [weak self] in
 				// If you don’t have this delay the screen flashes when it executes this code
 				DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
 					let articles = account.fetchArticles(.unread())

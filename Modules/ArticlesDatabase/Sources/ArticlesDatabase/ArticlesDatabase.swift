@@ -72,9 +72,6 @@ public struct ArticleCounts: Sendable {
 		queue.runCreateStatements(ArticlesDatabase.tableCreationStatements)
 		queue.runInDatabase { database in
 			Self.logger.debug("ArticlesDatabase: creating tables \(accountID, privacy: .public)")
-			if !self.articlesTable.containsColumn("searchRowID", in: database) {
-				database.executeStatements("ALTER TABLE articles add column searchRowID INTEGER;")
-			}
 			if !self.articlesTable.containsColumn("markdown", in: database) {
 				Self.logger.debug("ArticlesDatabase: adding markdown column \(accountID, privacy: .public)")
 				database.executeStatements("ALTER TABLE articles add column markdown TEXT;")
@@ -92,7 +89,6 @@ public struct ArticleCounts: Sendable {
 				database.executeStatements("ALTER TABLE articles add column thumbnailURL TEXT;")
 			}
 			database.executeStatements("CREATE INDEX if not EXISTS articles_searchRowID on articles(searchRowID);")
-			database.executeStatements("DROP TABLE if EXISTS tags;DROP INDEX if EXISTS tags_tagName_index;DROP INDEX if EXISTS articles_feedID_index;DROP INDEX if EXISTS statuses_read_index;DROP TABLE if EXISTS attachments;DROP TABLE if EXISTS attachmentsLookup;")
 		}
 
 		DispatchQueue.main.async {
@@ -352,6 +348,15 @@ public struct ArticleCounts: Sendable {
 		}
 	}
 
+	/// Delete statuses for articles the sync service reports as deleted.
+	public func deleteStatusesAsync(articleIDs: Set<String>) async {
+		await withCheckedContinuation { continuation in
+			_deleteStatuses(articleIDs: articleIDs) {
+				continuation.resume()
+			}
+		}
+	}
+
 	// MARK: - ArticleIDs
 
 	/// Fetch the articleIDs of unread articles.
@@ -554,6 +559,11 @@ private extension ArticlesDatabase {
 	func _delete(articleIDs: Set<String>, completion: DatabaseCompletionBlock?) {
 		Self.logger.debug("ArticlesDatabase: \(#function, privacy: .public) \(self.accountID, privacy: .public)")
 		articlesTable.delete(articleIDs: articleIDs, completion: completion)
+	}
+
+	func _deleteStatuses(articleIDs: Set<String>, completion: DatabaseCompletionBlock?) {
+		Self.logger.debug("ArticlesDatabase: \(#function, privacy: .public) \(self.accountID, privacy: .public)")
+		articlesTable.deleteStatuses(articleIDs: articleIDs, completion: completion)
 	}
 
 	func _fetchUnreadArticleIDsAsync(completion: @escaping ArticleIDsCompletionBlock) {

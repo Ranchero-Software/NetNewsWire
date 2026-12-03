@@ -95,7 +95,6 @@ struct SidebarItemNode: Hashable, Sendable {
 
 	var isTimelineViewControllerPending = false
 	var isArticleViewControllerPending = false
-	private var hasReportedIgnoredTap = false
 
 	/// `Bool` to track whether a refresh is scheduled.
 	private var isNavigationBarSubtitleRefreshScheduled: Bool = false
@@ -409,13 +408,10 @@ struct SidebarItemNode: Hashable, Sendable {
 		}
 	}
 
-	func restoreWindowState(activity: NSUserActivity?, restoreSelection: Bool) {
-		let stateInfo = StateRestorationInfo(legacyState: activity)
-		restoreWindowState(stateInfo, restoreSelection: restoreSelection)
-	}
-
-	private func restoreWindowState(_ stateInfo: StateRestorationInfo, restoreSelection: Bool) {
+	func restoreWindowState(restoreSelection: Bool) {
 		Self.logger.debug("SceneCoordinator: restoreWindowState")
+
+		let stateInfo = StateRestorationInfo()
 
 		isRestoringState = true
 
@@ -570,6 +566,14 @@ struct SidebarItemNode: Hashable, Sendable {
 
 	@objc func statusesDidChange(_ note: Notification) {
 		updateUnreadCount()
+
+		if isTimelineStarredFeed, let account = note.object as? Account, let articleIDs = note.userInfo?[Account.UserInfoKey.articleIDs] as? Set<String>, let statusKey = note.userInfo?[Account.UserInfoKey.statusKey] as? ArticleStatus.Key, statusKey == .starred, let starred = note.userInfo?[Account.UserInfoKey.statusFlag] as? Bool {
+			if starred {
+				queueFetchAndMergeArticles()
+			} else {
+				removeUnstarredArticles(articleIDs, accountID: account.accountID)
+			}
+		}
 	}
 
 	@objc func containerChildrenDidChange(_ note: Notification) {
@@ -706,8 +710,10 @@ struct SidebarItemNode: Hashable, Sendable {
 				  return
 			  }
 		DispatchQueue.main.async {
-			let title = NSLocalizedString("Theme Error", comment: "Theme download error")
-			self.rootSplitViewController.presentError(title: title, message: ArticleThemesManager.importErrorMessage(for: error))
+			self.withFrontmostController { controller in
+				let title = NSLocalizedString("Theme Error", comment: "Theme download error")
+				controller.presentError(title: title, message: ArticleThemesManager.importErrorMessage(for: error))
+			}
 		}
 	}
 
@@ -909,6 +915,12 @@ struct SidebarItemNode: Hashable, Sendable {
 		removeReadArticles { articleIDs.contains($0.articleID) }
 	}
 
+	func removeUnstarredArticles(_ articleIDs: Set<String>, accountID: String) {
+		removeArticles(isTimelineEligible: self.isTimelineStarredFeed) { article in
+			!article.status.starred && article.accountID == accountID && articleIDs.contains(article.articleID)
+		}
+	}
+
 	// Cleanup dropped these articles, so fetching is the only way to get the rows back.
 	func restoreArticlesToTimeline() {
 		guard isReadArticlesFiltered else {
@@ -919,21 +931,31 @@ struct SidebarItemNode: Hashable, Sendable {
 	}
 
 	private func removeReadArticles(where isEligible: @escaping (Article) -> Bool) {
+		removeArticles(isTimelineEligible: self.isReadArticlesFiltered) { article in
+			article.status.read && isEligible(article)
+		}
+	}
+
+	private func removeArticles(isTimelineEligible: @autoclosure @escaping () -> Bool, where shouldRemove: @escaping (Article) -> Bool) {
 		let sidebarItemID = timelineFeed?.sidebarItemID
 
 		// A snapshot applied during a UIKit transition gets dropped, so wait it out.
 		Task { @MainActor in
 			// If the timeline moved on while we waited, it’s not the one the user acted on.
-			guard sidebarItemID == self.timelineFeed?.sidebarItemID, self.isReadArticlesFiltered else {
+			guard sidebarItemID == self.timelineFeed?.sidebarItemID, isTimelineEligible() else {
 				return
 			}
 
 			// Keep the open article — don’t pull the row out from under what the user is reading.
 			let remainingArticles = self.articles.filter { article in
-				!article.status.read || !isEligible(article) || self.isCurrentArticle(article)
+				!shouldRemove(article) || self.isCurrentArticle(article)
 			}
 			self.replaceArticles(with: remainingArticles, animated: true)
 		}
+	}
+
+	private var isTimelineStarredFeed: Bool {
+		timelineFeed?.sidebarItemID == SmartFeedsController.shared.starredFeed.sidebarItemID
 	}
 
 	private func isCurrentArticle(_ article: Article) -> Bool {
@@ -1242,13 +1264,11 @@ struct SidebarItemNode: Hashable, Sendable {
 	}
 
 	/// Selecting the current article while the article view isn’t showing does nothing, which is never expected.
-	/// Log it once per launch to the Errors log.
 	/// <https://github.com/Ranchero-Software/NetNewsWire/issues/5516>
 	private func reportIgnoredSelection(of article: Article?) {
-		guard let article, !hasReportedIgnoredTap, isRootSplitCollapsed, !isArticleViewControllerShowing else {
+		guard let article, isRootSplitCollapsed, !isArticleViewControllerShowing else {
 			return
 		}
-		hasReportedIgnoredTap = true
 
 		let selectedItemCount = mainTimelineViewController?.collectionView?.indexPathsForSelectedItems?.count ?? 0
 		let navigationStackDepth = mainTimelineViewController?.navigationController?.viewControllers.count ?? 0
@@ -1611,13 +1631,11 @@ struct SidebarItemNode: Hashable, Sendable {
 		}
 	}
 
-	func showSettings(scrollToArticlesSection: Bool = false) {
-		let settingsNavController = UIStoryboard.settings.instantiateInitialViewController() as! UINavigationController
-		let settingsViewController = settingsNavController.topViewController as! SettingsViewController
-		settingsViewController.scrollToArticlesSection = scrollToArticlesSection
-		settingsNavController.modalPresentationStyle = .formSheet
-		settingsViewController.presentingParentController = rootSplitViewController
-		rootSplitViewController.present(settingsNavController, animated: true)
+	func showSettings() {
+		let settingsView = SettingsView(presentingParentController: rootSplitViewController)
+		let hostingController = UIHostingController(rootView: settingsView)
+		hostingController.modalPresentationStyle = .formSheet
+		rootSplitViewController.present(hostingController, animated: true)
 	}
 
 	func showCurrentActivity() {
@@ -1630,14 +1648,10 @@ struct SidebarItemNode: Hashable, Sendable {
 	}
 
 	func showAccountInspector(for account: Account) {
-		let accountInspectorNavController =
-			UIStoryboard.inspector.instantiateViewController(identifier: "AccountInspectorNavigationViewController") as! UINavigationController
-		let accountInspectorController = accountInspectorNavController.topViewController as! AccountInspectorViewController
-		accountInspectorNavController.modalPresentationStyle = .formSheet
-		accountInspectorNavController.preferredContentSize = UIViewController.formSheetSize
-		accountInspectorController.isModal = true
-		accountInspectorController.account = account
-		rootSplitViewController.present(accountInspectorNavController, animated: true)
+		let hostingController = UIHostingController(rootView: NavigationStack { AccountInspectorView(account: account, isModal: true) })
+		hostingController.modalPresentationStyle = .formSheet
+		hostingController.preferredContentSize = UIViewController.formSheetSize
+		rootSplitViewController.present(hostingController, animated: true)
 	}
 
 	func showNotificationInspector(for account: Account) {
@@ -1787,12 +1801,13 @@ struct SidebarItemNode: Hashable, Sendable {
 	}
 
 	func importTheme(filename: String) {
-		do {
-			try ArticleThemeImporter.importTheme(controller: rootSplitViewController, url: URL(fileURLWithPath: filename))
-		} catch {
-			NotificationCenter.default.post(name: .didFailToImportThemeWithError, object: nil, userInfo: ["error": error])
+		withFrontmostController { controller in
+			do {
+				try ArticleThemeImporter.importTheme(controller: controller, url: URL(fileURLWithPath: filename))
+			} catch {
+				NotificationCenter.default.post(name: .didFailToImportThemeWithError, object: nil, userInfo: ["error": error])
+			}
 		}
-
 	}
 
 	/// This will dismiss the foremost view controller if the user
@@ -1800,7 +1815,7 @@ struct SidebarItemNode: Hashable, Sendable {
 	/// selecting an article via a notification).
 	///
 	/// The dismiss is only applicable if the view controller is a
-	/// `SFSafariViewController` or `SettingsViewController`,
+	/// `SFSafariViewController` or Settings,
 	/// otherwise, this function does nothing.
 	func dismissIfLaunchingFromExternalAction() {
 		guard let presentedController = mainFeedCollectionViewController.presentedViewController else {
@@ -1810,10 +1825,10 @@ struct SidebarItemNode: Hashable, Sendable {
 		if presentedController.isKind(of: SFSafariViewController.self) {
 			presentedController.dismiss(animated: true, completion: nil)
 		}
-		guard let settings = presentedController.children.first as? SettingsViewController else {
+		guard presentedController is UIHostingController<SettingsView> else {
 			return
 		}
-		settings.dismiss(animated: true, completion: nil)
+		presentedController.dismiss(animated: true, completion: nil)
 	}
 
 }
@@ -1846,7 +1861,13 @@ extension SceneCoordinator: UISplitViewControllerDelegate {
 	}
 
 	func splitViewController(_ svc: UISplitViewController, willChangeTo displayMode: UISplitViewController.DisplayMode) {
-		AppDefaults.splitViewPreferredDisplayMode = displayMode.rawValue
+		// Save only user-initiated changes. UIKit also changes the display mode during
+		// rotation, window resizes, and background snapshots, and those must not be saved.
+		// <https://github.com/Ranchero-Software/NetNewsWire/issues/5524>
+		let isSceneActive = svc.view.window?.windowScene?.activationState == .foregroundActive
+		if isSceneActive && !svc.isCollapsed && !rootSplitViewController.isTransitioningSize {
+			AppDefaults.splitViewPreferredDisplayMode = displayMode.rawValue
+		}
 		mainTimelineViewController?.updateToolbarProgressView(for: displayMode)
 	}
 
@@ -1955,6 +1976,23 @@ private extension SceneCoordinator {
 			// Forward navigation — push the destination column onto the stack.
 			rootSplitViewController.showColumn(column, bypassDisplayModeRestriction: true)
 			focusWhenTransitionCompletes(in: navController, thenFocus: focus)
+		}
+	}
+
+	/// Calls `handler` with the frontmost presented controller (such as Settings), so
+	/// alerts can be presented over it. Waits for any presentation transition to finish.
+	func withFrontmostController(_ handler: @escaping @MainActor (UIViewController) -> Void) {
+		var controller: UIViewController = rootSplitViewController
+		while let presentedController = controller.presentedViewController, !presentedController.isBeingDismissed {
+			controller = presentedController
+		}
+
+		if let transitionCoordinator = controller.transitionCoordinator {
+			transitionCoordinator.animate(alongsideTransition: nil) { _ in
+				handler(controller)
+			}
+		} else {
+			handler(controller)
 		}
 	}
 
@@ -2745,7 +2783,7 @@ private extension SceneCoordinator {
 	}
 
 	func restoreFeedSelection(_ userInfo: [AnyHashable: Any], accountID: String, feedID: String, articleID: String) -> Bool {
-		guard let sidebarItemIDUserInfo = (userInfo[UserInfoKey.sidebarItemID] ?? userInfo[UserInfoKey.feedIdentifier]) as? [String: String],
+		guard let sidebarItemIDUserInfo = userInfo[UserInfoKey.sidebarItemID] as? [String: String],
 			  let sidebarItemID = SidebarItemIdentifier(userInfo: sidebarItemIDUserInfo) else {
 			return false
 		}

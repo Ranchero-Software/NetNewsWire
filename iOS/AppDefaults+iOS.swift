@@ -19,6 +19,7 @@ extension AppDefaults.Key {
 	static let articleFullscreenEnabled = "articleFullscreenEnabled"
 	static let confirmMarkAllAsRead = "confirmMarkAllAsRead"
 	static let showPreviewInTimelineContextMenu = "showPreviewInTimelineContextMenu"
+	static let articleSwipeNavigationEnabled = "articleSwipeNavigationEnabled"
 	static let lastRefresh = "lastRefresh"
 	static let useSystemBrowser = "useSystemBrowser"
 	static let hideReadFeeds = "hideReadFeeds"
@@ -30,7 +31,6 @@ extension AppDefaults.Key {
 	static let foldersShowingReadArticles = "foldersShowingReadArticles"
 	static let selectedSidebarItem = "selectedSidebarItem"
 	static let selectedArticle = "selectedArticle"
-	static let didMigrateLegacyStateRestorationInfo = "didMigrateLegacyStateRestorationInfo"
 	static let splitViewPreferredDisplayMode = "splitViewPreferredDisplayMode"
 	static let timelineWidth = "timelineWidth"
 	static let sidebarWidth = "sidebarWidth"
@@ -50,6 +50,7 @@ extension AppDefaults {
 		}
 		set {
 			UserDefaults.standard.setValue(newValue, forKey: Key.useSystemBrowser)
+			NotificationCenter.default.post(name: .useSystemBrowserDidChange, object: nil)
 		}
 	}
 
@@ -86,6 +87,7 @@ extension AppDefaults {
 		}
 		set {
 			UserDefaults.standard.set(newValue, forKey: Key.articleFullscreenAvailable)
+			NotificationCenter.default.post(name: .articleFullscreenAvailableDidChange, object: nil)
 		}
 	}
 
@@ -117,6 +119,16 @@ extension AppDefaults {
 		}
 		set {
 			UserDefaults.standard.set(newValue, forKey: Key.showPreviewInTimelineContextMenu)
+		}
+	}
+
+	static var articleSwipeNavigationEnabled: Bool {
+		get {
+			UserDefaults.standard.bool(forKey: Key.articleSwipeNavigationEnabled)
+		}
+		set {
+			UserDefaults.standard.set(newValue, forKey: Key.articleSwipeNavigationEnabled)
+			NotificationCenter.default.post(name: .articleSwipeNavigationEnabledDidChange, object: nil)
 		}
 	}
 
@@ -277,15 +289,6 @@ extension AppDefaults {
 		}
 	}
 
-	static var didMigrateLegacyStateRestorationInfo: Bool {
-		get {
-			UserDefaults.standard.bool(forKey: Key.didMigrateLegacyStateRestorationInfo)
-		}
-		set {
-			UserDefaults.standard.set(newValue, forKey: Key.didMigrateLegacyStateRestorationInfo)
-		}
-	}
-
 	@MainActor static func registerDefaults() {
 		// Must run before register(defaults:) so registered values aren’t copied as explicit ones.
 		migrateAppGroupDefaultsIfNeeded()
@@ -298,6 +301,7 @@ extension AppDefaults {
 			Key.articleFullscreenEnabled: false,
 			Key.confirmMarkAllAsRead: true,
 			Key.showPreviewInTimelineContextMenu: false,
+			Key.articleSwipeNavigationEnabled: true,
 			Key.splitViewPreferredDisplayMode: UISplitViewController.DisplayMode.oneBesideSecondary.rawValue
 		]
 
@@ -384,97 +388,6 @@ struct StateRestorationInfo {
 				  selectedSidebarItem: AppDefaults.selectedSidebarItem,
 				  smartFeedsHidingReadArticles: AppDefaults.smartFeedsHidingReadArticles,
 				  feedsHidingReadArticles: AppDefaults.feedsHidingReadArticles,
-				  foldersShowingReadArticles: AppDefaults.foldersShowingReadArticles,
-				  selectedArticle: AppDefaults.selectedArticle,
-				  articleWindowScrollY: AppDefaults.articleWindowScrollY,
-				  isShowingExtractedArticle: AppDefaults.isShowingExtractedArticle)
-	}
-
-	// TODO: Delete for NetNewsWire 7.1.
-	init(legacyState: NSUserActivity?) {
-		if AppDefaults.didMigrateLegacyStateRestorationInfo {
-			self.init()
-			return
-		}
-
-		AppDefaults.didMigrateLegacyStateRestorationInfo = true
-
-		// Extract legacy window state if available
-		guard let windowState = legacyState?.userInfo?[UserInfoKey.windowState] as? [AnyHashable: Any] else {
-			self.init()
-			return
-		}
-
-		let hideReadFeeds: Bool
-		if let legacyValue = windowState[UserInfoKey.readFeedsFilterState] as? Bool {
-			hideReadFeeds = legacyValue
-		} else {
-			hideReadFeeds = AppDefaults.hideReadFeeds
-		}
-
-		let expandedContainers: Set<ContainerIdentifier>
-		if let legacyState = windowState[UserInfoKey.containerExpandedWindowState] as? [[AnyHashable: AnyHashable]] {
-			let convertedState = legacyState.compactMap { dict -> [String: String]? in
-				var stringDict = [String: String]()
-				for (key, value) in dict {
-					if let keyString = key as? String, let valueString = value as? String {
-						stringDict[keyString] = valueString
-					}
-				}
-				return stringDict.isEmpty ? nil : stringDict
-			}
-			let containerIdentifiers = convertedState.compactMap { ContainerIdentifier(userInfo: $0) }
-			expandedContainers = Set(containerIdentifiers)
-		} else {
-			expandedContainers = AppDefaults.expandedContainers
-		}
-
-		let sidebarItemsHidingReadArticles: Set<SidebarItemIdentifier>
-		if let legacyState = windowState[UserInfoKey.readArticlesFilterState] as? [[AnyHashable: AnyHashable]: Bool] {
-			let enabledFeeds = legacyState.filter { $0.value == true }
-			let convertedState = enabledFeeds.keys.compactMap { key -> [String: String]? in
-				var stringDict = [String: String]()
-				for (k, v) in key {
-					if let keyString = k as? String, let valueString = v as? String {
-						stringDict[keyString] = valueString
-					}
-				}
-				return stringDict.isEmpty ? nil : stringDict
-			}
-			let sidebarItemIdentifiers = convertedState.compactMap { SidebarItemIdentifier(userInfo: $0) }
-			sidebarItemsHidingReadArticles = Set(sidebarItemIdentifiers)
-		} else {
-			sidebarItemsHidingReadArticles = Set<SidebarItemIdentifier>()
-		}
-
-		var smartFeedsHidingReadArticles = Set<String>()
-		var feedsHidingReadArticles = [String: Set<String>]()
-		for sidebarItem in sidebarItemsHidingReadArticles {
-			switch sidebarItem {
-			case .smartFeed(let id):
-				smartFeedsHidingReadArticles.insert(id)
-			case .feed(let accountID, let feedID):
-				var feedIDs = feedsHidingReadArticles[accountID] ?? Set<String>()
-				feedIDs.insert(feedID)
-				feedsHidingReadArticles[accountID] = feedIDs
-			default:
-				continue
-			}
-		}
-
-		let selectedSidebarItem: SidebarItemIdentifier?
-		if let legacyState = windowState[UserInfoKey.feedIdentifier] as? [String: String],
-		   let sidebarItemIdentifier = SidebarItemIdentifier(userInfo: legacyState) {
-			selectedSidebarItem = sidebarItemIdentifier
-		} else {
-			selectedSidebarItem = AppDefaults.selectedSidebarItem
-		}
-
-		self.init(hideReadFeeds: hideReadFeeds,
-				  expandedContainers: expandedContainers,
-				  selectedSidebarItem: selectedSidebarItem,
-				  smartFeedsHidingReadArticles: smartFeedsHidingReadArticles,
-				  feedsHidingReadArticles: feedsHidingReadArticles,
 				  foldersShowingReadArticles: AppDefaults.foldersShowingReadArticles,
 				  selectedArticle: AppDefaults.selectedArticle,
 				  articleWindowScrollY: AppDefaults.articleWindowScrollY,
