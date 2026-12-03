@@ -41,7 +41,7 @@ public enum ArticleExtractorState: Sendable {
 		let articleLinkToUse = ArticleExtractor.specialCaseExtractionLink(for: articleLink) ?? articleLink
 		let signature = articleLinkToUse.hmacUsingSHA1(key: SecretKey.mercuryClientSecret)
 
-		if let base64URL = articleLinkToUse.data(using: .utf8)?.base64EncodedString() {
+		if let base64URL = ArticleExtractor.base64URLEncodedString(articleLinkToUse) {
 			let fullURL = "\(clientURL)/\(username)/\(signature)?base64_url=\(base64URL)"
 			if let url = URL(string: fullURL) {
 				self.url = url
@@ -111,6 +111,14 @@ public enum ArticleExtractorState: Sendable {
 	public func cancel() {
 		state = .cancelled
 		dataTask?.cancel()
+	}
+
+	/// Base64URL encoding, as required by Feedbin’s `base64_url` parameter.
+	// TODO: When the deployment target reaches macOS/iOS 26.4, use `base64EncodedString(options: .base64URLAlphabet)`.
+	static func base64URLEncodedString(_ string: String) -> String? {
+		string.data(using: .utf8)?.base64EncodedString()
+			.replacingOccurrences(of: "+", with: "-")
+			.replacingOccurrences(of: "/", with: "_")
 	}
 }
 
