@@ -289,6 +289,10 @@ private extension ArticleRenderer {
 		// The thumbnail is used only for [[primary_media]].
 		let bodyImageIdentities = Self.bodyImageIdentities(body, baseURL: baseURL)
 		var attachments = article.attachments ?? []
+		// Feedbin’s image is also the timeline thumbnail, so it’s shown instead of the feed’s image enclosure.
+		if article.account?.type == .feedbin, let imageLink = article.imageLink, !imageLink.isEmpty {
+			attachments.removeAll { $0.displayMedium == .image }
+		}
 		var primaryMediaHTML = ""
 		var primaryMediaURLs = Set<String>()
 		let hasPrimaryMedia = template().contains(Self.primaryMediaMacro)
