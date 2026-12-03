@@ -250,9 +250,6 @@ extension AppDefaults {
 	static var refreshInterval: RefreshInterval {
 		get {
 			let rawValue = UserDefaults.standard.integer(forKey: Key.refreshInterval)
-			if rawValue == 2 { // Old every-10-minutes setting — now using 30 minutes as minimum.
-				return .every30Minutes
-			}
 			return RefreshInterval(rawValue: rawValue) ?? .every2Hours
 		}
 		set {
@@ -261,12 +258,6 @@ extension AppDefaults {
 	}
 
 	@MainActor static func registerDefaults() {
-		// Migrate every-10-minute refresh interval to 30 minutes.
-		let rawValue = UserDefaults.standard.integer(forKey: Key.refreshInterval)
-		if rawValue == 2 {
-			UserDefaults.standard.set(RefreshInterval.every30Minutes.rawValue, forKey: Key.refreshInterval)
-		}
-
 		migrateLegacyTimelineShowSeparators()
 
 		#if DEBUG
