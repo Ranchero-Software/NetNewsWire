@@ -62,6 +62,17 @@ if (feedLink.href.includes("https://magazine.atavist.com/")) {
 </script>
 
 <script type="module">
+// Atavist
+const feedLink = document.querySelector(".feedlink");
+	// add audio controls
+	if (feedLink.href.includes("https://magazine.atavist.com/")) {
+		document.querySelectorAll("audio.telex-audio-player__audio").forEach(audio => {
+		audio.controls = true;
+	});
+}
+</script>
+
+<script type="module">
 const feedLink = document.querySelector(".feedlink");
 
 // xkcd
