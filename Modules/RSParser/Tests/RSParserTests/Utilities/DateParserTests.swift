@@ -153,6 +153,8 @@ import Testing
 		assertNilResult("25 Nov 10:00")
 		assertNilResult("Fri Nov 27 14:07:36 PST 2026")
 		assertNilResult("Fri, Nov 2026")
+		// The year isn't taken as the day.
+		assertNilResult("Nov 2026 10:00:00 GMT")
 	}
 
 	@Test func fourDigitYearFollowedByColon() {

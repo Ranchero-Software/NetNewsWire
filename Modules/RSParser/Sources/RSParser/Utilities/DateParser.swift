@@ -41,6 +41,8 @@ public enum DateParser {
 		return parseW3CDate(slice)
 	}
 
+	private static let maxDayDigits = 2
+
 	// MARK: - Month table
 	//
 	// First three letters of each month name, packed like the time zone keys below.
@@ -243,8 +245,12 @@ private extension DateParser {
 		}
 
 		// Skip the day, an ordinal suffix (`th`), and separators: the year must come next.
+		let dayStart = i
 		while i < slice.endIndex && isDigit(slice[i]) {
 			i += 1
+		}
+		guard i - dayStart <= maxDayDigits else {
+			return nil
 		}
 		while i < slice.endIndex && isAlpha(slice[i]) {
 			i += 1
