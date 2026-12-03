@@ -263,7 +263,12 @@ private extension ArticleRenderer {
 			return d
 		}
 
-		d["title"] = title
+		// Reader view content comes from the web page, not the feed, so it keeps the title.
+		if extractedArticle == nil, ArticleRenderingSpecialCases.contentIncludesTitle(feedURL: article.feed?.url) {
+			d["title"] = ""
+		} else {
+			d["title"] = title
+		}
 		d["preferred_link"] = article.preferredLink ?? ""
 
 		if let externalLink = article.externalLink, externalLink != article.preferredLink {

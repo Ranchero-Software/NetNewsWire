@@ -106,6 +106,16 @@ struct ArticleRenderingSpecialCases {
 		return result
 	}
 
+	private static let feedURLsWithTitleInContent = ["https://reactormag.com/feed/"]
+
+	/// These feeds’ content starts with the article’s own styled title, so the article view doesn’t show a second one.
+	static func contentIncludesTitle(feedURL: String?) -> Bool {
+		guard let feedURL else {
+			return false
+		}
+		return feedURLsWithTitleInContent.contains(feedURL)
+	}
+
 	static func filterHTMLIfNeeded(baseURL: String, html: String) -> String {
 		var filteredHTML = removeLocationHrefRedirectScripts(html)
 
