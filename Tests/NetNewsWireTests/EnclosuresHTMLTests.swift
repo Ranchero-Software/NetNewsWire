@@ -60,6 +60,16 @@ import Articles
 		#expect(ArticleRenderer.primaryImage(imageLink: imageURL, thumbnailLink: nil, attachments: [attachment], body: body, bodyImageIdentities: ArticleRenderer.bodyImageIdentities(body, baseURL: nil))?.url == enclosureURL)
 	}
 
+	// Boston.com via Feedbin on 2026-12-02: the `og:image` is WordPress’s scaled copy of a large upload.
+	@Test func primaryImageUsesEnclosureWhenImageIsScaledCopy() throws {
+		let imageURL = "https://www.boston.com/wp-content/uploads/2026/11/P6XAPG6ON7HAYE7E3SQUUDBCZM-6afc32a38c7d7-scaled.jpg"
+		let enclosureURL = "https://www.boston.com/wp-content/uploads/2026/11/P6XAPG6ON7HAYE7E3SQUUDBCZM-6afc32a38c7d7-850x638.jpg"
+		let attachment = try #require(Attachment(url: enclosureURL, mimeType: "image/jpeg", title: nil, sizeInBytes: nil, durationInSeconds: nil, width: nil, height: nil, medium: nil))
+		let body = "<p>All 13 measles cases in Vermont are in Orleans County, which is located in the state’s northeast corner.</p>"
+
+		#expect(ArticleRenderer.primaryImage(imageLink: imageURL, thumbnailLink: nil, attachments: [attachment], body: body, bodyImageIdentities: ArticleRenderer.bodyImageIdentities(body, baseURL: nil))?.url == enclosureURL)
+	}
+
 	// A feed that titles the image with the article’s title.
 	@Test func primaryImageCaptionDroppedWhenSameAsArticleTitle() throws {
 		let imageURL = "https://example.com/uploads/2026/11/heron.jpg"

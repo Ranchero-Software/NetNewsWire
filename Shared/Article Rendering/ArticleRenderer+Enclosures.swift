@@ -16,8 +16,8 @@ extension ArticleRenderer {
 
 	private static let secondsPerMinute = 60
 	private static let secondsPerHour = 3600
-	/// A WordPress resized copy’s suffix, as in `heron-1024x683.jpg`.
-	private static let wordPressSizeSuffix = #/-\d+x\d+(?=\.[A-Za-z0-9]+$)/#
+	/// A WordPress resized copy’s suffix, as in `heron-1024x683.jpg`, or a large upload’s scaled copy, as in `heron-scaled.jpg`.
+	private static let wordPressSizeSuffix = #/-(?:\d+x\d+|scaled)(?=\.[A-Za-z0-9]+$)/#
 
 	/// Empty when there’s nothing to show. Skips attachments already in the body, including resized copies,
 	/// since feeds often embed the same image they list as an enclosure.
