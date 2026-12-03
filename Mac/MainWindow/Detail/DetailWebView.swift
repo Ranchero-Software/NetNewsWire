@@ -12,23 +12,20 @@ import RSCore
 
 final class DetailWebView: WKWebView {
 	weak var keyboardDelegate: KeyboardDelegate?
-	private var isObservingResizeNotifications = false
+	private var contentLayoutRectObservation: NSKeyValueObservation?
 
 	private static let estimatedToolbarHeight: CGFloat = 52 // Height of macOS 26.2 icon-only toolbar
 
-	// How much of the web view sits under the titlebar and toolbar: the toolbar height when the article view
+	// How much of the web view sits under the titlebar and toolbar: the titlebar and toolbar height when the article view
 	// is beside the timeline, zero when it’s below the timeline in column layout.
 	private var obscuredTopInset: CGFloat {
-		guard let window, let toolbar = window.toolbar, toolbar.isVisible, superview != nil else {
-			return lastObscuredTopInset ?? Self.estimatedToolbarHeight
+		guard let window, superview != nil else {
+			return Self.estimatedToolbarHeight
 		}
 
 		let frameInWindow = convert(bounds, to: nil)
-		let inset = max(0.0, frameInWindow.maxY - window.contentLayoutRect.maxY)
-		lastObscuredTopInset = inset
-		return inset
+		return max(0.0, frameInWindow.maxY - window.contentLayoutRect.maxY)
 	}
-	private var lastObscuredTopInset: CGFloat?
 
 	override init(frame: CGRect, configuration: WKWebViewConfiguration) {
 		super.init(frame: frame, configuration: configuration)
@@ -59,19 +56,12 @@ final class DetailWebView: WKWebView {
 		super.viewDidMoveToWindow()
 		updateObscuredContentInsets()
 
-		if let window, !isObservingResizeNotifications {
-			NotificationCenter.default.addObserver(
-				self,
-				selector: #selector(windowDidResize(_:)),
-				name: NSWindow.didResizeNotification,
-				object: window
-			)
-			isObservingResizeNotifications = true
+		// contentLayoutRect changes when the window resizes and when the toolbar is shown or hidden.
+		contentLayoutRectObservation = window?.observe(\.contentLayoutRect) { [weak self] _, _ in
+			Task { @MainActor in
+				self?.updateObscuredContentInsets()
+			}
 		}
-	}
-
-	@objc func windowDidResize(_ notification: Notification) {
-		updateObscuredContentInsets()
 	}
 
 	override func layout() {
