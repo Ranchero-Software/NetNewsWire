@@ -408,13 +408,10 @@ struct SidebarItemNode: Hashable, Sendable {
 		}
 	}
 
-	func restoreWindowState(activity: NSUserActivity?, restoreSelection: Bool) {
-		let stateInfo = StateRestorationInfo(legacyState: activity)
-		restoreWindowState(stateInfo, restoreSelection: restoreSelection)
-	}
-
-	private func restoreWindowState(_ stateInfo: StateRestorationInfo, restoreSelection: Bool) {
+	func restoreWindowState(restoreSelection: Bool) {
 		Self.logger.debug("SceneCoordinator: restoreWindowState")
+
+		let stateInfo = StateRestorationInfo()
 
 		isRestoringState = true
 
