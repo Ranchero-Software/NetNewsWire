@@ -134,8 +134,7 @@ public enum CloudKitCleanUpStatus {
 	private var cleanUpTask: Task<Void, Never>?
 
 	public var cleanUpPlan: CloudKitCleanUpPlan {
-		let syncUnreadContent = AccountManager.shared.syncArticleContentForUnreadArticles
-		return stats.cleanUpPlan(syncUnreadContent: syncUnreadContent)
+		stats.cleanUpPlan()
 	}
 
 	public var canCleanUp: Bool {

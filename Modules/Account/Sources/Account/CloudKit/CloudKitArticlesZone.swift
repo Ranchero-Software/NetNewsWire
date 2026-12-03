@@ -108,13 +108,10 @@ final class CloudKitArticlesZone: CloudKitZone {
 		}
 	}
 
-	let syncArticleContentForUnreadArticles: @Sendable () -> Bool
-
-	init(container: CKContainer, syncArticleContentForUnreadArticles: @escaping @Sendable () -> Bool) {
+	init(container: CKContainer) {
 		self.container = container
 		self.database = container.privateCloudDatabase
 		self.zoneID = CKRecordZone.ID(zoneName: "Articles", ownerName: CKCurrentUserDefaultName)
-		self.syncArticleContentForUnreadArticles = syncArticleContentForUnreadArticles
 	}
 
 	/// Fetches article-status changes for the zone and returns the cumulative
@@ -145,20 +142,12 @@ final class CloudKitArticlesZone: CloudKitZone {
 
 		var records = [CKRecord]()
 
-		let syncUnreadContent = syncArticleContentForUnreadArticles()
-		Self.logger.info("CloudKitArticlesZone: saveNewArticles syncUnreadContent: \(syncUnreadContent, privacy: .public)")
-
 		for article in articles {
 			if article.status.starred {
 				records.append(makeStatusRecord(article))
 				records.append(makeArticleRecord(article))
 			} else if !article.status.read {
 				records.append(makeStatusRecord(article))
-				if syncUnreadContent {
-					records.append(makeArticleRecord(article))
-				} else {
-					Self.logger.debug("CloudKitArticlesZone: saveNewArticles skipping content for unread article \(article.articleID, privacy: .public)")
-				}
 			}
 		}
 
@@ -188,9 +177,6 @@ final class CloudKitArticlesZone: CloudKitZone {
 		var deleteRecordIDs = [CKRecord.ID]()
 		var contentUploadCount = 0
 
-		let syncUnreadContent = syncArticleContentForUnreadArticles()
-		Self.logger.info("CloudKitArticlesZone: modifyArticles syncUnreadContent: \(syncUnreadContent, privacy: .public)")
-
 		for statusUpdate in statusUpdates {
 			switch statusUpdate.record {
 			case .all:
@@ -198,11 +184,9 @@ final class CloudKitArticlesZone: CloudKitZone {
 				articleRecords.append(self.makeArticleRecord(statusUpdate.article!))
 			case .new:
 				newRecords.append(self.makeStatusRecord(statusUpdate))
-				if statusUpdate.article!.status.starred || syncUnreadContent {
+				if statusUpdate.article!.status.starred {
 					newRecords.append(self.makeArticleRecord(statusUpdate.article!))
 					contentUploadCount += 1
-				} else {
-					Self.logger.debug("CloudKitArticlesZone: modifyArticles skipping content for unread article \(statusUpdate.articleID, privacy: .public)")
 				}
 			case .delete:
 				deleteRecordIDs.append(CKRecord.ID(recordName: self.statusID(statusUpdate.articleID), zoneID: zoneID))
@@ -245,7 +229,7 @@ final class CloudKitArticlesZone: CloudKitZone {
 	/// Periodic cleanup path. Scans content records incrementally, stopping when
 	/// the limit is hit. No `ScanCache` awareness — the periodic cleanup runs on
 	/// launch before the user would open the stats window.
-	func cleanUpRecords(account: Account, syncUnreadContent: Bool, deleteStaleRecords: Bool, limit: Int = CloudKitArticlesZone.cleanUpLimit) async throws -> Int {
+	func cleanUpRecords(account: Account, deleteStaleRecords: Bool, limit: Int = CloudKitArticlesZone.cleanUpLimit) async throws -> Int {
 		guard let database else {
 			return 0
 		}
@@ -255,7 +239,7 @@ final class CloudKitArticlesZone: CloudKitZone {
 		Self.logger.info("CloudKitArticlesZone: cleanUpRecords: performing incremental scan")
 		let statusByRecordID = try await fetchStatusRecordMap(owner: owner)
 
-		var deleteRecordIDs = try await scanContentRecordsIncrementally(owner: owner, database: database, statusByRecordID: statusByRecordID, syncUnreadContent: syncUnreadContent, limit: limit)
+		var deleteRecordIDs = try await scanContentRecordsIncrementally(owner: owner, database: database, statusByRecordID: statusByRecordID, limit: limit)
 		Self.logger.info("CloudKitArticlesZone: cleanUpRecords: \(deleteRecordIDs.count, privacy: .public) content records to delete")
 
 		if deleteStaleRecords && deleteRecordIDs.count < limit {
@@ -270,7 +254,7 @@ final class CloudKitArticlesZone: CloudKitZone {
 	/// Cache-aware cleanup with per-category progress reporting.
 	/// Deletes records in separate batches by category so the caller
 	/// can update progress after each category completes.
-	func cleanUpRecordsUsingCache(account: Account, syncUnreadContent: Bool, deleteStaleRecords: Bool, progress: @escaping @MainActor @Sendable (CloudKitCleanUpProgress) -> Void) async throws {
+	func cleanUpRecordsUsingCache(account: Account, deleteStaleRecords: Bool, progress: @escaping @MainActor @Sendable (CloudKitCleanUpProgress) -> Void) async throws {
 		guard database != nil else {
 			return
 		}
@@ -296,7 +280,7 @@ final class CloudKitArticlesZone: CloudKitZone {
 		scanCache = nil
 
 		// Categorize content record IDs
-		let categorized = categorizeContentRecordIDs(contentRecordIDByStatusID: contentRecordIDByStatusID, orphanedContentRecordIDs: orphanedContentRecordIDs, statusByRecordID: statusByRecordID, syncUnreadContent: syncUnreadContent)
+		let categorized = categorizeContentRecordIDs(contentRecordIDByStatusID: contentRecordIDByStatusID, orphanedContentRecordIDs: orphanedContentRecordIDs, statusByRecordID: statusByRecordID)
 
 		let staleStatusIDs = staleStatusRecordIDsToDelete(from: statusByRecordID)
 
@@ -413,17 +397,12 @@ private extension CloudKitArticlesZone {
 	// MARK: - Record Cleanup Helpers
 
 	/// Whether a content record should be deleted given its status.
-	/// Orphaned records (nil status) are always deleted. Starred content
-	/// is always kept. Read content and unread content (when syncing is off)
-	/// are deleted.
-	func shouldDeleteContentRecord(statusInfo: StatusRecordInfo?, syncUnreadContent: Bool) -> Bool {
+	/// Only starred content is kept. Orphaned records (nil status) are deleted.
+	func shouldDeleteContentRecord(statusInfo: StatusRecordInfo?) -> Bool {
 		guard let statusInfo else {
 			return true
 		}
-		if statusInfo.starred {
-			return false
-		}
-		return statusInfo.read || !syncUnreadContent
+		return !statusInfo.starred
 	}
 
 	/// Returns stale status record IDs from pre-fetched scan data: unstarred
@@ -453,7 +432,7 @@ private extension CloudKitArticlesZone {
 	/// Content records whose status record is missing (orphaned) are
 	/// folded into read, since they are always cleaned up.
 	/// Uses `shouldDeleteContentRecord` for the keep/delete decision.
-	func categorizeContentRecordIDs(contentRecordIDByStatusID: [CKRecord.ID: CKRecord.ID], orphanedContentRecordIDs: [CKRecord.ID], statusByRecordID: [CKRecord.ID: StatusRecordInfo], syncUnreadContent: Bool) -> CategorizedContentRecordIDs {
+	func categorizeContentRecordIDs(contentRecordIDByStatusID: [CKRecord.ID: CKRecord.ID], orphanedContentRecordIDs: [CKRecord.ID], statusByRecordID: [CKRecord.ID: StatusRecordInfo]) -> CategorizedContentRecordIDs {
 		var readContentIDs = [CKRecord.ID]()
 		var unreadContentIDs = [CKRecord.ID]()
 
@@ -462,7 +441,7 @@ private extension CloudKitArticlesZone {
 
 		for (statusID, contentRecordID) in contentRecordIDByStatusID {
 			let statusInfo = statusByRecordID[statusID]
-			guard shouldDeleteContentRecord(statusInfo: statusInfo, syncUnreadContent: syncUnreadContent) else {
+			guard shouldDeleteContentRecord(statusInfo: statusInfo) else {
 				continue
 			}
 			guard let statusInfo else {
@@ -526,7 +505,7 @@ private extension CloudKitArticlesZone {
 
 	/// Scans content records incrementally, stopping when the limit is hit.
 	/// Uses the modern async CKDatabase pagination API directly.
-	func scanContentRecordsIncrementally(owner: ActivityOwner, database: CKDatabase, statusByRecordID: [CKRecord.ID: StatusRecordInfo], syncUnreadContent: Bool, limit: Int) async throws -> [CKRecord.ID] {
+	func scanContentRecordsIncrementally(owner: ActivityOwner, database: CKDatabase, statusByRecordID: [CKRecord.ID: StatusRecordInfo], limit: Int) async throws -> [CKRecord.ID] {
 		Self.logger.info("CloudKitArticlesZone: scanContentRecordsIncrementally: querying Article records")
 		let predicate = Self.matchAllPredicate
 		let ckQuery = CKQuery(recordType: CloudKitArticle.recordType, predicate: predicate)
@@ -539,7 +518,7 @@ private extension CloudKitArticlesZone {
 				desiredKeys: [CloudKitArticle.Fields.articleStatus], resultsLimit: CKQueryOperation.maximumResults
 			)
 		})
-		processMatchResults(matchResults, statusByRecordID: statusByRecordID, syncUnreadContent: syncUnreadContent, limit: limit, into: &deleteRecordIDs)
+		processMatchResults(matchResults, statusByRecordID: statusByRecordID, limit: limit, into: &deleteRecordIDs)
 
 		while let nextCursor = cursor, deleteRecordIDs.count < limit {
 			(matchResults, cursor) = try await logCloudKitSubActivity(owner: owner, kind: .cleanUpCloudKitRecords, message: { "\($0.matchResults.count) records" }, {
@@ -548,7 +527,7 @@ private extension CloudKitArticlesZone {
 					desiredKeys: [CloudKitArticle.Fields.articleStatus], resultsLimit: CKQueryOperation.maximumResults
 				)
 			})
-			processMatchResults(matchResults, statusByRecordID: statusByRecordID, syncUnreadContent: syncUnreadContent, limit: limit, into: &deleteRecordIDs)
+			processMatchResults(matchResults, statusByRecordID: statusByRecordID, limit: limit, into: &deleteRecordIDs)
 		}
 
 		Self.logger.info("CloudKitArticlesZone: scanContentRecordsIncrementally: found \(deleteRecordIDs.count, privacy: .public) records to delete")
@@ -557,7 +536,7 @@ private extension CloudKitArticlesZone {
 
 	/// Processes a page of match results from incremental content scanning,
 	/// appending deletable record IDs to the output array.
-	func processMatchResults(_ matchResults: [(CKRecord.ID, Result<CKRecord, Error>)], statusByRecordID: [CKRecord.ID: StatusRecordInfo], syncUnreadContent: Bool, limit: Int, into deleteRecordIDs: inout [CKRecord.ID]) {
+	func processMatchResults(_ matchResults: [(CKRecord.ID, Result<CKRecord, Error>)], statusByRecordID: [CKRecord.ID: StatusRecordInfo], limit: Int, into deleteRecordIDs: inout [CKRecord.ID]) {
 		for (_, result) in matchResults {
 			if deleteRecordIDs.count >= limit {
 				break
@@ -567,7 +546,7 @@ private extension CloudKitArticlesZone {
 			}
 			let reference = record[CloudKitArticle.Fields.articleStatus] as? CKRecord.Reference
 			let statusInfo = reference.flatMap { statusByRecordID[$0.recordID] }
-			if shouldDeleteContentRecord(statusInfo: statusInfo, syncUnreadContent: syncUnreadContent) {
+			if shouldDeleteContentRecord(statusInfo: statusInfo) {
 				deleteRecordIDs.append(record.recordID)
 			}
 		}
