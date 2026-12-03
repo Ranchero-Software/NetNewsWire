@@ -14,7 +14,6 @@ struct UserInfoKey {
 	static let url = "url"
 	static let articlePath = "articlePath"
 	static let sidebarItemID = "sidebarItemID"
-	static let feedIdentifier = "feedIdentifier" // legacy
 
 	static let windowState = "windowState"
 }

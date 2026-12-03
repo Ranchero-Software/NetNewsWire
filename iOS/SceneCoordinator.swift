@@ -2759,7 +2759,7 @@ private extension SceneCoordinator {
 	}
 
 	func restoreFeedSelection(_ userInfo: [AnyHashable: Any], accountID: String, feedID: String, articleID: String) -> Bool {
-		guard let sidebarItemIDUserInfo = (userInfo[UserInfoKey.sidebarItemID] ?? userInfo[UserInfoKey.feedIdentifier]) as? [String: String],
+		guard let sidebarItemIDUserInfo = userInfo[UserInfoKey.sidebarItemID] as? [String: String],
 			  let sidebarItemID = SidebarItemIdentifier(userInfo: sidebarItemIDUserInfo) else {
 			return false
 		}
