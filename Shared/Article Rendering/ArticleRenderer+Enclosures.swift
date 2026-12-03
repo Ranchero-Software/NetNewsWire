@@ -20,6 +20,8 @@ extension ArticleRenderer {
 	private static let wordPressSizeSuffix = #/-(?:\d+x\d+|scaled)(?=\.[A-Za-z0-9]+$)/#
 	/// A high-resolution copy’s suffix, as in xkcd’s `home_advice_2x.png` or `icon@2x.png`.
 	private static let highResolutionSuffix = #/[_@]([23])x(?=\.[A-Za-z0-9]+$)/#
+	/// A smaller or cropped copy’s suffix, as in Hardware & Co’s `intel-core-logo_thumb.webp` and `intel-core-logo_preview.webp`.
+	private static let thumbnailSuffix = #/_(?:thumb|preview)(?=\.[A-Za-z0-9]+$)/#
 
 	/// Empty when there’s nothing to show. Skips attachments already in the body, including resized copies,
 	/// since feeds often embed the same image they list as an enclosure.
@@ -117,8 +119,8 @@ extension ArticleRenderer {
 		return HTMLImageAttributeInserter.insertingAttributes(srcset, intoImagesWithSource: bodyImageURL, html: body, baseURL: baseURL)
 	}
 
-	/// The last two path components, lowercased, without a WordPress size suffix, high-resolution suffix, Engadget size prefix,
-	/// or Brett Terpstra version number and crop marker.
+	/// The last two path components, lowercased, without a WordPress size suffix, high-resolution suffix, thumbnail suffix,
+	/// Engadget size prefix, or Brett Terpstra version number and crop marker.
 	/// Two components, since some sites name every image `original.jpg` in its own folder.
 	/// Ignores the host and query, since resized copies are often served through a resizing service.
 	static func imageIdentity(_ urlString: String) -> String? {
@@ -130,7 +132,7 @@ extension ArticleRenderer {
 			return nil
 		}
 		let engadgetFileName = ArticleRenderingSpecialCases.removingEngadgetImagePrefix(lastPathComponent, imageURL: urlString)
-		let fileName = ArticleRenderingSpecialCases.removingBrettTerpstraImageSuffixes(engadgetFileName, imageURL: urlString).replacing(wordPressSizeSuffix, with: "").replacing(highResolutionSuffix, with: "")
+		let fileName = ArticleRenderingSpecialCases.removingBrettTerpstraImageSuffixes(engadgetFileName, imageURL: urlString).replacing(wordPressSizeSuffix, with: "").replacing(highResolutionSuffix, with: "").replacing(thumbnailSuffix, with: "")
 		let folderName = pathComponents.dropLast().suffix(1)
 		return (folderName + [fileName]).joined(separator: "/").lowercased()
 	}
