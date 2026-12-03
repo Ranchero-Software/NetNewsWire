@@ -61,12 +61,13 @@ extension ArticleRenderer {
 	/// The article image (JSON Feed `image`, `itunes:image`, or a sync service’s image), else the first image attachment,
 	/// else the thumbnail (`media:thumbnail`, which Wired uses for its full-size lead image), unless it’s Blogger’s tiny crop.
 	/// Nil when the body already has the image, or a resized copy of it at a different URL.
-	/// An attachment with the same URL supplies the dimensions and title.
+	/// An attachment with the same URL supplies the dimensions and title. An image attachment that’s a resized copy
+	/// of the article image is used in its place, so the enclosures don’t show the same picture again.
 	static func primaryImage(imageLink: String?, thumbnailLink: String?, attachments: [Attachment]?, body: String, bodyImageIdentities: Set<String>) -> Attachment? {
 		let attachments = attachments ?? []
 		let image: Attachment?
 		if let imageLink, !imageLink.isEmpty {
-			image = attachments.first { $0.url == imageLink } ?? imageAttachment(imageLink)
+			image = attachments.first { $0.url == imageLink } ?? resizedCopy(of: imageLink, attachments: attachments) ?? imageAttachment(imageLink)
 		} else if let firstImageAttachment = attachments.first(where: { $0.displayMedium == .image }) {
 			image = firstImageAttachment
 		} else if let thumbnailLink, !thumbnailLink.isEmpty, !ArticleRenderingSpecialCases.isBloggerThumbnail(thumbnailLink) {
@@ -107,6 +108,15 @@ private extension ArticleRenderer {
 
 	static func isVideo(_ attachment: Attachment) -> Bool {
 		attachment.displayMedium == .video || ArticleRenderingSpecialCases.youTubeEmbedURL(forAttachmentURL: attachment.url) != nil
+	}
+
+	/// An image attachment of the same picture at a different size or host, as in Feedbin’s `og:image`
+	/// `…-768x432.jpg` and the feed’s enclosure `…-850x638.jpg`.
+	static func resizedCopy(of imageURL: String, attachments: [Attachment]) -> Attachment? {
+		guard let identity = imageIdentity(imageURL) else {
+			return nil
+		}
+		return attachments.first { $0.displayMedium == .image && imageIdentity($0.url) == identity }
 	}
 
 	static func imageAttachment(_ url: String) -> Attachment? {

@@ -232,7 +232,11 @@ private extension ArticleRenderer {
 	}
 
 	private var articleCSS: String {
-		return try! MacroProcessor.renderedText(withTemplate: styleString(), substitutions: styleSubstitutions())
+		let css = try! MacroProcessor.renderedText(withTemplate: styleString(), substitutions: styleSubstitutions())
+		guard extractedArticle == nil, let feedSpecificCSS = ArticleRenderingSpecialCases.feedSpecificCSS(feedURL: article?.feed?.url) else {
+			return css
+		}
+		return css + "\n" + feedSpecificCSS
 	}
 
 	static var defaultStyleSheet: String = {
@@ -263,7 +267,12 @@ private extension ArticleRenderer {
 			return d
 		}
 
-		d["title"] = title
+		// Reader view content comes from the web page, not the feed, so it keeps the title.
+		if extractedArticle == nil, ArticleRenderingSpecialCases.contentIncludesTitle(feedURL: article.feed?.url) {
+			d["title"] = ""
+		} else {
+			d["title"] = title
+		}
 		d["preferred_link"] = article.preferredLink ?? ""
 
 		if let externalLink = article.externalLink, externalLink != article.preferredLink {
@@ -279,22 +288,30 @@ private extension ArticleRenderer {
 		// Templates without [[primary_media]], and short untitled posts, get the article image in the enclosures.
 		// The thumbnail is used only for [[primary_media]].
 		let bodyImageIdentities = Self.bodyImageIdentities(body, baseURL: baseURL)
-		var attachments = article.attachments ?? []
+		var attachments = (article.attachments ?? []).filter { !SignificantImageFilter.isPlaceholder(urlString: $0.url) }
+		// A sync service’s thumbnail is its crop of the article image, so it’s a placeholder too.
+		let hasPlaceholderImage = SignificantImageFilter.isPlaceholder(urlString: article.imageLink ?? "")
+		let imageLink = hasPlaceholderImage ? nil : article.imageLink
+		let thumbnailLink = hasPlaceholderImage ? nil : article.thumbnailLink
+		// Feedbin’s image is also the timeline thumbnail, so it’s shown instead of the feed’s image enclosure.
+		if article.account?.type == .feedbin, let imageLink, !imageLink.isEmpty {
+			attachments.removeAll { $0.displayMedium == .image }
+		}
 		var primaryMediaHTML = ""
 		var primaryMediaURLs = Set<String>()
 		let hasPrimaryMedia = template().contains(Self.primaryMediaMacro)
 		let showsPrimaryImage = hasPrimaryMedia && !Self.isShortUntitledPost(title: article.title, body: body)
-		if hasPrimaryMedia, let primaryMedia = Self.primaryMedia(imageLink: article.imageLink, thumbnailLink: article.thumbnailLink, attachments: attachments, articleTitle: article.title, body: body, bodyImageIdentities: bodyImageIdentities, includesImage: showsPrimaryImage) {
+		if hasPrimaryMedia, let primaryMedia = Self.primaryMedia(imageLink: imageLink, thumbnailLink: thumbnailLink, attachments: attachments, articleTitle: article.title, body: body, bodyImageIdentities: bodyImageIdentities, includesImage: showsPrimaryImage) {
 			primaryMediaHTML = primaryMedia.html
 			primaryMediaURLs = primaryMedia.attachmentURLs
 			attachments.removeAll { primaryMediaURLs.contains($0.url) }
 		}
-		if !showsPrimaryImage, let primaryImage = Self.primaryImage(imageLink: article.imageLink, thumbnailLink: nil, attachments: attachments, body: body, bodyImageIdentities: bodyImageIdentities), !primaryMediaURLs.contains(primaryImage.url), !attachments.contains(primaryImage) {
+		if !showsPrimaryImage, let primaryImage = Self.primaryImage(imageLink: imageLink, thumbnailLink: nil, attachments: attachments, body: body, bodyImageIdentities: bodyImageIdentities), !primaryMediaURLs.contains(primaryImage.url), !attachments.contains(primaryImage) {
 			attachments.insert(primaryImage, at: 0)
 		}
 
 		// Templates without [[enclosures]] get them at the end of the body.
-		var enclosures = Self.enclosuresHTML(attachments: attachments, body: body, bodyImageIdentities: bodyImageIdentities, posterURL: article.imageLink ?? article.thumbnailLink)
+		var enclosures = Self.enclosuresHTML(attachments: attachments, body: body, bodyImageIdentities: bodyImageIdentities, posterURL: imageLink ?? thumbnailLink)
 		var body = body
 		if routesThumbnailImages, let thumbnailMode = AppDefaults.timelineThumbnailsDisplay.thumbnailMode, let thumbnailURL = ArticleThumbnailFinder.shared.thumbnailURL(for: article, mode: thumbnailMode) {
 			body = Self.routingThumbnailImages(body, thumbnailURL: thumbnailURL, baseURL: baseURL)

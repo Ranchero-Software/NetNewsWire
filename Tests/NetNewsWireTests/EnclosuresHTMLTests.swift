@@ -50,6 +50,26 @@ import Articles
 		#expect(ArticleRenderer.primaryImageHTML(primaryImage, articleTitle: nil) == "<div class=\"nnw-primary-image\"><img src=\"\(imageURL)\" alt=\"Great blue heron at Green Lake\" title=\"Great blue heron at Green Lake\" width=\"1200\" height=\"800\"><div class=\"nnw-primary-image-caption\">Great blue heron at Green Lake</div></div>")
 	}
 
+	// Boston.com via Feedbin on 2026-12-02: Feedbin’s image is the page’s `og:image`, a resized copy of the enclosure.
+	@Test func primaryImageUsesEnclosureThatIsResizedCopy() throws {
+		let imageURL = "https://bdc2020.o0bc.com/wp-content/uploads/2026/12/School_Lunches_66852-6b10d0252704b-768x432.jpg"
+		let enclosureURL = "https://www.boston.com/wp-content/uploads/2026/12/School_Lunches_66852-6b10d0252704b-850x638.jpg"
+		let attachment = try #require(Attachment(url: enclosureURL, mimeType: "image/jpeg", title: nil, sizeInBytes: 88325, durationInSeconds: nil, width: nil, height: nil, medium: nil))
+		let body = "<p>Federal officials are proposing new requirements for school lunches as part of an effort to combat obesity and other chronic health conditions</p>"
+
+		#expect(ArticleRenderer.primaryImage(imageLink: imageURL, thumbnailLink: nil, attachments: [attachment], body: body, bodyImageIdentities: ArticleRenderer.bodyImageIdentities(body, baseURL: nil))?.url == enclosureURL)
+	}
+
+	// Boston.com via Feedbin on 2026-12-02: the `og:image` is WordPress’s scaled copy of a large upload.
+	@Test func primaryImageUsesEnclosureWhenImageIsScaledCopy() throws {
+		let imageURL = "https://www.boston.com/wp-content/uploads/2026/11/P6XAPG6ON7HAYE7E3SQUUDBCZM-6afc32a38c7d7-scaled.jpg"
+		let enclosureURL = "https://www.boston.com/wp-content/uploads/2026/11/P6XAPG6ON7HAYE7E3SQUUDBCZM-6afc32a38c7d7-850x638.jpg"
+		let attachment = try #require(Attachment(url: enclosureURL, mimeType: "image/jpeg", title: nil, sizeInBytes: nil, durationInSeconds: nil, width: nil, height: nil, medium: nil))
+		let body = "<p>All 13 measles cases in Vermont are in Orleans County, which is located in the state’s northeast corner.</p>"
+
+		#expect(ArticleRenderer.primaryImage(imageLink: imageURL, thumbnailLink: nil, attachments: [attachment], body: body, bodyImageIdentities: ArticleRenderer.bodyImageIdentities(body, baseURL: nil))?.url == enclosureURL)
+	}
+
 	// A feed that titles the image with the article’s title.
 	@Test func primaryImageCaptionDroppedWhenSameAsArticleTitle() throws {
 		let imageURL = "https://example.com/uploads/2026/11/heron.jpg"

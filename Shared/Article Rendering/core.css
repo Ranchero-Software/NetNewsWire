@@ -14,6 +14,12 @@ html {
 	position: relative;
 }
 
+/* No gap for an empty title: untitled articles, and feeds whose content includes the title. */
+
+.articleTitle:has(a:empty) {
+	display: none;
+}
+
 pre, code {
 	tab-size: 4;
 }

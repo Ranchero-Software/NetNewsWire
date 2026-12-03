@@ -16,8 +16,8 @@ extension ArticleRenderer {
 
 	private static let secondsPerMinute = 60
 	private static let secondsPerHour = 3600
-	/// A WordPress resized copy’s suffix, as in `heron-1024x683.jpg`.
-	private static let wordPressSizeSuffix = #/-\d+x\d+(?=\.[A-Za-z0-9]+$)/#
+	/// A WordPress resized copy’s suffix, as in `heron-1024x683.jpg`, or a large upload’s scaled copy, as in `heron-scaled.jpg`.
+	private static let wordPressSizeSuffix = #/-(?:\d+x\d+|scaled)(?=\.[A-Za-z0-9]+$)/#
 
 	/// Empty when there’s nothing to show. Skips attachments already in the body, including resized copies,
 	/// since feeds often embed the same image they list as an enclosure.
@@ -101,6 +101,24 @@ extension ArticleRenderer {
 		return html
 	}
 
+	/// The last two path components, lowercased, without a WordPress size suffix, Engadget size prefix,
+	/// or Brett Terpstra version number and crop marker.
+	/// Two components, since some sites name every image `original.jpg` in its own folder.
+	/// Ignores the host and query, since resized copies are often served through a resizing service.
+	static func imageIdentity(_ urlString: String) -> String? {
+		guard let url = URL(string: urlString) else {
+			return nil
+		}
+		let pathComponents = url.pathComponents.filter { $0 != "/" }
+		guard let lastPathComponent = pathComponents.last else {
+			return nil
+		}
+		let engadgetFileName = ArticleRenderingSpecialCases.removingEngadgetImagePrefix(lastPathComponent, imageURL: urlString)
+		let fileName = ArticleRenderingSpecialCases.removingBrettTerpstraImageSuffixes(engadgetFileName, imageURL: urlString).replacing(wordPressSizeSuffix, with: "")
+		let folderName = pathComponents.dropLast().suffix(1)
+		return (folderName + [fileName]).joined(separator: "/").lowercased()
+	}
+
 }
 
 private extension ArticleRenderer {
@@ -142,23 +160,5 @@ private extension ArticleRenderer {
 	/// Body HTML escapes `&` in attributes, so check both forms of the URL.
 	static func bodyContainsURL(_ body: String, _ url: String) -> Bool {
 		body.contains(url) || body.contains(url.escapingSpecialXMLCharacters)
-	}
-
-	/// The last two path components, lowercased, without a WordPress size suffix, Engadget size prefix,
-	/// or Brett Terpstra version number and crop marker.
-	/// Two components, since some sites name every image `original.jpg` in its own folder.
-	/// Ignores the host and query, since resized copies are often served through a resizing service.
-	static func imageIdentity(_ urlString: String) -> String? {
-		guard let url = URL(string: urlString) else {
-			return nil
-		}
-		let pathComponents = url.pathComponents.filter { $0 != "/" }
-		guard let lastPathComponent = pathComponents.last else {
-			return nil
-		}
-		let engadgetFileName = ArticleRenderingSpecialCases.removingEngadgetImagePrefix(lastPathComponent, imageURL: urlString)
-		let fileName = ArticleRenderingSpecialCases.removingBrettTerpstraImageSuffixes(engadgetFileName, imageURL: urlString).replacing(wordPressSizeSuffix, with: "")
-		let folderName = pathComponents.dropLast().suffix(1)
-		return (folderName + [fileName]).joined(separator: "/").lowercased()
 	}
 }
