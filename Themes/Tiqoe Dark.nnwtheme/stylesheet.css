@@ -574,6 +574,10 @@ body:has(a.feedlink[href="https://magazine.atavist.com/"]) {
 		max-height: 66.6667vh;
 		width: auto;
 	}
+	
+	audio {
+		inline-size: 100%;
+	}
 }
 
 /* Mozilla */
