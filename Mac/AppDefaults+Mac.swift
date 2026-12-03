@@ -33,7 +33,6 @@ enum StatusBarCountMode: Int {
 }
 
 extension AppDefaults.Key {
-	static let legacyWindowState = "windowState"
 	static let secureWindowState = "secureWindowState"
 	static let useColumnLayout = "useColumnLayout"
 	static let timelineShowSeparators = "timelineShowSeparators"
@@ -59,18 +58,6 @@ extension AppDefaults.Key {
 }
 
 extension AppDefaults {
-
-	/// Stores window state prior to switching to secure state restoration.
-	///
-	/// This is referenced temporarily, only to be able to provide migration from legacy to secure window state.
-	/// TODO: delete for NetNewsWire 7.
-	static var legacyWindowState: [AnyHashable: Any]? {
-		UserDefaults.standard.object(forKey: Key.legacyWindowState) as? [AnyHashable: Any]
-	}
-
-	static func deleteLegacyWindowState() {
-		UserDefaults.standard.removeObject(forKey: Key.legacyWindowState)
-	}
 
 	static var secureWindowState: Data? {
 		get {
