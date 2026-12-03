@@ -8,9 +8,8 @@
 import Foundation
 
 /// Handles common web date formats — RFC 822 (RSS pubDate) and W3C/ISO 8601
-/// (Atom and JSON Feed). Liberal: accepts many sloppy variants seen in real feeds,
-/// but returns nil for a pubDate-style string with no month or year rather than
-/// guessing January 1970.
+/// (Atom and JSON Feed). Liberal: accepts many sloppy variants seen in real feeds.
+/// Returns nil for a pubDate-style string with no month or year.
 ///
 /// Usage:
 ///
@@ -170,8 +169,7 @@ private extension DateParser {
 		// missing (`Nov 27 14:07:36`, `25 Nov 10:00`).
 		let yearIsTime = (parsedYear ?? 0) < 100 && finalIndex + 1 < slice.endIndex && slice[finalIndex + 1] == UInt8(ascii: ":")
 
-		// Without a month or a year this isn't a date we understand. Returning nil
-		// beats a confident wrong date such as January 1970.
+		// Without a month or a year this isn't a date we understand.
 		guard let month = parsedMonth, var year = parsedYear, !yearIsTime else {
 			return nil
 		}
@@ -267,6 +265,7 @@ private extension DateParser {
 
 	/// Month number (1–12) if the word in `start..<end` has at least three letters
 	/// and starts with a month abbreviation (`Nov`, `November`); otherwise nil.
+	/// Stricter than `nextMonthValue` because it decides whether month-first order applies.
 	static func monthOfWord(_ slice: ArraySlice<UInt8>, start: Int, end: Int) -> Int? {
 		guard end - start >= 3 else {
 			return nil

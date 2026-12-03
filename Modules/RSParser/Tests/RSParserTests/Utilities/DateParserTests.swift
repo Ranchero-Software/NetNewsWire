@@ -87,7 +87,7 @@ import Testing
 		                 Self.dateWithValues(2010, 4, 30, 12, 0, 0))
 	}
 
-	// https://github.com/Ranchero-Software/NetNewsWire/issues/5469
+	// <https://github.com/Ranchero-Software/NetNewsWire/issues/5469>
 	@Test func pubDateMonthBeforeDay() {
 		// CrowdStrike Blog: month first, offset attached to the time.
 		assertParsedDate("Nov 25, 2026 00:00:00-0800",
@@ -278,7 +278,7 @@ import Testing
 	// MARK: - Years
 
 	@Test func twoDigitYear() {
-		// https://github.com/Ranchero-Software/NetNewsWire/issues/5244
+		// <https://github.com/Ranchero-Software/NetNewsWire/issues/5244>
 		assertParsedDate("Sun, 12 Apr 26 17:24:19 +0000",
 		                 Self.dateWithValues(2026, 4, 12, 17, 24, 19))
 		assertParsedDate("12 Apr 26 17:24:19 +0000",
@@ -352,7 +352,7 @@ import Testing
 	// so it accepts more than the specs allow. These tests document current behavior
 	// (which is the contract the rest of the app depends on) so a future "tighten
 	// it up" change doesn't silently turn these cases into nil. Only a pubDate with
-	// no month or year at all returns nil (#5469).
+	// no month or year at all returns nil.
 
 	@Test func unknownMonthNameFallsBackToJanuary() {
 		// Unrecognized month string falls back to month=1, day-of-month preserved.
@@ -372,9 +372,9 @@ import Testing
 	}
 
 	@Test func garbageInputReturnsNil() {
-		// No month or year: nil rather than a made-up January 1970 date, so the app
-		// falls back to the article's modified or arrival date.
-		// https://github.com/Ranchero-Software/NetNewsWire/issues/5469
+		// No month or year: nil, so the app falls back to the article's modified
+		// or arrival date.
+		// <https://github.com/Ranchero-Software/NetNewsWire/issues/5469>
 		assertNilResult("the quick brown fox jumped over")
 	}
 
