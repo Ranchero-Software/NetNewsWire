@@ -37,7 +37,7 @@ if (!CSS.supports("-webkit-touch-callout", "none")) {
 const feedLink = document.querySelector(".feedlink");
 
 // TechCrunch → Reader View
-if (feedLink.href.includes("techcrunch.com")) {
+if (feedLink.href.includes("https://techcrunch.com/")) {
 
 	document.querySelectorAll("img[sizes^='auto']").forEach(img => {
 		img.sizes = img.sizes.split(",").slice(1).join(",").trim();
@@ -95,7 +95,7 @@ if (!CSS.supports("-webkit-touch-callout", "none")) {
 	if (feedLink.href.startsWith("https://xkcd.com/")) {
 		
 		// make each img a link to its img file
-		document.querySelectorAll("img").forEach(img => {
+		document.querySelectorAll("img[src*='imgs.xkcd.com/comics/']").forEach(img => {
 		
 			const a = document.createElement("a");
 			a.href = img.src;
