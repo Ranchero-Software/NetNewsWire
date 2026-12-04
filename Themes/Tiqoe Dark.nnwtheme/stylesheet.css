@@ -550,7 +550,8 @@ body:has(a.feedlink[href="https://www.pbs.org/newshour/"]) {
 
 /* ProPublica */
 body:has(a.feedlink[href="https://www.propublica.org/"]) {
-	img {
+	img,
+	video {
 		max-height: 66.6667vh;
 		width: auto;
 	}
