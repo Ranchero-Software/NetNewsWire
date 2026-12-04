@@ -6,48 +6,35 @@
 //  Copyright © 2018 Olof Hellman. All rights reserved.
 //
 
-import XCTest
+import Testing
 
-@MainActor final class ScriptingTests: AppleScriptXCTestCase {
-    /*
-        @function testGenericScript
-        @brief  An example of how a script can be run as part of an XCTest
-                the applescript returns 
-                     {test_result:true, script_result:"Geoducks!"}
-                doIndividualScript() verifies the test_result portion
-                this code verifies the script_result portion
-    */
-    func testGenericScript() {
-        let scriptResult = doIndividualScript(filename: "testGenericScript")
-        XCTAssert(scriptResult?.stringValue == "Geoducks!")
-    }
+@MainActor struct ScriptingTests {
 
-    func testGetUrlScript() {
-        _ = doIndividualScript(filename: "testGetURL")
-    }
+	// An example of how a script can be run as part of a test.
+	// The script returns {test_result:true, script_result:"Geoducks!"}.
+	// runTestScript verifies test_result. This test verifies script_result.
+	@Test func genericScript() {
+		let scriptResult = runTestScript(named: "testGenericScript")
+		#expect(scriptResult?.stringValue == "Geoducks!")
+	}
 
-    func testNameAndUrlOfEveryFeedScript() {
-        _ = doIndividualScript(filename: "testNameAndUrlOfEveryFeed")
-    }
+	@Test func getURLScript() {
+		runTestScript(named: "testGetURL")
+	}
 
-    func testNameOfEveryFolderScript() {
-        _ = doIndividualScript(filename: "testNameOfEveryFolder")
-    }
+	@Test func nameAndURLOfEveryFeedScript() {
+		runTestScript(named: "testNameAndUrlOfEveryFeed")
+	}
 
-    func testNameOfAuthorsScript() {
-        _ = doIndividualScript(filename: "testNameOfAuthors")
-    }
+	@Test func nameOfEveryFolderScript() {
+		runTestScript(named: "testNameOfEveryFolder")
+	}
 
-    func testFeedExists() {
-        _ = doIndividualScript(filename: "testFeedExists")
-    }
+	@Test func nameOfAuthorsScript() {
+		runTestScript(named: "testNameOfAuthors")
+	}
 
-    func doIndividualScriptWithExpectation(filename: String) {
-        let scriptExpectation = self.expectation(description: filename+"expectation")
-		DispatchQueue.main.async {
-             _ = self.doIndividualScript(filename: filename)
-             scriptExpectation.fulfill()
-        }
-        self.wait(for: [scriptExpectation], timeout: 60)
-    }
+	@Test func feedExists() {
+		runTestScript(named: "testFeedExists")
+	}
 }
