@@ -615,7 +615,7 @@ body:has(a.feedlink[href="https://xkcd.com/"]) {
 /* Cat and Girl */
 body:has(a.feedlink[href="https://catandgirl.com/"]) {
 	img {
-		max-height: 100vh;
+		max-height: 100dvh;
 		width: auto;
 	}
 }
