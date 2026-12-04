@@ -6,213 +6,183 @@
 //  Copyright © 2020 Ranchero Software, LLC. All rights reserved.
 //
 
-import XCTest
+import Synchronization
+import Testing
 @testable import RSCore
 
-@MainActor final class MainThreadOperationTests: XCTestCase {
+@Suite(.timeLimit(.minutes(1)))
+@MainActor struct MainThreadOperationTests {
 
-	func testSingleOperation() {
+	@Test func singleOperation() async {
 		let queue = MainThreadOperationQueue()
-		let singleOperationDidRunExpectation = expectation(description: "singleOperationDidRun")
+		let recorder = Recorder<Int>()
 		let operation = MainThreadBlockOperation {
-			singleOperationDidRunExpectation.fulfill()
+			recorder.record(0)
 		}
 
-		queue.add(operation)
+		await waitForCompletion(of: [operation]) {
+			queue.add(operation)
+		}
 
-		waitForExpectations(timeout: 1.0, handler: nil)
-		XCTAssertTrue(queue.pendingOperationsCount == 0)
+		#expect(recorder.values == [0])
+		#expect(queue.pendingOperationsCount == 0)
 	}
 
-	func testOperationAndDependency() {
+	@Test func operationAndDependency() async {
 		let queue = MainThreadOperationQueue()
-		nonisolated(unsafe)var operationIndex = 0
-
-		let parentOperationExpectation = expectation(description: "parentOperation")
+		let recorder = Recorder<String>()
 		let parentOperation = MainThreadBlockOperation {
-			XCTAssertTrue(operationIndex == 0)
-			operationIndex += 1
-			parentOperationExpectation.fulfill()
+			recorder.record("parent")
 		}
-
-		let childOperationExpectation = expectation(description: "childOperation")
 		let childOperation = MainThreadBlockOperation {
-			XCTAssertTrue(operationIndex == 1)
-			operationIndex += 1
-			childOperationExpectation.fulfill()
+			recorder.record("child")
 		}
-
 		childOperation.addDependency(parentOperation)
-		queue.add(parentOperation)
-		queue.add(childOperation)
 
-		waitForExpectations(timeout: 1.0, handler: nil)
-		XCTAssertTrue(queue.pendingOperationsCount == 0)
+		await waitForCompletion(of: [parentOperation, childOperation]) {
+			queue.add(parentOperation)
+			queue.add(childOperation)
+		}
+
+		#expect(recorder.values == ["parent", "child"])
+		#expect(queue.pendingOperationsCount == 0)
 	}
 
-	func testOperationAndDependencyAddedOutOfOrder() {
+	@Test func operationAndDependencyAddedOutOfOrder() async {
 		let queue = MainThreadOperationQueue()
-		nonisolated(unsafe) var operationIndex = 0
-
-		let parentOperationExpectation = expectation(description: "parentOperation")
+		let recorder = Recorder<String>()
 		let parentOperation = MainThreadBlockOperation {
-			XCTAssertTrue(operationIndex == 0)
-			operationIndex += 1
-			parentOperationExpectation.fulfill()
+			recorder.record("parent")
 		}
-		let childOperationExpectation = expectation(description: "childOperation")
 		let childOperation = MainThreadBlockOperation {
-			XCTAssertTrue(operationIndex == 1)
-			operationIndex += 1
-			childOperationExpectation.fulfill()
+			recorder.record("child")
 		}
-
 		childOperation.addDependency(parentOperation)
-		queue.add(childOperation)
-		queue.add(parentOperation)
 
-		waitForExpectations(timeout: 1.0, handler: nil)
-		XCTAssertTrue(queue.pendingOperationsCount == 0)
+		await waitForCompletion(of: [parentOperation, childOperation]) {
+			queue.add(childOperation)
+			queue.add(parentOperation)
+		}
+
+		#expect(recorder.values == ["parent", "child"])
+		#expect(queue.pendingOperationsCount == 0)
 	}
 
-	func testOperationAndTwoDependenciesAddedOutOfOrder() {
+	@Test func operationAndTwoDependenciesAddedOutOfOrder() async {
 		let queue = MainThreadOperationQueue()
-		nonisolated(unsafe) var operationIndex = 0
-
-		let parentOperationExpectation = expectation(description: "parentOperation")
+		let recorder = Recorder<String>()
 		let parentOperation = MainThreadBlockOperation {
-			XCTAssertTrue(operationIndex == 0)
-			operationIndex += 1
-			parentOperationExpectation.fulfill()
+			recorder.record("parent")
 		}
-
-		let childOperationExpectation = expectation(description: "childOperation")
 		let childOperation = MainThreadBlockOperation {
-			XCTAssertTrue(operationIndex == 1)
-			operationIndex += 1
-			childOperationExpectation.fulfill()
+			recorder.record("child")
 		}
-
-		let childOperationExpectation2 = expectation(description: "childOperation2")
 		let childOperation2 = MainThreadBlockOperation {
-			XCTAssertTrue(operationIndex == 2)
-			operationIndex += 1
-			childOperationExpectation2.fulfill()
+			recorder.record("child2")
 		}
-
 		childOperation.addDependency(parentOperation)
 		childOperation2.addDependency(parentOperation)
-		queue.add(childOperation)
-		queue.add(childOperation2)
-		queue.add(parentOperation)
 
-		waitForExpectations(timeout: 1.0, handler: nil)
-		XCTAssertTrue(queue.pendingOperationsCount == 0)
+		await waitForCompletion(of: [parentOperation, childOperation, childOperation2]) {
+			queue.add(childOperation)
+			queue.add(childOperation2)
+			queue.add(parentOperation)
+		}
+
+		#expect(recorder.values == ["parent", "child", "child2"])
+		#expect(queue.pendingOperationsCount == 0)
 	}
 
-	func testChildOperationWithTwoDependencies() {
+	@Test func childOperationWithTwoDependencies() async {
 		let queue = MainThreadOperationQueue()
-		nonisolated(unsafe) var operationIndex = 0
-
-		let parentOperationExpectation = expectation(description: "parentOperation")
+		let recorder = Recorder<String>()
 		let parentOperation = MainThreadBlockOperation {
-			XCTAssertTrue(operationIndex == 0)
-			operationIndex += 1
-			parentOperationExpectation.fulfill()
+			recorder.record("parent")
 		}
-
-		let parentOperationExpectation2 = expectation(description: "parentOperation2")
 		let parentOperation2 = MainThreadBlockOperation {
-			XCTAssertTrue(operationIndex == 1)
-			operationIndex += 1
-			parentOperationExpectation2.fulfill()
+			recorder.record("parent2")
 		}
-
-		let childOperationExpectation = expectation(description: "childOperation")
 		let childOperation = MainThreadBlockOperation {
-			XCTAssertTrue(operationIndex == 2)
-			operationIndex += 1
-			childOperationExpectation.fulfill()
+			recorder.record("child")
 		}
-
 		childOperation.addDependency(parentOperation)
 		childOperation.addDependency(parentOperation2)
 
-		queue.add(childOperation)
-		queue.add(parentOperation)
-		queue.add(parentOperation2)
-
-		waitForExpectations(timeout: 1.0, handler: nil)
-		XCTAssertTrue(queue.pendingOperationsCount == 0)
-	}
-
-	func testAddingManyOperations() {
-		let queue = MainThreadOperationQueue()
-		let operationsCount = 1000
-		nonisolated(unsafe) var operationIndex = 0
-		var operations = [MainThreadBlockOperation]()
-
-		for i in 0..<operationsCount {
-			let operationExpectation = expectation(description: "Operation \(i)")
-			let operation = MainThreadBlockOperation {
-				XCTAssertTrue(operationIndex == i)
-				operationIndex += 1
-				operationExpectation.fulfill()
-			}
-			operations.append(operation)
+		await waitForCompletion(of: [parentOperation, parentOperation2, childOperation]) {
+			queue.add(childOperation)
+			queue.add(parentOperation)
+			queue.add(parentOperation2)
 		}
 
-		queue.add(operations)
-		waitForExpectations(timeout: 1.0, handler: nil)
-		XCTAssertTrue(queue.pendingOperationsCount == 0)
+		#expect(recorder.values == ["parent", "parent2", "child"])
+		#expect(queue.pendingOperationsCount == 0)
 	}
 
-	func testAddingManyOperationsAndCancelingManyOperations() {
+	@Test func addingManyOperations() async {
 		let queue = MainThreadOperationQueue()
 		let operationsCount = 1000
-		var operations = [MainThreadBlockOperation]()
-
-		for _ in 0..<operationsCount {
-			let operation = MainThreadBlockOperation {
-				XCTAssertTrue(false)
+		let recorder = Recorder<Int>()
+		let operations = (0..<operationsCount).map { i in
+			MainThreadBlockOperation {
+				recorder.record(i)
 			}
-			operations.append(operation)
 		}
 
-		queue.add(operations)
-		queue.cancel(operations)
-		XCTAssertEqual(queue.pendingOperationsCount, 0)
+		await waitForCompletion(of: operations) {
+			queue.add(operations)
+		}
+
+		#expect(recorder.values == Array(0..<operationsCount))
+		#expect(queue.pendingOperationsCount == 0)
 	}
 
-	func testAddingManyOperationsWithCompletionBlocks() {
+	@Test func addingManyOperationsAndCancelingManyOperations() async {
+		let queue = MainThreadOperationQueue()
+		let operationsCount = 1000
+		let recorder = Recorder<Int>()
+		let operations = (0..<operationsCount).map { i in
+			MainThreadBlockOperation {
+				recorder.record(i)
+			}
+		}
+
+		await waitForCompletion(of: operations) {
+			queue.add(operations)
+			queue.cancel(operations)
+			#expect(queue.pendingOperationsCount == 0)
+		}
+
+		#expect(recorder.values.isEmpty)
+		#expect(queue.pendingOperationsCount == 0)
+	}
+
+	@Test func addingManyOperationsWithCompletionBlocks() async {
 		let queue = MainThreadOperationQueue()
 		let operationsCount = 100
-		nonisolated(unsafe) var operationIndex = 0
+		let recorder = Recorder<OperationEvent>()
 		var operations = [MainThreadBlockOperation]()
 
 		for i in 0..<operationsCount {
-			let operationRunExpectation = expectation(description: "Operation \(i)")
 			let operation = MainThreadBlockOperation {
-				XCTAssertEqual(operationIndex, i)
-				operationRunExpectation.fulfill()
+				recorder.record(.ran(i))
 			}
-
-			let operationCompletionBlockExpectation = expectation(description: "Operation Completion \(i)")
 			operation.completionBlock = { completedOperation in
-				XCTAssertEqual(operation, completedOperation)
-				XCTAssertEqual(operationIndex, i)
-				operationIndex += 1
-				operationCompletionBlockExpectation.fulfill()
+				#expect(completedOperation == operation)
+				recorder.record(.completed(i))
 			}
 			operations.append(operation)
 		}
 
-		queue.add(operations)
-		waitForExpectations(timeout: 1.0, handler: nil)
-		XCTAssertEqual(queue.pendingOperationsCount, 0)
+		await waitForCompletion(of: operations) {
+			queue.add(operations)
+		}
+
+		let expectedEvents = (0..<operationsCount).flatMap { [OperationEvent.ran($0), .completed($0)] }
+		#expect(recorder.values == expectedEvents)
+		#expect(queue.pendingOperationsCount == 0)
 	}
 
-	func testCancellingOperationsWithName() {
+	@Test func cancellingOperationsWithName() {
 		let queue = MainThreadOperationQueue()
 		queue.suspend()
 
@@ -229,9 +199,52 @@ import XCTest
 		queue.cancel(named: "99")
 		queue.cancel(named: "654")
 		queue.cancel(named: "foo")
-		XCTAssert(queue.pendingOperationsCount == 98)
+		#expect(queue.pendingOperationsCount == 98)
 
 		queue.cancelAll()
-		XCTAssert(queue.pendingOperationsCount == 0)
+		#expect(queue.pendingOperationsCount == 0)
+	}
+}
+
+// MARK: - Helpers
+
+private extension MainThreadOperationTests {
+
+	/// Calls `start`, then waits until every operation in `operations` has called its completion block.
+	/// Chains onto any completion block an operation already has.
+	func waitForCompletion(of operations: [MainThreadOperation], after start: () -> Void) async {
+		await withCheckedContinuation { continuation in
+			var remainingCount = operations.count
+			for operation in operations {
+				let existingCompletionBlock = operation.completionBlock
+				operation.completionBlock = { completedOperation in
+					existingCompletionBlock?(completedOperation)
+					remainingCount -= 1
+					if remainingCount == 0 {
+						continuation.resume()
+					}
+				}
+			}
+			start()
+		}
+	}
+}
+
+private enum OperationEvent: Equatable, Sendable {
+	case ran(Int)
+	case completed(Int)
+}
+
+/// Records values from operation blocks, which are `@Sendable` and nonisolated.
+private final class Recorder<Value: Sendable>: Sendable {
+
+	private let storage = Mutex([Value]())
+
+	var values: [Value] {
+		storage.withLock { $0 }
+	}
+
+	func record(_ value: Value) {
+		storage.withLock { $0.append(value) }
 	}
 }
