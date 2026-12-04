@@ -592,7 +592,7 @@ a.footnote:hover,
 	.articleBody a.footnote:link,
 	.articleBody a.footnote:visited,
 	.articleBody a.footnote:hover {
-		border-bottom: none;
+		text-decoration: none;
 		border-radius: 1em;
 	}
 
