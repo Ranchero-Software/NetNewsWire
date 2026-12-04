@@ -6,12 +6,12 @@
 //  Copyright © 2020 Ranchero Software, LLC. All rights reserved.
 //
 
-import XCTest
+import Testing
 @testable import Account
 
-final class FeedlyTextSanitizationTests: XCTestCase {
+struct FeedlyTextSanitizationTests {
 
-	func testRTLSanitization() {
+	@Test func rtlSanitization() {
 
 		let targetsAndExpectations: [(target: String?, expectation: String?)] = [
 			(nil, nil),
@@ -25,14 +25,14 @@ final class FeedlyTextSanitizationTests: XCTestCase {
 			("<div style=\"direction:rtl;text-align:right\"></div>", ""),
 			("<DIV style=\"direction:rtl;text-align:right\"></div>", "<DIV style=\"direction:rtl;text-align:right\"></div>"),
 			("<div style=\"direction:rtl;text-align:right\"></DIV>", "<div style=\"direction:rtl;text-align:right\"></DIV>"),
-			("<div style=\"direction:rtl;text-align:right\">text</div>", "text"),
+			("<div style=\"direction:rtl;text-align:right\">text</div>", "text")
 		]
 
 		let sanitizer = FeedlyRTLTextSanitizer()
 
 		for (target, expectation) in targetsAndExpectations {
 			let calculated = sanitizer.sanitize(target)
-			XCTAssertEqual(expectation, calculated)
+			#expect(calculated == expectation)
 		}
 	}
 }

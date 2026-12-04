@@ -6,12 +6,12 @@
 //  Copyright © 2019 Ranchero Software, LLC. All rights reserved.
 //
 
-import XCTest
+import Testing
 @testable import Account
 
-@MainActor final class FeedlyResourceIDTests: XCTestCase {
+@MainActor struct FeedlyResourceIDTests {
 
-	func testFeedResourceID() {
+	@Test func feedResourceID() {
 		let expectedURL = "http://ranchero.com/blog/atom.xml"
 
 		let feedResource = FeedlyFeedResourceID(id: "feed/\(expectedURL)")
@@ -19,9 +19,9 @@ import XCTest
 		let otherResource = FeedlyFeedResourceID(id: "whiskey/\(expectedURL)")
 		let invalidResource = FeedlyFeedResourceID(id: "")
 
-		XCTAssertEqual(feedResource.url, expectedURL)
-		XCTAssertEqual(urlResource.url, expectedURL)
-		XCTAssertEqual(otherResource.url, otherResource.id)
-		XCTAssertEqual(invalidResource.url, invalidResource.id)
+		#expect(feedResource.url == expectedURL)
+		#expect(urlResource.url == expectedURL)
+		#expect(otherResource.url == otherResource.id)
+		#expect(invalidResource.url == invalidResource.id)
 	}
 }
