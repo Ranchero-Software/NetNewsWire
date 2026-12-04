@@ -7,7 +7,7 @@
 //
 
 import Foundation
-import XCTest
+import Testing
 #if canImport(AppKit)
 import AppKit
 #else
@@ -16,86 +16,84 @@ import UIKit
 
 @testable import NetNewsWire
 
-@MainActor final class NSAttributedStringHTMLTests: XCTestCase {
+@MainActor struct NSAttributedStringHTMLTests {
 
 	// MARK: - Plain text / basic tags
 
-	func testPlainText() {
+	@Test func plainText() {
 		let s = NSAttributedString(simpleHTML: "Hello World")
-		XCTAssertEqual(s.string, "Hello World")
+		#expect(s.string == "Hello World")
 	}
 
-	func testBoldTag() {
+	@Test func boldTag() {
 		let s = NSAttributedString(simpleHTML: "Use <b>bold</b> here")
-		XCTAssertEqual(s.string, "Use bold here")
+		#expect(s.string == "Use bold here")
 	}
 
-	func testItalicTag() {
+	@Test func italicTag() {
 		let s = NSAttributedString(simpleHTML: "Use <i>italic</i> here")
-		XCTAssertEqual(s.string, "Use italic here")
+		#expect(s.string == "Use italic here")
 	}
 
-	func testMultipleTags() {
+	@Test func multipleTags() {
 		let s = NSAttributedString(simpleHTML: "<b>Bold</b> and <i>italic</i> together")
-		XCTAssertEqual(s.string, "Bold and italic together")
+		#expect(s.string == "Bold and italic together")
 	}
 
 	// MARK: - Entities
 
-	func testAmpersandEntity() {
+	@Test func ampersandEntity() {
 		let s = NSAttributedString(simpleHTML: "Tom &amp; Jerry")
-		XCTAssertEqual(s.string, "Tom & Jerry")
+		#expect(s.string == "Tom & Jerry")
 	}
 
-	func testMixedEntitiesAndTags() {
+	@Test func mixedEntitiesAndTags() {
 		let s = NSAttributedString(simpleHTML: "<b>Tom</b> &amp; <i>Jerry</i>")
-		XCTAssertEqual(s.string, "Tom & Jerry")
+		#expect(s.string == "Tom & Jerry")
 	}
 
 	// MARK: - <q> tags (locale-dependent quotes)
 
-	func testQTagProducesQuotes() {
+	@Test func qTagProducesQuotes() {
 		// Use en_US locale for deterministic output — else this depends
 		// on the test-runner locale.
 		let s = NSAttributedString(simpleHTML: "<q>hi</q>", locale: Locale(identifier: "en_US"))
-		XCTAssertTrue(s.string.contains("hi"))
+		#expect(s.string.contains("hi"))
 		// en_US uses curly quotes — confirm something was added.
-		XCTAssertGreaterThan(s.string.count, 2)
+		#expect(s.string.count > 2)
 	}
 
 	// MARK: - Attribute application
 
 	// Bold text should have a bold-weighted font.
-	func testBoldFontIsApplied() {
+	@Test func boldFontIsApplied() throws {
 		let s = NSAttributedString(simpleHTML: "<b>Bold</b>")
-		let font = s.attribute(.font, at: 0, effectiveRange: nil) as? RSFont
-		XCTAssertNotNil(font)
-		let traits = font?.fontDescriptor.symbolicTraits
-		XCTAssertNotNil(traits)
+		let font = try #require(s.attribute(.font, at: 0, effectiveRange: nil) as? RSFont)
+		let traits = font.fontDescriptor.symbolicTraits
 		#if canImport(AppKit)
-		XCTAssertTrue(traits!.contains(.bold))
+		#expect(traits.contains(.bold))
 		#else
-		XCTAssertTrue(traits!.contains(.traitBold))
+		#expect(traits.contains(.traitBold))
 		#endif
 	}
 
 	// Underline should carry the underline attribute.
-	func testUnderlineIsApplied() {
+	@Test func underlineIsApplied() {
 		let s = NSAttributedString(simpleHTML: "<u>Underlined</u>")
 		let underline = s.attribute(.underlineStyle, at: 0, effectiveRange: nil) as? Int
-		XCTAssertEqual(underline, NSUnderlineStyle.single.rawValue)
+		#expect(underline == NSUnderlineStyle.single.rawValue)
 	}
 
 	// MARK: - Unicode
 
-	func testUnicodeText() {
+	@Test func unicodeText() {
 		let s = NSAttributedString(simpleHTML: "Café résumé 🎉")
-		XCTAssertEqual(s.string, "Café résumé 🎉")
+		#expect(s.string == "Café résumé 🎉")
 	}
 
-	func testUnicodeInsideTag() {
+	@Test func unicodeInsideTag() {
 		let s = NSAttributedString(simpleHTML: "<b>Café résumé</b>")
-		XCTAssertEqual(s.string, "Café résumé")
+		#expect(s.string == "Café résumé")
 	}
 
 	// MARK: - Timeline title end-to-end (issue #3325)
@@ -103,20 +101,19 @@ import UIKit
 	// The timeline title is `simpleHTML(sanitizedTitle(forHTML: true))`.
 	// A feed title with `<abbr title="…">` must show as plain text, not
 	// raw markup.
-	func testAbbrTitleRendersAsPlainText() {
-		let sanitized = ArticleStringFormatter.sanitizedTitle("[<abbr title=\"Not Safe For Work\">NSFW</abbr>]", forHTML: true)!
+	@Test func abbrTitleRendersAsPlainText() throws {
+		let sanitized = try #require(ArticleStringFormatter.sanitizedTitle("[<abbr title=\"Not Safe For Work\">NSFW</abbr>]", forHTML: true))
 		let s = NSAttributedString(simpleHTML: sanitized)
-		XCTAssertEqual(s.string, "[NSFW]")
+		#expect(s.string == "[NSFW]")
 	}
 
 	// #4742: a title with a literal `<` followed by non-tag text must
 	// render in full in the timeline — not truncated at the `<`, and with
 	// no spurious trailing `>`.
-	func testLiteralLessThanTitleIsNotTruncated() {
+	@Test func literalLessThanTitleIsNotTruncated() throws {
 		let input = "No place in children's hands: <16s in UK to be banned"
-		let sanitized = ArticleStringFormatter.sanitizedTitle(input, forHTML: true)!
+		let sanitized = try #require(ArticleStringFormatter.sanitizedTitle(input, forHTML: true))
 		let s = NSAttributedString(simpleHTML: sanitized)
-		XCTAssertEqual(s.string, "No place in children's hands: <16s in UK to be banned")
+		#expect(s.string == "No place in children's hands: <16s in UK to be banned")
 	}
-
 }
