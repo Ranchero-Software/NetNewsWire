@@ -38,10 +38,10 @@ final class MainFeedCollectionViewController: UICollectionViewController, Undoab
 	private let keyboardManager = KeyboardManager(type: .sidebar)
 	override var keyCommands: [UIKeyCommand]? {
 
-		// If the first responder is the WKWebView (PreloadedWebView) we don’t want to supply any keyboard
+		// If the first responder is the WKWebView (ArticleWebView) we don’t want to supply any keyboard
 		// commands that the system is looking for by going up the responder chain. They will interfere with
 		// the WKWebViews built in hardware keyboard shortcuts, specifically the up and down arrow keys.
-		guard let current = UIResponder.currentFirstResponder, !(current is PreloadedWebView) else {
+		guard let current = UIResponder.currentFirstResponder, !(current is ArticleWebView) else {
 			return nil
 		}
 

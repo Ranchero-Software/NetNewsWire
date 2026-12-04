@@ -1,5 +1,5 @@
 //
-//  PreloadedWebView.swift
+//  ArticleWebView.swift
 //  NetNewsWire-iOS
 //
 //  Created by Maurice Parker on 2/25/20.
@@ -9,10 +9,8 @@
 import Foundation
 import WebKit
 
-final class PreloadedWebView: WKWebView {
+final class ArticleWebView: WKWebView {
 
-	private var isReady: Bool = false
-	private var readyCompletion: (() -> Void)?
 	private var fullscreenStateObservation: NSKeyValueObservation?
 
 	init(articleIconSchemeHandler: ArticleIconSchemeHandler) {
@@ -37,43 +35,5 @@ final class PreloadedWebView: WKWebView {
 
 	required init?(coder: NSCoder) {
 		super.init(coder: coder)
-
-	}
-
-	func preload() {
-		navigationDelegate = self
-		loadFileURL(ArticleRenderer.blank.url, allowingReadAccessTo: ArticleRenderer.blank.baseURL)
-	}
-
-	func ready(completion: @escaping () -> Void) {
-		if isReady {
-			completeRequest(completion: completion)
-		} else {
-			readyCompletion = completion
-		}
-	}
-}
-
-// MARK: WKScriptMessageHandler
-
-extension PreloadedWebView: WKNavigationDelegate {
-
-	func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-		isReady = true
-		if let completion = readyCompletion {
-			completeRequest(completion: completion)
-			readyCompletion = nil
-		}
-	}
-}
-
-// MARK: Private
-
-private extension PreloadedWebView {
-
-	func completeRequest(completion: @escaping () -> Void) {
-		isReady = false
-		navigationDelegate = nil
-		completion()
 	}
 }
