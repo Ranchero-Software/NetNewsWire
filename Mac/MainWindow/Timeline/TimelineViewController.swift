@@ -138,6 +138,8 @@ final class TimelineViewController: NSViewController, UndoableCommandRunner, Unr
 				return
 			}
 
+			let oldShowFeedNames = showFeedNames
+			let oldShowIcons = showIcons
 			if let representedObjects, representedObjects.count == 1 && representedObjects.first is Feed {
 				showFeedNames = .byline
 			} else {
@@ -147,7 +149,11 @@ final class TimelineViewController: NSViewController, UndoableCommandRunner, Unr
 
 			articleRowMap = [String: [Int]]()
 			removeRowHeightsForMissingArticles()
-			tableView.reloadData()
+			if showFeedNames == oldShowFeedNames, showIcons == oldShowIcons, let rowChange = singleRowChange(comparedWith: oldValue) {
+				animateSingleRowChange(rowChange, oldArticles: oldValue)
+			} else {
+				tableView.reloadData()
+			}
 			if showIcons {
 				IconImageCache.shared.prefetchImagesForArticles(articles)
 			}
@@ -455,61 +461,22 @@ final class TimelineViewController: NSViewController, UndoableCommandRunner, Unr
 		}
 	}
 
-	/// Restore state using legacy state restoration data.
-	///
-	/// TODO: Delete for NetNewsWire 7.
-	func restoreLegacyState(from state: [AnyHashable: Any]) {
-		guard let readArticlesFilterStateKeys = state[UserInfoKey.readArticlesFilterStateKeys] as? [[String: String]],
-			let readArticlesFilterStateValues = state[UserInfoKey.readArticlesFilterStateValues] as? [Bool] else {
-			return
-		}
-
-		for i in 0..<readArticlesFilterStateKeys.count {
-			if let sidebarItemID = SidebarItemIdentifier(userInfo: readArticlesFilterStateKeys[i]) {
-				let hidesReadArticles = readArticlesFilterStateValues[i]
-				if hidesReadArticles {
-					noteSidebarItemHidesReadArticles(sidebarItemID)
-				} else {
-					noteSidebarItemShowsReadArticles(sidebarItemID)
-				}
-			}
-		}
-
-		if let articlePathUserInfo = state[UserInfoKey.articlePath] as? [AnyHashable: Any],
-			let accountID = articlePathUserInfo[ArticlePathKey.accountID] as? String,
-			let account = AccountManager.shared.existingAccount(accountID: accountID),
-			let articleID = articlePathUserInfo[ArticlePathKey.articleID] as? String {
-
-			exceptionArticleFetcher = SingleArticleFetcher(account: account, articleID: articleID)
-			fetchAndReplaceArticlesSync()
-
-			if let selectedIndex = articles.firstIndex(where: { $0.articleID == articleID }) {
-				tableView.selectRow(selectedIndex)
-				DispatchQueue.main.async {
-					self.tableView.scrollTo(row: selectedIndex)
-				}
-				focus()
-			}
-		} else {
-			fetchAndReplaceArticlesSync()
-		}
-	}
-
 	// MARK: - Actions
 
 	@objc func openArticleInBrowser(_ sender: Any?) {
-		let article: Article?
-
-		if let tableView = sender as? NSTableView, tableView === self.tableView, let clickedArticle = articles.articleAtRow(tableView.clickedRow) {
-			article = clickedArticle
-			if !clickedArticle.status.read {
-				markArticles(Set([clickedArticle]), statusKey: .read, flag: true)
-			}
-		} else {
-			article = oneSelectedArticle
+		guard let article = oneSelectedArticle else {
+			return
 		}
 
-		if let link = article?.preferredLink {
+		// A ⌘- or ⇧-double-click can leave a different article, or several, selected.
+		// <https://github.com/Ranchero-Software/NetNewsWire/issues/5581>
+		if let tableView = sender as? NSTableView, tableView === self.tableView {
+			guard let clickedArticle = articles.articleAtRow(tableView.clickedRow), ArticleIdentityKey(clickedArticle) == ArticleIdentityKey(article) else {
+				return
+			}
+		}
+
+		if let link = article.preferredLink {
 			Browser.open(link, invertPreference: NSApp.currentEvent?.modifierFlags.contains(.shift) ?? false)
 		}
 	}
@@ -769,6 +736,13 @@ final class TimelineViewController: NSViewController, UndoableCommandRunner, Unr
 	@objc func statusesDidChange(_ note: Notification) {
 		guard let articleIDs = note.userInfo?[Account.UserInfoKey.articleIDs] as? Set<String> else {
 			return
+		}
+		if representedObjectsIsStarredFeed(), let account = note.object as? Account, let statusKey = note.userInfo?[Account.UserInfoKey.statusKey] as? ArticleStatus.Key, statusKey == .starred, let starred = note.userInfo?[Account.UserInfoKey.statusFlag] as? Bool {
+			if starred {
+				queueFetchAndMergeArticles()
+			} else {
+				removeUnstarredArticles(articleIDs, accountID: account.accountID)
+			}
 		}
 		reloadVisibleCells(for: articleIDs)
 		updateUnreadCount()
@@ -1084,6 +1058,47 @@ final class TimelineViewController: NSViewController, UndoableCommandRunner, Unr
 			}
 		}
 		remeasureRowHeights(rows)
+	}
+
+	/// A row inserted into or removed from `articles`, with every other article in the same order.
+	private enum SingleRowChange {
+		case insertion(Int)
+		case removal(Int)
+	}
+
+	private func singleRowChange(comparedWith oldArticles: ArticleArray) -> SingleRowChange? {
+		guard abs(articles.count - oldArticles.count) == 1 else {
+			return nil
+		}
+		let isInsertion = articles.count > oldArticles.count
+		let keys = articles.map { ArticleIdentityKey($0) }
+		let oldKeys = oldArticles.map { ArticleIdentityKey($0) }
+		var longerKeys = isInsertion ? keys : oldKeys
+		let shorterKeys = isInsertion ? oldKeys : keys
+
+		let row = shorterKeys.indices.first { longerKeys[$0] != shorterKeys[$0] } ?? shorterKeys.count
+		longerKeys.remove(at: row)
+		guard longerKeys == shorterKeys else {
+			return nil
+		}
+		return isInsertion ? .insertion(row) : .removal(row)
+	}
+
+	private func animateSingleRowChange(_ rowChange: SingleRowChange, oldArticles: ArticleArray) {
+		var unchangedOldArticles = oldArticles
+		switch rowChange {
+		case .insertion(let row):
+			tableView.insertRows(at: IndexSet(integer: row), withAnimation: .effectFade)
+			unchangedOldArticles.insert(articles[row], at: row)
+		case .removal(let row):
+			tableView.removeRows(at: IndexSet(integer: row), withAnimation: .effectFade)
+			unchangedOldArticles.remove(at: row)
+		}
+
+		// A fetch can return new instances of the other articles, with changed data.
+		let changedRows = rowsWithChangedArticles(comparedWith: unchangedOldArticles)
+		remeasureRowHeights(changedRows)
+		reloadVisibleCells(for: changedRows)
 	}
 
 	private func removeRowHeightsForMissingArticles() {
@@ -1541,6 +1556,20 @@ private extension TimelineViewController {
 		}
 	}
 
+	// Selected articles stay, so the article view doesn’t lose what the user is reading.
+	func removeUnstarredArticles(_ articleIDs: Set<String>, accountID: String) {
+		let selectedArticleKeys = Set(selectedArticles.map { ArticleIdentityKey($0) })
+		let remainingArticles = articles.filter { article in
+			article.status.starred || article.accountID != accountID || !articleIDs.contains(article.articleID) || selectedArticleKeys.contains(ArticleIdentityKey(article))
+		}
+		guard remainingArticles.count != articles.count else {
+			return
+		}
+		performBlockAndRestoreSelection {
+			articles = remainingArticles
+		}
+	}
+
 	func updateUnreadCount() {
 		var count = 0
 		for article in articles {
@@ -1852,6 +1881,13 @@ private extension TimelineViewController {
 
 	func representedObjectsContainsTodayFeed() -> Bool {
 		return representedObjects?.contains(where: { $0 === SmartFeedsController.shared.todayFeed }) ?? false
+	}
+
+	func representedObjectsIsStarredFeed() -> Bool {
+		guard let representedObjects, representedObjects.count == 1 else {
+			return false
+		}
+		return representedObjects[0] === SmartFeedsController.shared.starredFeed
 	}
 
 	func representedObjectsContainAnyFolder() -> Bool {

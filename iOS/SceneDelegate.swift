@@ -45,7 +45,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 			connectionOptions.shortcutItem != nil ||
 			!connectionOptions.userActivities.isEmpty
 
-		coordinator.restoreWindowState(activity: session.stateRestorationActivity, restoreSelection: !hasPendingExternalAction)
+		coordinator.restoreWindowState(restoreSelection: !hasPendingExternalAction)
 
 		updateUserInterfaceStyle()
 

@@ -72,9 +72,6 @@ public struct ArticleCounts: Sendable {
 		queue.runCreateStatements(ArticlesDatabase.tableCreationStatements)
 		queue.runInDatabase { database in
 			Self.logger.debug("ArticlesDatabase: creating tables \(accountID, privacy: .public)")
-			if !self.articlesTable.containsColumn("searchRowID", in: database) {
-				database.executeStatements("ALTER TABLE articles add column searchRowID INTEGER;")
-			}
 			if !self.articlesTable.containsColumn("markdown", in: database) {
 				Self.logger.debug("ArticlesDatabase: adding markdown column \(accountID, privacy: .public)")
 				database.executeStatements("ALTER TABLE articles add column markdown TEXT;")
@@ -92,7 +89,6 @@ public struct ArticleCounts: Sendable {
 				database.executeStatements("ALTER TABLE articles add column thumbnailURL TEXT;")
 			}
 			database.executeStatements("CREATE INDEX if not EXISTS articles_searchRowID on articles(searchRowID);")
-			database.executeStatements("DROP TABLE if EXISTS tags;DROP INDEX if EXISTS tags_tagName_index;DROP INDEX if EXISTS articles_feedID_index;DROP INDEX if EXISTS statuses_read_index;DROP TABLE if EXISTS attachments;DROP TABLE if EXISTS attachmentsLookup;")
 		}
 
 		DispatchQueue.main.async {

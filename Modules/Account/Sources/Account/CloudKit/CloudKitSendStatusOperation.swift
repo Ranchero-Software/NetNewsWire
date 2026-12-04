@@ -21,7 +21,6 @@ final class CloudKitSendStatusOperation: MainThreadOperation, @unchecked Sendabl
 	private weak var articlesZone: CloudKitArticlesZone?
 	private let accountID: String
 	private var syncDatabase: SyncDatabase
-	private let syncArticleContentForUnreadArticles: @Sendable () -> Bool
 	private static let logger = cloudKitLogger
 	let syncErrorHandler: CloudKitSyncErrorHandler?
 
@@ -32,12 +31,11 @@ final class CloudKitSendStatusOperation: MainThreadOperation, @unchecked Sendabl
 	/// Whether any statuses failed to send. Read after the operation completes.
 	private(set) var didFail = false
 
-	init(account: Account, articlesZone: CloudKitArticlesZone, database: SyncDatabase, syncArticleContentForUnreadArticles: @escaping @Sendable () -> Bool, syncErrorHandler: CloudKitSyncErrorHandler?) {
+	init(account: Account, articlesZone: CloudKitArticlesZone, database: SyncDatabase, syncErrorHandler: CloudKitSyncErrorHandler?) {
 		self.account = account
 		self.accountID = account.accountID
 		self.articlesZone = articlesZone
 		self.syncDatabase = database
-		self.syncArticleContentForUnreadArticles = syncArticleContentForUnreadArticles
 		self.syncErrorHandler = syncErrorHandler
 		super.init(name: "CloudKitSendStatusOperation")
 	}
@@ -110,7 +108,7 @@ final class CloudKitSendStatusOperation: MainThreadOperation, @unchecked Sendabl
 			result[article.articleID] = article
 		}
 		let statusUpdates = syncStatusesDict.compactMap { (key, value) in
-			CloudKitArticleStatusUpdate(articleID: key, statuses: value, article: articlesDict[key], syncArticleContentForUnreadArticles: self.syncArticleContentForUnreadArticles)
+			CloudKitArticleStatusUpdate(articleID: key, statuses: value, article: articlesDict[key])
 		}
 
 		// We somehow have new status records but the articles didn't come back

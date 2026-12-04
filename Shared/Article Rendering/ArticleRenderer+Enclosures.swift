@@ -18,6 +18,10 @@ extension ArticleRenderer {
 	private static let secondsPerHour = 3600
 	/// A WordPress resized copy’s suffix, as in `heron-1024x683.jpg`, or a large upload’s scaled copy, as in `heron-scaled.jpg`.
 	private static let wordPressSizeSuffix = #/-(?:\d+x\d+|scaled)(?=\.[A-Za-z0-9]+$)/#
+	/// A high-resolution copy’s suffix, as in xkcd’s `home_advice_2x.png` or `icon@2x.png`.
+	private static let highResolutionSuffix = #/[_@]([23])x(?=\.[A-Za-z0-9]+$)/#
+	/// A smaller or cropped copy’s suffix, as in Hardware & Co’s `intel-core-logo_thumb.webp` and `intel-core-logo_preview.webp`.
+	private static let thumbnailSuffix = #/_(?:thumb|preview)(?=\.[A-Za-z0-9]+$)/#
 
 	/// Empty when there’s nothing to show. Skips attachments already in the body, including resized copies,
 	/// since feeds often embed the same image they list as an enclosure.
@@ -101,8 +105,22 @@ extension ArticleRenderer {
 		return html
 	}
 
-	/// The last two path components, lowercased, without a WordPress size suffix, Engadget size prefix,
-	/// or Brett Terpstra version number and crop marker.
+	/// When the article image is a high-resolution copy of a body image, as in xkcd’s `home_advice_2x.png`,
+	/// the body image gets it as its `srcset`, so Retina displays show the sharper copy at the same size.
+	static func addingHighResolutionSource(_ body: String, imageURL: String?, baseURL: URL?) -> String {
+		guard let imageURL, let scale = imageURL.firstMatch(of: highResolutionSuffix)?.output.1, let identity = imageIdentity(imageURL) else {
+			return body
+		}
+		let bodyImageURLs = HTMLImageParser.significantImageURLStrings(html: body, baseURL: baseURL, maximumCount: Int.max)
+		guard let bodyImageURL = bodyImageURLs.first(where: { $0 != imageURL && imageIdentity($0) == identity }) else {
+			return body
+		}
+		let srcset = " srcset=\"\(imageURL.escapingSpecialXMLCharacters) \(scale)x\""
+		return HTMLImageAttributeInserter.insertingAttributes(srcset, intoImagesWithSource: bodyImageURL, html: body, baseURL: baseURL)
+	}
+
+	/// The last two path components, lowercased, without a WordPress size suffix, high-resolution suffix, thumbnail suffix,
+	/// Engadget size prefix, or Brett Terpstra version number and crop marker.
 	/// Two components, since some sites name every image `original.jpg` in its own folder.
 	/// Ignores the host and query, since resized copies are often served through a resizing service.
 	static func imageIdentity(_ urlString: String) -> String? {
@@ -114,7 +132,7 @@ extension ArticleRenderer {
 			return nil
 		}
 		let engadgetFileName = ArticleRenderingSpecialCases.removingEngadgetImagePrefix(lastPathComponent, imageURL: urlString)
-		let fileName = ArticleRenderingSpecialCases.removingBrettTerpstraImageSuffixes(engadgetFileName, imageURL: urlString).replacing(wordPressSizeSuffix, with: "")
+		let fileName = ArticleRenderingSpecialCases.removingBrettTerpstraImageSuffixes(engadgetFileName, imageURL: urlString).replacing(wordPressSizeSuffix, with: "").replacing(highResolutionSuffix, with: "").replacing(thumbnailSuffix, with: "")
 		let folderName = pathComponents.dropLast().suffix(1)
 		return (folderName + [fileName]).joined(separator: "/").lowercased()
 	}

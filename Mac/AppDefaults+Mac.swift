@@ -33,7 +33,6 @@ enum StatusBarCountMode: Int {
 }
 
 extension AppDefaults.Key {
-	static let legacyWindowState = "windowState"
 	static let secureWindowState = "secureWindowState"
 	static let useColumnLayout = "useColumnLayout"
 	static let timelineShowSeparators = "timelineShowSeparators"
@@ -59,18 +58,6 @@ extension AppDefaults.Key {
 }
 
 extension AppDefaults {
-
-	/// Stores window state prior to switching to secure state restoration.
-	///
-	/// This is referenced temporarily, only to be able to provide migration from legacy to secure window state.
-	/// TODO: delete for NetNewsWire 7.
-	static var legacyWindowState: [AnyHashable: Any]? {
-		UserDefaults.standard.object(forKey: Key.legacyWindowState) as? [AnyHashable: Any]
-	}
-
-	static func deleteLegacyWindowState() {
-		UserDefaults.standard.removeObject(forKey: Key.legacyWindowState)
-	}
 
 	static var secureWindowState: Data? {
 		get {
@@ -263,9 +250,6 @@ extension AppDefaults {
 	static var refreshInterval: RefreshInterval {
 		get {
 			let rawValue = UserDefaults.standard.integer(forKey: Key.refreshInterval)
-			if rawValue == 2 { // Old every-10-minutes setting — now using 30 minutes as minimum.
-				return .every30Minutes
-			}
 			return RefreshInterval(rawValue: rawValue) ?? .every2Hours
 		}
 		set {
@@ -274,12 +258,6 @@ extension AppDefaults {
 	}
 
 	@MainActor static func registerDefaults() {
-		// Migrate every-10-minute refresh interval to 30 minutes.
-		let rawValue = UserDefaults.standard.integer(forKey: Key.refreshInterval)
-		if rawValue == 2 {
-			UserDefaults.standard.set(RefreshInterval.every30Minutes.rawValue, forKey: Key.refreshInterval)
-		}
-
 		migrateLegacyTimelineShowSeparators()
 
 		#if DEBUG

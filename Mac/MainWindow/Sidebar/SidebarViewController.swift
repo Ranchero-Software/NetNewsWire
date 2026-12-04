@@ -172,49 +172,6 @@ extension Notification.Name {
 		isReadFiltered = state.isReadFiltered
 	}
 
-	/// Restore state using legacy state restoration data.
-	///
-	/// TODO: Delete for NetNewsWire 7.
-	func restoreLegacyState(from state: [AnyHashable: Any]) {
-
-		if let containerExpandedWindowState = state[UserInfoKey.containerExpandedWindowState] as? [[AnyHashable: AnyHashable]] {
-			let containerIdentifiers = containerExpandedWindowState.compactMap( { ContainerIdentifier(userInfo: $0) })
-			expandedTable = Set(containerIdentifiers)
-		}
-
-		guard let selectedFeedsState = state[UserInfoKey.selectedFeedsState] as? [[String: String]] else {
-			return
-		}
-
-		let selectedFeedIdentifiers = Set(selectedFeedsState.compactMap( { SidebarItemIdentifier(userInfo: $0) }))
-		for identifier in selectedFeedIdentifiers {
-			treeControllerDelegate.addFilterException(identifier)
-		}
-
-		rebuildTreeAndReloadDataIfNeeded()
-
-		var selectIndexes = IndexSet()
-
-		func selectFeedsVisitor(node: Node) {
-			if let sidebarItemID = (node.representedObject as? SidebarItemIdentifiable)?.sidebarItemID {
-				if selectedFeedIdentifiers.contains(sidebarItemID) {
-					let row = outlineView.row(forItem: node)
-					if row >= 0 {
-						selectIndexes.insert(row)
-					}
-				}
-			}
-		}
-
-		treeController.visitNodes(selectFeedsVisitor(node:))
-		outlineView.selectRowIndexes(selectIndexes, byExtendingSelection: false)
-		focus()
-
-		if let readFeedsFilterState = state[UserInfoKey.readFeedsFilterState] as? Bool {
-			isReadFiltered = readFeedsFilterState
-		}
-	}
-
 	// MARK: - Notifications
 
 	@objc func unreadCountDidInitialize(_ notification: Notification) {

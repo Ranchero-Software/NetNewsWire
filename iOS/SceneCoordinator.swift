@@ -408,13 +408,10 @@ struct SidebarItemNode: Hashable, Sendable {
 		}
 	}
 
-	func restoreWindowState(activity: NSUserActivity?, restoreSelection: Bool) {
-		let stateInfo = StateRestorationInfo(legacyState: activity)
-		restoreWindowState(stateInfo, restoreSelection: restoreSelection)
-	}
-
-	private func restoreWindowState(_ stateInfo: StateRestorationInfo, restoreSelection: Bool) {
+	func restoreWindowState(restoreSelection: Bool) {
 		Self.logger.debug("SceneCoordinator: restoreWindowState")
+
+		let stateInfo = StateRestorationInfo()
 
 		isRestoringState = true
 
@@ -569,6 +566,14 @@ struct SidebarItemNode: Hashable, Sendable {
 
 	@objc func statusesDidChange(_ note: Notification) {
 		updateUnreadCount()
+
+		if isTimelineStarredFeed, let account = note.object as? Account, let articleIDs = note.userInfo?[Account.UserInfoKey.articleIDs] as? Set<String>, let statusKey = note.userInfo?[Account.UserInfoKey.statusKey] as? ArticleStatus.Key, statusKey == .starred, let starred = note.userInfo?[Account.UserInfoKey.statusFlag] as? Bool {
+			if starred {
+				queueFetchAndMergeArticles()
+			} else {
+				removeUnstarredArticles(articleIDs, accountID: account.accountID)
+			}
+		}
 	}
 
 	@objc func containerChildrenDidChange(_ note: Notification) {
@@ -910,6 +915,12 @@ struct SidebarItemNode: Hashable, Sendable {
 		removeReadArticles { articleIDs.contains($0.articleID) }
 	}
 
+	func removeUnstarredArticles(_ articleIDs: Set<String>, accountID: String) {
+		removeArticles(isTimelineEligible: self.isTimelineStarredFeed) { article in
+			!article.status.starred && article.accountID == accountID && articleIDs.contains(article.articleID)
+		}
+	}
+
 	// Cleanup dropped these articles, so fetching is the only way to get the rows back.
 	func restoreArticlesToTimeline() {
 		guard isReadArticlesFiltered else {
@@ -920,21 +931,31 @@ struct SidebarItemNode: Hashable, Sendable {
 	}
 
 	private func removeReadArticles(where isEligible: @escaping (Article) -> Bool) {
+		removeArticles(isTimelineEligible: self.isReadArticlesFiltered) { article in
+			article.status.read && isEligible(article)
+		}
+	}
+
+	private func removeArticles(isTimelineEligible: @autoclosure @escaping () -> Bool, where shouldRemove: @escaping (Article) -> Bool) {
 		let sidebarItemID = timelineFeed?.sidebarItemID
 
 		// A snapshot applied during a UIKit transition gets dropped, so wait it out.
 		Task { @MainActor in
 			// If the timeline moved on while we waited, it’s not the one the user acted on.
-			guard sidebarItemID == self.timelineFeed?.sidebarItemID, self.isReadArticlesFiltered else {
+			guard sidebarItemID == self.timelineFeed?.sidebarItemID, isTimelineEligible() else {
 				return
 			}
 
 			// Keep the open article — don’t pull the row out from under what the user is reading.
 			let remainingArticles = self.articles.filter { article in
-				!article.status.read || !isEligible(article) || self.isCurrentArticle(article)
+				!shouldRemove(article) || self.isCurrentArticle(article)
 			}
 			self.replaceArticles(with: remainingArticles, animated: true)
 		}
+	}
+
+	private var isTimelineStarredFeed: Bool {
+		timelineFeed?.sidebarItemID == SmartFeedsController.shared.starredFeed.sidebarItemID
 	}
 
 	private func isCurrentArticle(_ article: Article) -> Bool {
@@ -2762,7 +2783,7 @@ private extension SceneCoordinator {
 	}
 
 	func restoreFeedSelection(_ userInfo: [AnyHashable: Any], accountID: String, feedID: String, articleID: String) -> Bool {
-		guard let sidebarItemIDUserInfo = (userInfo[UserInfoKey.sidebarItemID] ?? userInfo[UserInfoKey.feedIdentifier]) as? [String: String],
+		guard let sidebarItemIDUserInfo = userInfo[UserInfoKey.sidebarItemID] as? [String: String],
 			  let sidebarItemID = SidebarItemIdentifier(userInfo: sidebarItemIDUserInfo) else {
 			return false
 		}
