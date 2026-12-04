@@ -90,7 +90,7 @@
 				if (ev.target !== popover || ev.propertyName !== "opacity") return;
 				finish();
 			});
-			// Naughty themes can disable or change the fade, which stops transitioned
+			// A theme can remove or change the fade, so transitionend may never fire.
 			setTimeout(finish, CLOSE_FALLBACK_MS);
 		}
   
