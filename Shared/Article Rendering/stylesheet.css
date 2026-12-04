@@ -600,8 +600,7 @@ a.footnote:hover,
 		background: #666;
 		color: white;
 	}
-	
-	.articleBody a:hover {
+
 	.articleBody a:hover, .nnw-enclosure-caption a:hover {
 		border-radius: 2px;
 		background: var(--hover-background-color);
