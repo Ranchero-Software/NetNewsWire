@@ -5,40 +5,36 @@
 //  Created by Brent Simmons on 3/8/26.
 //
 
-import XCTest
+import Foundation
+import Testing
 import RSWeb
 import Articles
 @testable import Account
 
-@MainActor final class FeedSettingsImporterTests: XCTestCase {
+/// A class so `deinit` can remove each test’s temporary directory.
+@MainActor final class FeedSettingsImporterTests {
 
-	private var tempDirectory: String!
-	private var database: FeedSettingsDatabase!
+	private let tempDirectory: String
+	private let database = FeedSettingsDatabase(databasePath: ":memory:")
 
-	override func setUp() async throws {
-		tempDirectory = (NSTemporaryDirectory() as NSString).appendingPathComponent(UUID().uuidString)
-		try FileManager.default.createDirectory(atPath: tempDirectory, withIntermediateDirectories: true)
-		let dbPath = (tempDirectory as NSString).appendingPathComponent("FeedSettings.sqlite")
-		database = FeedSettingsDatabase(databasePath: dbPath)
+	init() throws {
+		self.tempDirectory = (NSTemporaryDirectory() as NSString).appendingPathComponent(UUID().uuidString)
+		try FileManager.default.createDirectory(atPath: self.tempDirectory, withIntermediateDirectories: true)
 	}
 
-	override func tearDown() async throws {
-		database = nil
-		if let tempDirectory {
-			try? FileManager.default.removeItem(atPath: tempDirectory)
-		}
-		tempDirectory = nil
+	deinit {
+		try? FileManager.default.removeItem(atPath: tempDirectory)
 	}
 
 	// MARK: - Tests
 
-	func testNoPlistFile() {
+	@Test func noPlistFile() {
 		FeedSettingsImporter.importIfNeeded(dataFolder: tempDirectory, database: database)
-		XCTAssertTrue(database.isEmpty)
+		#expect(database.isEmpty)
 	}
 
-	func testDatabaseAlreadyHasRows() {
-		writePlist([
+	@Test func databaseAlreadyHasRows() throws {
+		try writePlist([
 			"https://example.com/feed": ["feedID": "feed1"]
 		])
 
@@ -49,69 +45,68 @@ import Articles
 
 		// The plist feed should NOT have been imported
 		let rows = database.allRows()
-		XCTAssertNil(rows["https://example.com/feed"])
-		XCTAssertNotNil(rows["https://other.com/feed"])
+		#expect(rows["https://example.com/feed"] == nil)
+		#expect(rows["https://other.com/feed"] != nil)
 	}
 
-	func testUnreadablePlistFile() {
+	@Test func unreadablePlistFile() throws {
 		let plistPath = (tempDirectory as NSString).appendingPathComponent("FeedMetadata.plist")
-		try! FileManager.default.createDirectory(atPath: plistPath, withIntermediateDirectories: true)
+		try FileManager.default.createDirectory(atPath: plistPath, withIntermediateDirectories: true)
 
 		FeedSettingsImporter.importIfNeeded(dataFolder: tempDirectory, database: database)
-		XCTAssertTrue(database.isEmpty)
+		#expect(database.isEmpty)
 	}
 
-	func testCorruptedPlistFile() {
+	@Test func corruptedPlistFile() throws {
 		let plistPath = (tempDirectory as NSString).appendingPathComponent("FeedMetadata.plist")
-		try! "not a valid plist".data(using: .utf8)!.write(to: URL(fileURLWithPath: plistPath))
+		try Data("not a valid plist".utf8).write(to: URL(fileURLWithPath: plistPath))
 
 		FeedSettingsImporter.importIfNeeded(dataFolder: tempDirectory, database: database)
-		XCTAssertTrue(database.isEmpty)
+		#expect(database.isEmpty)
 	}
 
-	func testEmptyPlist() {
-		writePlist([:])
+	@Test func emptyPlist() throws {
+		try writePlist([:])
 
 		FeedSettingsImporter.importIfNeeded(dataFolder: tempDirectory, database: database)
-		XCTAssertTrue(database.isEmpty)
+		#expect(database.isEmpty)
 	}
 
-	func testNonDictionaryFeedValueSkipped() {
-		writePlist([
+	@Test func nonDictionaryFeedValueSkipped() throws {
+		try writePlist([
 			"https://example.com/feed": "not a dictionary"
 		])
 
 		FeedSettingsImporter.importIfNeeded(dataFolder: tempDirectory, database: database)
-		XCTAssertTrue(database.isEmpty)
+		#expect(database.isEmpty)
 	}
 
-	func testMinimalFeed() {
-		writePlist([
+	@Test func minimalFeed() throws {
+		try writePlist([
 			"https://example.com/feed": [String: Any]()
 		])
 
 		FeedSettingsImporter.importIfNeeded(dataFolder: tempDirectory, database: database)
 
 		let rows = database.allRows()
-		let row = rows["https://example.com/feed"]
-		XCTAssertNotNil(row)
+		let row = try #require(rows["https://example.com/feed"])
 		// feedID defaults to feedURL when not present in dict
-		XCTAssertEqual(row?.feedID, "https://example.com/feed")
-		XCTAssertNil(row?.homePageURL)
-		XCTAssertNil(row?.editedName)
-		XCTAssertEqual(row?.newArticleNotificationsEnabled, false)
-		XCTAssertEqual(row?.readerViewAlwaysEnabled, false)
-		XCTAssertNil(row?.conditionalGetInfo)
-		XCTAssertNil(row?.conditionalGetInfoDate)
-		XCTAssertNil(row?.cacheControlInfo)
-		XCTAssertNil(row?.authors)
-		XCTAssertNil(row?.externalID)
-		XCTAssertNil(row?.folderRelationship)
-		XCTAssertNil(row?.lastCheckDate)
+		#expect(row.feedID == "https://example.com/feed")
+		#expect(row.homePageURL == nil)
+		#expect(row.editedName == nil)
+		#expect(row.newArticleNotificationsEnabled == false)
+		#expect(row.readerViewAlwaysEnabled == false)
+		#expect(row.conditionalGetInfo == nil)
+		#expect(row.conditionalGetInfoDate == nil)
+		#expect(row.cacheControlInfo == nil)
+		#expect(row.authors == nil)
+		#expect(row.externalID == nil)
+		#expect(row.folderRelationship == nil)
+		#expect(row.lastCheckDate == nil)
 	}
 
-	func testAllStringFields() {
-		writePlist([
+	@Test func allStringFields() throws {
+		try writePlist([
 			"https://example.com/feed": [
 				"feedID": "custom-feed-id",
 				"homePageURL": "https://example.com",
@@ -125,19 +120,18 @@ import Articles
 
 		FeedSettingsImporter.importIfNeeded(dataFolder: tempDirectory, database: database)
 
-		let row = database.allRows()["https://example.com/feed"]
-		XCTAssertNotNil(row)
-		XCTAssertEqual(row?.feedID, "custom-feed-id")
-		XCTAssertEqual(row?.homePageURL, "https://example.com")
-		XCTAssertEqual(row?.iconURL, "https://example.com/icon.png")
-		XCTAssertEqual(row?.faviconURL, "https://example.com/favicon.ico")
-		XCTAssertEqual(row?.editedName, "My Custom Name")
-		XCTAssertEqual(row?.contentHash, "abc123hash")
-		XCTAssertEqual(row?.externalID, "ext-sub-99")
+		let row = try #require(database.allRows()["https://example.com/feed"])
+		#expect(row.feedID == "custom-feed-id")
+		#expect(row.homePageURL == "https://example.com")
+		#expect(row.iconURL == "https://example.com/icon.png")
+		#expect(row.faviconURL == "https://example.com/favicon.ico")
+		#expect(row.editedName == "My Custom Name")
+		#expect(row.contentHash == "abc123hash")
+		#expect(row.externalID == "ext-sub-99")
 	}
 
-	func testBoolFields() {
-		writePlist([
+	@Test func boolFields() throws {
+		try writePlist([
 			"https://example.com/feed": [
 				"isNotifyAboutNewArticles": true,
 				"isArticleExtractorAlwaysOn": true
@@ -146,14 +140,13 @@ import Articles
 
 		FeedSettingsImporter.importIfNeeded(dataFolder: tempDirectory, database: database)
 
-		let row = database.allRows()["https://example.com/feed"]
-		XCTAssertNotNil(row)
-		XCTAssertTrue(row?.newArticleNotificationsEnabled ?? false)
-		XCTAssertTrue(row?.readerViewAlwaysEnabled ?? false)
+		let row = try #require(database.allRows()["https://example.com/feed"])
+		#expect(row.newArticleNotificationsEnabled == true)
+		#expect(row.readerViewAlwaysEnabled == true)
 	}
 
-	func testConditionalGetInfo() {
-		writePlist([
+	@Test func conditionalGetInfo() throws {
+		try writePlist([
 			"https://example.com/feed": [
 				"conditionalGetInfo": [
 					"lastModified": "Wed, 01 Jan 2025 00:00:00 GMT",
@@ -165,15 +158,15 @@ import Articles
 		FeedSettingsImporter.importIfNeeded(dataFolder: tempDirectory, database: database)
 
 		let row = database.allRows()["https://example.com/feed"]
-		XCTAssertNotNil(row?.conditionalGetInfo)
-		XCTAssertEqual(row?.conditionalGetInfo?.lastModified, "Wed, 01 Jan 2025 00:00:00 GMT")
-		XCTAssertEqual(row?.conditionalGetInfo?.etag, "abc123")
+		#expect(row?.conditionalGetInfo != nil)
+		#expect(row?.conditionalGetInfo?.lastModified == "Wed, 01 Jan 2025 00:00:00 GMT")
+		#expect(row?.conditionalGetInfo?.etag == "abc123")
 	}
 
-	func testConditionalGetInfoDate() {
+	@Test func conditionalGetInfoDate() throws {
 		let date = Date(timeIntervalSinceReferenceDate: 700000000)
 
-		writePlist([
+		try writePlist([
 			"https://example.com/feed": [
 				"conditionalGetInfoDate": date
 			] as [String: Any]
@@ -182,14 +175,14 @@ import Articles
 		FeedSettingsImporter.importIfNeeded(dataFolder: tempDirectory, database: database)
 
 		let row = database.allRows()["https://example.com/feed"]
-		XCTAssertEqual(row?.conditionalGetInfoDate?.timeIntervalSinceReferenceDate ?? .nan, date.timeIntervalSinceReferenceDate, accuracy: 0.001)
+		#expect(abs(try #require(row?.conditionalGetInfoDate).timeIntervalSince(date)) < 0.001)
 	}
 
-	func testCacheControlInfo() {
+	@Test func cacheControlInfo() throws {
 		let dateCreated = Date(timeIntervalSinceReferenceDate: 700000000)
 		let maxAge: Double = 3600
 
-		writePlist([
+		try writePlist([
 			"https://example.com/feed": [
 				"cacheControlInfo": [
 					"dateCreated": dateCreated,
@@ -201,15 +194,15 @@ import Articles
 		FeedSettingsImporter.importIfNeeded(dataFolder: tempDirectory, database: database)
 
 		let row = database.allRows()["https://example.com/feed"]
-		XCTAssertNotNil(row?.cacheControlInfo)
-		XCTAssertEqual(row?.cacheControlInfo?.dateCreated.timeIntervalSinceReferenceDate ?? .nan, dateCreated.timeIntervalSinceReferenceDate, accuracy: 0.001)
-		XCTAssertEqual(row?.cacheControlInfo?.maxAge ?? .nan, maxAge, accuracy: 0.001)
+		#expect(row?.cacheControlInfo != nil)
+		#expect(abs(try #require(row?.cacheControlInfo?.dateCreated).timeIntervalSince(dateCreated)) < 0.001)
+		#expect(abs(try #require(row?.cacheControlInfo?.maxAge) - maxAge) < 0.001)
 	}
 
-	func testCacheControlInfoPartialSkipped() {
+	@Test func cacheControlInfoPartialSkipped() throws {
 		// Only dateCreated, no maxAge — should not import
 		let dateCreated = Date(timeIntervalSinceReferenceDate: 700000000)
-		writePlist([
+		try writePlist([
 			"https://example.com/feed": [
 				"cacheControlInfo": [
 					"dateCreated": dateCreated
@@ -220,17 +213,17 @@ import Articles
 		FeedSettingsImporter.importIfNeeded(dataFolder: tempDirectory, database: database)
 
 		let row = database.allRows()["https://example.com/feed"]
-		XCTAssertNil(row?.cacheControlInfo)
+		#expect(row?.cacheControlInfo == nil)
 	}
 
-	func testAuthors() {
+	@Test func authors() throws {
 		let authorDict: [String: Any] = [
 			"name": "Brent Simmons",
 			"url": "https://inessential.com/",
 			"authorID": "author1"
 		]
 
-		writePlist([
+		try writePlist([
 			"https://example.com/feed": [
 				"authors": [authorDict]
 			] as [String: Any]
@@ -239,14 +232,14 @@ import Articles
 		FeedSettingsImporter.importIfNeeded(dataFolder: tempDirectory, database: database)
 
 		let row = database.allRows()["https://example.com/feed"]
-		XCTAssertNotNil(row?.authors)
-		XCTAssertEqual(row?.authors?.count, 1)
-		XCTAssertEqual(row?.authors?.first?.name, "Brent Simmons")
-		XCTAssertEqual(row?.authors?.first?.url, "https://inessential.com/")
+		#expect(row?.authors != nil)
+		#expect(row?.authors?.count == 1)
+		#expect(row?.authors?.first?.name == "Brent Simmons")
+		#expect(row?.authors?.first?.url == "https://inessential.com/")
 	}
 
-	func testFolderRelationship() {
-		writePlist([
+	@Test func folderRelationship() throws {
+		try writePlist([
 			"https://example.com/feed": [
 				"folderRelationship": [
 					"Tech": "folder-id-1",
@@ -258,15 +251,15 @@ import Articles
 		FeedSettingsImporter.importIfNeeded(dataFolder: tempDirectory, database: database)
 
 		let row = database.allRows()["https://example.com/feed"]
-		XCTAssertNotNil(row?.folderRelationship)
-		XCTAssertEqual(row?.folderRelationship?["Tech"], "folder-id-1")
-		XCTAssertEqual(row?.folderRelationship?["News"], "folder-id-2")
+		#expect(row?.folderRelationship != nil)
+		#expect(row?.folderRelationship?["Tech"] == "folder-id-1")
+		#expect(row?.folderRelationship?["News"] == "folder-id-2")
 	}
 
-	func testLastCheckDate() {
+	@Test func lastCheckDate() throws {
 		let date = Date(timeIntervalSinceReferenceDate: 700000000)
 
-		writePlist([
+		try writePlist([
 			"https://example.com/feed": [
 				"lastCheckDate": date
 			] as [String: Any]
@@ -275,11 +268,11 @@ import Articles
 		FeedSettingsImporter.importIfNeeded(dataFolder: tempDirectory, database: database)
 
 		let row = database.allRows()["https://example.com/feed"]
-		XCTAssertEqual(row?.lastCheckDate?.timeIntervalSinceReferenceDate ?? .nan, date.timeIntervalSinceReferenceDate, accuracy: 0.001)
+		#expect(abs(try #require(row?.lastCheckDate).timeIntervalSince(date)) < 0.001)
 	}
 
-	func testMultipleFeeds() {
-		writePlist([
+	@Test func multipleFeeds() throws {
+		try writePlist([
 			"https://example.com/feed1": [
 				"feedID": "id1",
 				"editedName": "Feed One"
@@ -293,23 +286,23 @@ import Articles
 		FeedSettingsImporter.importIfNeeded(dataFolder: tempDirectory, database: database)
 
 		let rows = database.allRows()
-		XCTAssertEqual(rows.count, 2)
-		XCTAssertEqual(rows["https://example.com/feed1"]?.editedName, "Feed One")
-		XCTAssertEqual(rows["https://example.com/feed2"]?.editedName, "Feed Two")
+		#expect(rows.count == 2)
+		#expect(rows["https://example.com/feed1"]?.editedName == "Feed One")
+		#expect(rows["https://example.com/feed2"]?.editedName == "Feed Two")
 	}
 
-	func testImportIsOneTime() {
-		writePlist([
+	@Test func importIsOneTime() throws {
+		try writePlist([
 			"https://example.com/feed": [
 				"editedName": "Original"
 			] as [String: Any]
 		])
 
 		FeedSettingsImporter.importIfNeeded(dataFolder: tempDirectory, database: database)
-		XCTAssertEqual(database.allRows()["https://example.com/feed"]?.editedName, "Original")
+		#expect(database.allRows()["https://example.com/feed"]?.editedName == "Original")
 
 		// Overwrite plist
-		writePlist([
+		try writePlist([
 			"https://example.com/feed": [
 				"editedName": "Changed"
 			] as [String: Any]
@@ -317,11 +310,11 @@ import Articles
 
 		// Second import should be a no-op
 		FeedSettingsImporter.importIfNeeded(dataFolder: tempDirectory, database: database)
-		XCTAssertEqual(database.allRows()["https://example.com/feed"]?.editedName, "Original")
+		#expect(database.allRows()["https://example.com/feed"]?.editedName == "Original")
 	}
 
-	func testFeedIDDefaultsToFeedURL() {
-		writePlist([
+	@Test func feedIDDefaultsToFeedURL() throws {
+		try writePlist([
 			"https://example.com/feed": [
 				"editedName": "No Feed ID"
 			] as [String: Any]
@@ -330,11 +323,11 @@ import Articles
 		FeedSettingsImporter.importIfNeeded(dataFolder: tempDirectory, database: database)
 
 		let row = database.allRows()["https://example.com/feed"]
-		XCTAssertEqual(row?.feedID, "https://example.com/feed")
+		#expect(row?.feedID == "https://example.com/feed")
 	}
 
-	func testFeedIDFromDict() {
-		writePlist([
+	@Test func feedIDFromDict() throws {
+		try writePlist([
 			"https://example.com/feed": [
 				"feedID": "custom-id"
 			] as [String: Any]
@@ -343,14 +336,18 @@ import Articles
 		FeedSettingsImporter.importIfNeeded(dataFolder: tempDirectory, database: database)
 
 		let row = database.allRows()["https://example.com/feed"]
-		XCTAssertEqual(row?.feedID, "custom-id")
+		#expect(row?.feedID == "custom-id")
 	}
 
-	// MARK: - Helpers
+}
 
-	private func writePlist(_ dictionary: [String: Any]) {
+// MARK: - Helpers
+
+private extension FeedSettingsImporterTests {
+
+	func writePlist(_ dictionary: [String: Any]) throws {
 		let plistPath = (tempDirectory as NSString).appendingPathComponent("FeedMetadata.plist")
-		let data = try! PropertyListSerialization.data(fromPropertyList: dictionary, format: .xml, options: 0)
-		try! data.write(to: URL(fileURLWithPath: plistPath))
+		let data = try PropertyListSerialization.data(fromPropertyList: dictionary, format: .xml, options: 0)
+		try data.write(to: URL(fileURLWithPath: plistPath))
 	}
 }
