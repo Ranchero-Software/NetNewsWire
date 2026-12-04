@@ -33,7 +33,12 @@
     },
     {
       "skippedTests" : [
-        "ScriptingTests"
+        "ScriptingTests\/feedExists()",
+        "ScriptingTests\/genericScript()",
+        "ScriptingTests\/getURLScript()",
+        "ScriptingTests\/nameAndURLOfEveryFeedScript()",
+        "ScriptingTests\/nameOfAuthorsScript()",
+        "ScriptingTests\/nameOfEveryFolderScript()"
       ],
       "target" : {
         "containerPath" : "container:NetNewsWire.xcodeproj",
