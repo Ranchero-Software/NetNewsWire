@@ -93,6 +93,10 @@ final class WebViewController: UIViewController {
 	override func viewDidLoad() {
 		super.viewDidLoad()
 
+		// Shows through the transparent web view until the article paints.
+		// <https://github.com/Ranchero-Software/NetNewsWire/issues/5587>
+		view.backgroundColor = .systemBackground
+
 		NotificationCenter.default.addObserver(self, selector: #selector(handleFeedIconImageDidChange(_:)), name: .feedIconImageDidChange, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(handleGrayscaleIconsDidChange(_:)), name: .grayscaleIconsDidChange, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(handleAuthorAvatarImageDidChange(_:)), name: .authorAvatarImageDidChange, object: nil)

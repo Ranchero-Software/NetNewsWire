@@ -20,6 +20,11 @@ final class PreloadedWebView: WKWebView {
 		super.init(frame: .zero, configuration: configuration)
 		isInspectable = true
 		isFindInteractionEnabled = true
+		// Transparent so a page sliding in shows its view’s background, not white, until it paints.
+		// <https://github.com/Ranchero-Software/NetNewsWire/issues/5587>
+		isOpaque = false
+		backgroundColor = .clear
+		scrollView.backgroundColor = .clear
 		fullscreenStateObservation = observe(\.fullscreenState, options: []) { [weak self] _, _ in
 			Task { @MainActor in
 				guard let self else {
