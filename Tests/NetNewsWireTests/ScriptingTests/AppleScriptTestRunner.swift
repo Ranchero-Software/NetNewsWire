@@ -45,4 +45,5 @@ import Testing
 	return scriptResultValue
 }
 
-private final class TestBundleToken {}
+// NSObject subclass so that Bundle(for:) reliably finds the test bundle.
+private final class TestBundleToken: NSObject {}
