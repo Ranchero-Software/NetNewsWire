@@ -1,13 +1,13 @@
 //
 //  ArticleExtractorTests.swift
-//  NetNewsWireTests
+//  ArticleExtractorTests
 //
 //  Created by Brent Simmons on 12/3/26.
 //
 
 import Testing
 
-@testable import NetNewsWire
+@testable import ArticleExtractor
 
 @MainActor struct ArticleExtractorTests {
 

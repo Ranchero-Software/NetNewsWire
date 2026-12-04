@@ -13,6 +13,7 @@ import WebKit
 import RSCore
 import Account
 import Articles
+import ArticleExtractor
 
 final class ArticleViewController: UIViewController {
 

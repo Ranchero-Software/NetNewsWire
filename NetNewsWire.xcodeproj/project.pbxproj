@@ -95,9 +95,13 @@
 		BE939B018E9B4B13850AA286 /* ErrorLog in Embed Frameworks */ = {isa = PBXBuildFile; productRef = C1939AC39272487C923003B8 /* ErrorLog */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
 		CEE687C900324CE2908FCF98 /* ErrorLog in Frameworks */ = {isa = PBXBuildFile; productRef = 8C00352722FF4540BF3E5072 /* ErrorLog */; };
 		D1A7E100000000000000A002 /* HTMLMetadata in Frameworks */ = {isa = PBXBuildFile; productRef = D1A7E100000000000000A001 /* HTMLMetadata */; };
+		D1A7E100000000000000D002 /* ArticleExtractor in Frameworks */ = {isa = PBXBuildFile; productRef = D1A7E100000000000000D001 /* ArticleExtractor */; };
 		D1A7E100000000000000A003 /* HTMLMetadata in Embed Frameworks */ = {isa = PBXBuildFile; productRef = D1A7E100000000000000A001 /* HTMLMetadata */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
+		D1A7E100000000000000D003 /* ArticleExtractor in Embed Frameworks */ = {isa = PBXBuildFile; productRef = D1A7E100000000000000D001 /* ArticleExtractor */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
 		D1A7E100000000000000A005 /* HTMLMetadata in Frameworks */ = {isa = PBXBuildFile; productRef = D1A7E100000000000000A004 /* HTMLMetadata */; };
+		D1A7E100000000000000D005 /* ArticleExtractor in Frameworks */ = {isa = PBXBuildFile; productRef = D1A7E100000000000000D004 /* ArticleExtractor */; };
 		D1A7E100000000000000A006 /* HTMLMetadata in Embed Frameworks */ = {isa = PBXBuildFile; productRef = D1A7E100000000000000A004 /* HTMLMetadata */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
+		D1A7E100000000000000D006 /* ArticleExtractor in Embed Frameworks */ = {isa = PBXBuildFile; productRef = D1A7E100000000000000D004 /* ArticleExtractor */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
 		D1A7E100000000000000B002 /* ActivityLog in Frameworks */ = {isa = PBXBuildFile; productRef = D1A7E100000000000000B001 /* ActivityLog */; };
 		D1A7E100000000000000B003 /* ActivityLog in Embed Frameworks */ = {isa = PBXBuildFile; productRef = D1A7E100000000000000B001 /* ActivityLog */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
 		D1A7E100000000000000B005 /* ActivityLog in Frameworks */ = {isa = PBXBuildFile; productRef = D1A7E100000000000000B004 /* ActivityLog */; };
@@ -221,6 +225,7 @@
 				513F32782593EE6F0003048F /* Secrets in Embed Frameworks */,
 				843E2F1B2CF2B8C500ED170F /* RSWeb in Embed Frameworks */,
 				D1A7E100000000000000A003 /* HTMLMetadata in Embed Frameworks */,
+				D1A7E100000000000000D003 /* ArticleExtractor in Embed Frameworks */,
 				D1A7E100000000000000B003 /* ActivityLog in Embed Frameworks */,
 				D1A7E100000000000000C003 /* Images in Embed Frameworks */,
 				513F327B2593EE6F0003048F /* SyncDatabase in Embed Frameworks */,
@@ -258,6 +263,7 @@
 				5132775F2590FC640064F1E7 /* Articles in Embed Frameworks */,
 				843E2F182CF2B8A700ED170F /* RSWeb in Embed Frameworks */,
 				D1A7E100000000000000A006 /* HTMLMetadata in Embed Frameworks */,
+				D1A7E100000000000000D006 /* ArticleExtractor in Embed Frameworks */,
 				D1A7E100000000000000B006 /* ActivityLog in Embed Frameworks */,
 				D1A7E100000000000000C006 /* Images in Embed Frameworks */,
 				84EE3F132DB8A088009D3A8D /* RSTree in Embed Frameworks */,
@@ -521,6 +527,7 @@
 				CEE687C900324CE2908FCF98 /* ErrorLog in Frameworks */,
 				843E2F1A2CF2B8C500ED170F /* RSWeb in Frameworks */,
 				D1A7E100000000000000A002 /* HTMLMetadata in Frameworks */,
+				D1A7E100000000000000D002 /* ArticleExtractor in Frameworks */,
 				D1A7E100000000000000B002 /* ActivityLog in Frameworks */,
 				D1A7E100000000000000C002 /* Images in Frameworks */,
 				513F32712593EE6F0003048F /* Articles in Frameworks */,
@@ -550,6 +557,7 @@
 				848E84CD2DB749440023F3BA /* RSCore in Frameworks */,
 				843E2F172CF2B8A700ED170F /* RSWeb in Frameworks */,
 				D1A7E100000000000000A005 /* HTMLMetadata in Frameworks */,
+				D1A7E100000000000000D005 /* ArticleExtractor in Frameworks */,
 				D1A7E100000000000000B005 /* ActivityLog in Frameworks */,
 				D1A7E100000000000000C005 /* Images in Frameworks */,
 				519CA8E525841DB700EB079A /* CrashReporter in Frameworks */,
@@ -778,6 +786,7 @@
 				179D280A26F6F93D003B2E0A /* Zip */,
 				843E2F192CF2B8C500ED170F /* RSWeb */,
 				D1A7E100000000000000A001 /* HTMLMetadata */,
+				D1A7E100000000000000D001 /* ArticleExtractor */,
 				D1A7E100000000000000B001 /* ActivityLog */,
 				D1A7E100000000000000C001 /* Images */,
 				8424B31A2DB73D530053AA11 /* RSParser */,
@@ -825,6 +834,7 @@
 				179C39E926F76B0500D4E741 /* Zip */,
 				843E2F162CF2B8A700ED170F /* RSWeb */,
 				D1A7E100000000000000A004 /* HTMLMetadata */,
+				D1A7E100000000000000D004 /* ArticleExtractor */,
 				D1A7E100000000000000B004 /* ActivityLog */,
 				D1A7E100000000000000C004 /* Images */,
 				8424B3172DB73D4C0053AA11 /* RSParser */,
@@ -1655,9 +1665,17 @@
 			isa = XCSwiftPackageProductDependency;
 			productName = HTMLMetadata;
 		};
+		D1A7E100000000000000D001 /* ArticleExtractor */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = ArticleExtractor;
+		};
 		D1A7E100000000000000A004 /* HTMLMetadata */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = HTMLMetadata;
+		};
+		D1A7E100000000000000D004 /* ArticleExtractor */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = ArticleExtractor;
 		};
 		D1A7E100000000000000B001 /* ActivityLog */ = {
 			isa = XCSwiftPackageProductDependency;

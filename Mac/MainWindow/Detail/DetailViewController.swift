@@ -10,6 +10,7 @@ import Foundation
 import WebKit
 import RSCore
 import Articles
+import ArticleExtractor
 import RSWeb
 
 enum DetailState: Equatable {

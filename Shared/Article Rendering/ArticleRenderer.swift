@@ -13,6 +13,7 @@ import UIKit
 import RSCore
 import RSParser
 import Articles
+import ArticleExtractor
 import Account
 import Images
 

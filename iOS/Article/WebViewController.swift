@@ -12,6 +12,7 @@ import RSCore
 import RSWeb
 import Account
 import Articles
+import ArticleExtractor
 import SafariServices
 import MessageUI
 import Images

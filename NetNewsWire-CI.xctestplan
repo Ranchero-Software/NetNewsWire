@@ -108,6 +108,13 @@
         "identifier" : "FeedFinderTests",
         "name" : "FeedFinderTests"
       }
+    },
+    {
+      "target" : {
+        "containerPath" : "container:Modules\/ArticleExtractor",
+        "identifier" : "ArticleExtractorTests",
+        "name" : "ArticleExtractorTests"
+      }
     }
   ],
   "version" : 1

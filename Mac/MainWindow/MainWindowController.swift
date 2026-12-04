@@ -10,6 +10,7 @@ import AppKit
 import os
 import UserNotifications
 import Articles
+import ArticleExtractor
 import Account
 import RSCore
 
