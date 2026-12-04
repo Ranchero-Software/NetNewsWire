@@ -4,7 +4,7 @@ body {
 	margin-left: auto;
 	margin-right: auto;
 	overflow-wrap: break-word;
-	max-width: 44em;
+	max-width: 35.2em;
 	background-color: #17120f;
 	color: #c5c2c1;
 }
@@ -86,17 +86,19 @@ body > header a:link,
 body > header a:visited {
 	color: var(--header-color);
 }
+
 body > header .headerTable {
 	width: 100%;
 }
+
 body > header .headerTable td,
 body > header .headerTable th {
 	color: var(--header-color);
 	padding: 0.2em;
 	border: none;
 	font-family: sans-serif;
-	font-size: 0.9rem;
 }
+
 body > header .headerTable td.avatar {
 	width: 33%;
 }
@@ -384,20 +386,12 @@ a.footnote:hover,
 		word-break: break-word;
 		-webkit-hyphens: auto;
 		-webkit-text-size-adjust: none;
-		font-size: calc([[font-size]]px + 2px);
-	}
-
-	figcaption {
-		font-size: calc([[font-size]]px + 0px);
-	}
-	
-	code,
-	pre {
-		font-size: calc([[font-size]]px - 2px);
+		/* On iOS, [[font-size]] is replaced by the user’s Dynamic Type Text Size setting as a unitless number. */
+		--article-font-size: calc([[font-size]]px + 2px);
 	}
 
 	.articleTitle h1 {
-		font-size: 1.5em;
+		font-size: calc(var(--article-font-size) + 10px);
 	}
 
 	pre {
@@ -419,72 +413,31 @@ a.footnote:hover,
 		padding-right: 48px;
 		font-family: Charter, Georgia, sans-serif;
 	}
-
-	.smallText {
-		font-size: 14px;
+	
+	body:has(.smallText) { 
+		--article-font-size: 14px;
+	}
 		
-		figcaption {
-			font-size: 12px;
-		}
-		
-		code,
-		pre {
-			font-size: 10px;
-		}
+	body:has(.mediumText)  { 
+		--article-font-size: 16px;
 	}
 	
-	.mediumText {
-		font-size: 16px;
-		
-		figcaption {
-			font-size: 14px;
-		}
-	
-		code,
-		pre {
-			font-size: 12px;
-		}
+	body:has(.largeText) { 
+		--article-font-size: 18px;
 	}
 	
-	.largeText {
-		font-size: 18px;
-	
-	 	figcaption {
-			font-size: 16px;
-		}
-	
-		code,
-		pre {
-			font-size: 14px;
-		}
+	body:has(.xlargeText)  { 
+		--article-font-size: 20px;
 	}
-
-	.xlargeText {
-		font-size: 20px;
 	
-		figcaption {
-			font-size: 18px;
-		}
-			
-		code,
-		pre {
-			font-size: 16px;
-		}	
+	body:has(.xxlargeText) {
+		--article-font-size: 22px;
 	}
-
-	.xxlargeText {
-		font-size: 22px;
-			
-		figcaption {
-			font-size: 20px;
-		}
 	
-		code,
-		pre {
-			font-size: 18px;
-		}
+	.articleTitle h1 { 
+		font-size: calc(var(--article-font-size) + 12px);
 	}
-
+	
 	pre {
 		border: 1px solid var(--primary-accent-color);
 		padding: 10px;
@@ -495,6 +448,71 @@ a.footnote:hover,
 	}
 }
 
+/* font-sizes */
+body > header .headerTable td, 
+body > header .headerTable th { 
+	font-size: calc(var(--article-font-size) - 4px);
+}
+
+.articleDateline {
+	font-size: calc(var(--article-font-size) - 2px);
+}
+
+.articleDatelineTitle {
+	font-size: calc(var(--article-font-size) - 0px);
+}
+
+div.externalLink {
+	font-size: calc(var(--article-font-size) - 4px);
+}
+
+.nnw-enclosure-caption,
+.nnw-primary-image-caption {
+	font-size: calc(var(--article-font-size) - 2px);
+}
+
+.articleBody { 
+	font-size: var(--article-font-size); 
+}
+
+/* Affects `body { max-width: 35.2em; }`. Keeps characters per line constant. Without it, 35.2em equals 35.2rem (563.2px, currently). */
+body {
+	font-size: var(--article-font-size);
+}
+
+figcaption {
+	font-size: calc(1em - 2px);
+}
+
+small {
+	font-size: calc(1em - 2px);
+}
+
+figcaption small {
+	font-size: calc(1em - 0px);
+}
+
+code,
+pre {
+	font-size: calc(var(--article-font-size) - 4px);
+}
+
+sup {
+	font-size: calc(1em - 3.5px);
+}
+
+sup:has(a.footnote[href^="#fn"]) {
+  font-size: calc(var(--article-font-size) * .675);
+}
+
+a.footnote[href^="#fn"] {
+	font-size: 1em;
+}
+
+.newsfoot-footnote-popover {
+  font-size: calc(var(--article-font-size) - 2px);
+}
+
 /* Substack */
 .image-link-expand .icon-container svg {
 	stroke: #aaa;
@@ -503,7 +521,7 @@ a.footnote:hover,
 .image-link-expand .icon-container:hover svg {
 	text-shadow: 0 1px rgba(0, 0, 0, 2);
 	opacity: 0.8;
-	stroke: color-mix(in hsl, var(--link-underline-color), firebrick 70%)
+	stroke: color-mix(in hsl, var(--link-underline-color), firebrick 70%);
 }
 
 /* WordPress */
@@ -523,6 +541,85 @@ a.footnote:hover,
 	display: none;
 }
 
+body:has(a.feedlink[href="https://www.pbs.org/newshour/"]) {
+	img { 
+		max-height: 66.6667vh;
+		width: auto;
+	}
+}
+
+/* ProPublica */
+body:has(a.feedlink[href="https://www.propublica.org/"]) {
+	img,
+	video {
+		max-height: 66.6667vh;
+		width: auto;
+	}
+	
+	audio {
+		width: 100%;
+	}
+	
+	p:last-of-type:has(> a:first-child[href*="propublica.org/article"] + a:last-child[href="https://www.propublica.org"]) {
+		display: none;
+	}
+	
+	div:has(+ figcaption) > figure + figure:last-child {
+		margin-block-end: 0em;
+	}
+}
+
+/* Atavist Magazine */
+body:has(a.feedlink[href="https://magazine.atavist.com/"]) {
+	img {
+		max-height: 66.6667vh;
+		width: auto;
+	}
+	
+	audio {
+		inline-size: 100%;
+	}
+	
+	div[class*="wp"][style*="min-height"] {
+		min-height: 0 !important;
+	}
+	
+	.telex-audio-player__play-btn,
+	.telex-audio-player__controls {
+	display: none;
+	}
+}
+
+/* Mozilla */
+body:has(a.feedlink[href="https://blog.mozilla.org/en/"]) {
+	p:last-of-type:has(> a:first-child[href*="blog.mozilla.org"] + a:last-child[href="https://blog.mozilla.org/en/"]) {
+		display: none;
+	}
+}
+
+/* Boston.com */
+body:has(a.feedlink[href="https://www.boston.com/"]) {
+	p:last-of-type:has(> a:first-child[href*="boston.com"] + a:last-child[href="https://www.boston.com"]) {
+		display: none;
+	}
+}
+
+/* xkcd */
+body:has(a.feedlink[href="https://xkcd.com/"]) {
+	img {
+		max-height: 83.3333vh;
+		width: auto;
+	}
+}
+
+/* Cat and Girl */
+body:has(a.feedlink[href="https://catandgirl.com/"]) {
+	img {
+		max-height: 100dvh;
+		width: auto;
+	}
+}
+
 /* TechCrunch → Reader View */
 .affiliate-disclaimer-text:has([href*="techcrunch.com/techcrunch-affiliate-monetization-standards"]) {
 	display: none;
@@ -533,6 +630,81 @@ div:has([href*="macworld.com/newsletters/signup"]) :is(figcaption, button.lightb
 	display: none;
 }
 
+/* Daring Fireball */
+body:has(a.feedlink[href="https://daringfireball.net/"]) {
+	audio {
+		width: 100%;
+	}
+}
+
+/* The eBook Reader.com */
+body:has(a.feedlink[href="https://blog.the-ebook-reader.com/"]) {
+	.nnw-primary-media {
+		display: none;
+	}
+}
+
+/* Blot.im */
+body:has(a.feedlink[href="https://ilovewasting.ink/"]) {
+	img[src*="blot.im"] {
+		max-height: 66.6667vh;
+		width: auto;
+	}
+	
+	div.two.column:has(> img[src*="blot.im"]) {
+		margin-block: 1em;
+	}	
+}
+
+/* Ghost */
+.kg-card.kg-audio-card {
+	audio { 
+		width: 100%; 
+	}
+	
+	+ div.voiceover-caption {
+		font-size: calc(1em - 2px);
+		margin-block-end: 1em;
+		line-height: 1.3em;
+	}
+}
+
+.kg-card.kg-embed-card iframe[src*="youtube.com"] {
+	width: 100%;
+}
+
+.kg-gallery-image {
+	margin-block: 1em;
+	
+	img {
+		max-height: 66.6667vh;
+		width: auto;
+	}
+}
+
+#bodyContainer > img[src*="ghost.io"],
+#bodyContainer > img[src*="citationneeded.news"],
+.kg-card.kg-image-card img {
+	max-height: 66.6667vh;
+	width: auto;
+}
+
+div.fluid-width-video-wrapper iframe[src*="youtube.com"][height="100%"] {
+	max-height: 66.6667vh;
+}
+
+.kg-video-container video {
+	max-height: 66.6667vh;
+	width: auto;
+}
+
+a[title="Download" i] .kg-file-card-icon svg {
+	fill: none;
+	stroke: currentColor;
+	max-height: 1.5em;
+	max-width: 1.5em;
+}
+
 /* 7.3 */
 .nnw-primary-image img,
 .nnw-enclosure-image img {
@@ -540,15 +712,24 @@ div:has([href*="macworld.com/newsletters/signup"]) :is(figcaption, button.lightb
 	width: auto;
 }
 
+.nnw-primary-image-caption {
+	line-height: 1.3em;
+	margin-block-start: .5em;
+}
+
 .nnw-enclosure-audio {
 	display: flex;
 	flex-direction: column;
-	margin-block: 0 1em;
-	row-gap: 1em;
+	margin-block: 0 .8em;
+	row-gap: .8em;
 }
 
 .nnw-enclosure-caption {
 	order: -1;
+}
+
+.nnw-primary-media {
+margin-block: 1rem;
 }
 
 .nnw-primary-media:has(.nnw-enclosure-audio), 

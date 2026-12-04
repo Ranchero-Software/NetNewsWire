@@ -17,51 +17,43 @@
 </article>
 
 <script>
-document.addEventListener("DOMContentLoaded", () => {
-    const articleBody = document.querySelector(".articleBody");
-    const textSize = parseFloat(getComputedStyle(articleBody).fontSize);
+// macOS
+if (!CSS.supports("-webkit-touch-callout", "none")) {
 
-	document.querySelectorAll("body > header .headerTable td, body > header .headerTable th").forEach(headerText => {
-        headerText.style.fontSize = `${textSize - 4}px`;
-    });
-    
-    // iOS
-    if (CSS.supports("-webkit-touch-callout", "none")) {
-	    document.querySelectorAll(".articleTitle h1").forEach(articleTitle => {
-	        articleTitle.style.fontSize = `${textSize + 10}px`;
-	    });
-	}
+	// make each .nnw-enclosure-image img a link to its img file
+	document.querySelectorAll(".nnw-enclosure-image img").forEach(img => {
 
-	// macOS
-	if (!CSS.supports("-webkit-touch-callout", "none")) {
-	    document.querySelectorAll(".articleTitle h1").forEach(articleTitle => {
-	        articleTitle.style.fontSize = `${textSize + 12}px`;
-	    });
-	}
-    
-    document.querySelectorAll(".articleDateline").forEach(articleDate => {
-        articleDate.style.fontSize = `${textSize - 2}px`;
-    });
-    
-	document.querySelectorAll(".articleDatelineTitle").forEach(dateTitle => {
-		dateTitle.style.fontSize = `${textSize - 0}px`;
-    });
-    
-    document.querySelectorAll("div.externalLink").forEach(externalLink => {
-		externalLink.style.fontSize = `${textSize - 4}px`;
-    });
-    
-    document.querySelectorAll(".nnw-enclosure-caption").forEach(enclosureCaption => {
-        enclosureCaption.style.fontSize = `${textSize - 2}px`;
-    });
-});
+		const a = document.createElement("a");
+		a.href = img.src;
+
+		img.replaceWith(a);
+		a.append(img);
+	});
+}
 </script>
 
 <script>
-// TechCrunch → Reader View
+// `slice` → `sizes=auto,`
 const feedLink = document.querySelector(".feedlink");
 
-if (feedLink.href.includes("techcrunch.com")) {
+// TechCrunch → Reader View
+if (feedLink.href.includes("https://techcrunch.com/")) {
+
+	document.querySelectorAll("img[sizes^='auto']").forEach(img => {
+		img.sizes = img.sizes.split(",").slice(1).join(",").trim();
+	});
+}
+
+// ProPublica
+if (feedLink.href.includes("https://www.propublica.org/")) {
+
+	document.querySelectorAll("img[sizes^='auto']").forEach(img => {
+		img.sizes = img.sizes.split(",").slice(1).join(",").trim();
+	});
+}
+
+// Atavist
+if (feedLink.href.includes("https://magazine.atavist.com/")) {
 
 	document.querySelectorAll("img[sizes^='auto']").forEach(img => {
 		img.sizes = img.sizes.split(",").slice(1).join(",").trim();
@@ -69,17 +61,48 @@ if (feedLink.href.includes("techcrunch.com")) {
 }
 </script>
 
-<script>
-// blog.the-ebook-reader.com
-document.addEventListener("DOMContentLoaded", () => {
+<script type="module">
+// Atavist
+const feedLink = document.querySelector(".feedlink");
+	// add audio controls
+	if (feedLink.href.includes("https://magazine.atavist.com/")) {
+		document.querySelectorAll("audio.telex-audio-player__audio").forEach(audio => {
+		audio.controls = true;
+	});
+}
+</script>
+
+<script type="module">
+const feedLink = document.querySelector(".feedlink");
+
+// xkcd
+if (feedLink.href.startsWith("https://xkcd.com/")) {
+	
+	// https://mtlynch.io/notes/xkcd-2x-resolution/
+	document.querySelectorAll("img[src*='imgs.xkcd.com']").forEach(img => {
+	  img.src = img.src.replace(/(?=\.\w+$)/, "_2x");
+	});
+}
+</script>
+
+<script type="module">
+// macOS
+if (!CSS.supports("-webkit-touch-callout", "none")) {
 
 	const feedLink = document.querySelector(".feedlink");
+	
+	// xkcd
+	if (feedLink.href.startsWith("https://xkcd.com/")) {
+		
+		// make each img a link to its img file
+		document.querySelectorAll("img[src*='imgs.xkcd.com/comics/']").forEach(img => {
+		
+			const a = document.createElement("a");
+			a.href = img.src;
 
-	if (feedLink.href.includes("blog.the-ebook-reader.com")) {
-
-		document.querySelectorAll(".nnw-primary-media").forEach(div => {
-			div.style.display = "none";
+			img.before(a);
+			a.append(img);
 		});
 	}
-});
+}
 </script>
