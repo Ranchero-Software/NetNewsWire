@@ -6,13 +6,13 @@
 //  Copyright © 2018 Ranchero Software. All rights reserved.
 //
 
-import XCTest
+import Testing
 @testable import RSWeb
 
-final class StringTests: XCTestCase {
+struct StringTests {
 
-    func testHTMLEscaping() {
+	@Test func htmlEscaping() {
 		let s = #"<foo>"bar"&'baz'"#.escapedHTML
-		XCTAssertEqual(s, "&lt;foo&gt;&quot;bar&quot;&amp;&apos;baz&apos;")
-    }
+		#expect(s == "&lt;foo&gt;&quot;bar&quot;&amp;&apos;baz&apos;")
+	}
 }
