@@ -1448,30 +1448,6 @@
     "Swipe Between Articles" : {
       "comment" : "Swipe Between Articles"
     },
-    "Sync content of unread articles" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sincronizar el contenido de los artículos no leídos"
-          }
-        }
-      }
-    },
-    "Sync Content of Unread Articles" : {
-      "comment" : "Sync Content of Unread Articles"
-    },
-    "Syncing article content increases iCloud storage use, sync time, and battery use.\n\nArticle status and the content of starred articles are always synced." : {
-      "comment" : "Sync content of unread articles footer",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sincronizar el contenido de los artículos aumenta el uso del almacenamiento de iCloud, el tiempo de sincronización y el consumo de batería.\n\nEl estado de los artículos y el contenido de los artículos destacados siempre se sincronizan."
-          }
-        }
-      }
-    },
     "System" : {
       "comment" : "System"
     },
@@ -1563,9 +1539,6 @@
     },
     "This will delete any not-starred content records.\n\nThis may take several minutes." : {
       "comment" : "Clean up confirmation when plan is stale"
-    },
-    "This will delete any read content records.\n\nThis may take several minutes." : {
-      "comment" : "Clean up confirmation when sync unread is on and plan is stale"
     },
     "This will delete:" : {
       "comment" : "Clean up confirmation prefix"
