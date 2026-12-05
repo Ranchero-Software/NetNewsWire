@@ -273,6 +273,9 @@
     "Automatic" : {
       "comment" : "Automatic"
     },
+    "Back to Articles" : {
+      "comment" : "Keyboard command: moves keyboard focus from the Next button back to the articles"
+    },
     "Behavior" : {
       "comment" : "Behavior"
     },
@@ -726,6 +729,9 @@
     },
     "Go to Feed" : {
       "comment" : "Go to Feed"
+    },
+    "Go to Next Feed or Folder" : {
+      "comment" : "Keyboard command: activates the Next button after the last article"
     },
     "Go To Settings" : {
       "comment" : "Go To Settings"

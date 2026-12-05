@@ -248,9 +248,9 @@ private extension MainTimelineCell {
 		setNeedsLayout()
 	}
 
-	/// Matches the feeds list: accent background (and white text) when the timeline is first responder, gray otherwise.
+	/// Matches the feeds list: accent background (and white text) when the timeline has keyboard focus, gray otherwise.
 	func isActiveSelection(_ state: UICellConfigurationState) -> Bool {
-		state.isSelected && isInExpandedSplitView && enclosingViewController?.isFirstResponder == true
+		state.isSelected && isInExpandedSplitView && (enclosingViewController as? MainTimelineViewController)?.showsActiveSelection == true
 	}
 
 	func updateColors(active: Bool) {

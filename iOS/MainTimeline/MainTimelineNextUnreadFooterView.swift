@@ -13,6 +13,19 @@ final class MainTimelineNextUnreadFooterView: UICollectionReusableView {
 
 	var action: (() -> Void)?
 
+	/// A focus ring, for when Down Arrow from the last article moves keyboard focus to the button.
+	var showsKeyboardFocus = false {
+		didSet {
+			button.configuration?.background.strokeColor = showsKeyboardFocus ? .tintColor : nil
+			button.configuration?.background.strokeWidth = showsKeyboardFocus ? Self.focusRingWidth : 0
+		}
+	}
+
+	/// The button’s frame in the footer’s coordinates.
+	var buttonFrame: CGRect {
+		button.frame
+	}
+
 	/// The footer is always tall enough for the button, and at least this tall.
 	var minimumHeight: CGFloat {
 		get {
@@ -29,6 +42,7 @@ final class MainTimelineNextUnreadFooterView: UICollectionReusableView {
 	private static let verticalPadding: CGFloat = 24.0
 	private static let horizontalPadding: CGFloat = 20.0
 	private static let buttonContentInsets = NSDirectionalEdgeInsets(top: 14.0, leading: 20.0, bottom: 14.0, trailing: 20.0)
+	private static let focusRingWidth: CGFloat = 2.0
 
 	override init(frame: CGRect) {
 		super.init(frame: frame)
