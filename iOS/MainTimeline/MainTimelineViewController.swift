@@ -26,6 +26,18 @@ final class MainTimelineViewController: UIViewController, UndoableCommandRunner 
 	private var feedNameAndDateAboveTitle = false
 	private var showsFullTitles = false
 	private var articleIDsToReload = Set<String>()
+	private var markReadBehavior = AppDefaults.markReadBehavior {
+		didSet {
+			if markReadBehavior != oldValue {
+				noteRowsScrolledPast()
+			}
+		}
+	}
+	/// Rows under the navigation bar or above it at the last check. Rows past this count are newly scrolled past.
+	private var rowCountScrolledPast = 0
+	/// An article is marked read on scroll only once, so one the user marks unread again stays unread.
+	private var articlesMarkedReadOnScroll = Set<ArticleSpecifier>()
+	private var articlesPendingMarkReadOnScroll = [Article]()
 	/// The article whose row was just swiped to change its status.
 	private var swipedArticleID: String?
 	private lazy var feedTapGestureRecognizer = UITapGestureRecognizer(target: self, action: #selector(showFeedInspector(_:)))
@@ -172,6 +184,10 @@ final class MainTimelineViewController: UIViewController, UndoableCommandRunner 
 	/// A zero-width titleView or subtitleView crashes UINavigationBar layout, so labels whose text measures zero width (empty, or only a combining mark) get a space instead.
 	/// <https://github.com/Ranchero-Software/NetNewsWire/issues/5574>
 	private static let navigationBarPlaceholderText = " "
+	/// Marking waits for a pause in scrolling, so one Undo restores what one stretch of scrolling marked.
+	private static let markReadOnScrollDelay: TimeInterval = 0.5
+	/// How much of a row must be under the navigation bar or above it to count as scrolled past.
+	private static let scrolledPastFraction: CGFloat = 0.75
 
 	// MARK: Constants
 	private let updateQueue = CoalescingQueue(name: "Timeline Update Queue", interval: 0.5, maxInterval: 1.0)
@@ -343,8 +359,12 @@ final class MainTimelineViewController: UIViewController, UndoableCommandRunner 
 		guard isViewLoaded else {
 			return
 		}
+		if resetScroll {
+			articlesMarkedReadOnScroll.removeAll()
+		}
 		resetUI(resetScroll: resetScroll)
 		restoreSelectionIfNecessary(adjustScroll: false)
+		noteRowsScrolledPast()
 	}
 
 	func reloadArticles(animated: Bool) {
@@ -591,6 +611,17 @@ extension MainTimelineViewController: UICollectionViewDelegate {
 		}
 	}
 
+	func scrollViewDidScroll(_ scrollView: UIScrollView) {
+		guard markReadBehavior == .selectionAndScrolledPast else {
+			return
+		}
+		if scrollView.isTracking || scrollView.isDragging || scrollView.isDecelerating {
+			markRowsScrolledPastAsRead()
+		} else {
+			noteRowsScrolledPast()
+		}
+	}
+
 	/// Cells are configured before they’re displayed, and thumbnail notifications update only visible cells.
 	func collectionView(_ collectionView: UICollectionView, willDisplay cell: UICollectionViewCell, forItemAt indexPath: IndexPath) {
 		guard let thumbnailMode, let cell = cell as? MainTimelineCell, let cellData = cell.cellData, let article = dataSource?.itemIdentifier(for: indexPath) else {
@@ -781,6 +812,7 @@ private extension MainTimelineViewController {
 		NotificationCenter.default.addObserver(self, selector: #selector(timelineNumberOfLinesDidChange(_:)), name: .timelineNumberOfLinesDidChange, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(handleTimelineThumbnailsDisplayDidChange(_:)), name: .timelineThumbnailsDisplayDidChange, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(handleTimelineFadeReadArticlesDidChange(_:)), name: .timelineFadeReadArticlesDidChange, object: nil)
+		NotificationCenter.default.addObserver(self, selector: #selector(handleMarkReadBehaviorDidChange(_:)), name: .markReadBehaviorDidChange, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(handleTimelineFeedNameAndDateAboveTitleDidChange(_:)), name: .timelineFeedNameAndDateAboveTitleDidChange, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(handleTimelineShowFullTitlesDidChange(_:)), name: .timelineShowFullTitlesDidChange, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(handleThumbnailDidBecomeAvailable(_:)), name: .thumbnailDidBecomeAvailable, object: nil)
@@ -1111,10 +1143,73 @@ private extension MainTimelineViewController {
 
 		dataSource.apply(snapshot, animatingDifferences: animated) { [weak self] in
 			self?.restoreSelectionIfNecessary(adjustScroll: false)
+			self?.noteRowsScrolledPast()
 			completion?()
 		}
 	}
 
+}
+
+// MARK: - Mark Read on Scroll
+
+private extension MainTimelineViewController {
+
+	/// Rows at least `scrolledPastFraction` under the navigation bar or above it.
+	func numberOfRowsScrolledPast() -> Int {
+		guard let collectionView else {
+			return 0
+		}
+		let visibleTop = collectionView.contentOffset.y + collectionView.adjustedContentInset.top
+		guard visibleTop > 0 else {
+			return 0
+		}
+		let numberOfItems = collectionView.numberOfSections > 0 ? collectionView.numberOfItems(inSection: 0) : 0
+		guard let indexPath = collectionView.indexPathForItem(at: CGPoint(x: collectionView.bounds.midX, y: visibleTop)), let attributes = collectionView.layoutAttributesForItem(at: indexPath) else {
+			// The top is past the last row, in the empty space after it.
+			return numberOfItems
+		}
+		let rowFrame = attributes.frame
+		let isScrolledPast = rowFrame.minY + rowFrame.height * Self.scrolledPastFraction <= visibleTop
+		return isScrolledPast ? indexPath.item + 1 : indexPath.item
+	}
+
+	/// Records where the timeline is without marking anything — after a programmatic scroll or a change to the articles.
+	func noteRowsScrolledPast() {
+		guard markReadBehavior == .selectionAndScrolledPast else {
+			return
+		}
+		rowCountScrolledPast = numberOfRowsScrolledPast()
+	}
+
+	/// Marks rows scrolled past since the last check. Scrolling up marks nothing.
+	func markRowsScrolledPastAsRead() {
+		let rowCount = numberOfRowsScrolledPast()
+		defer {
+			rowCountScrolledPast = rowCount
+		}
+		guard rowCount > rowCountScrolledPast, let dataSource else {
+			return
+		}
+		for item in rowCountScrolledPast..<rowCount {
+			guard let article = dataSource.itemIdentifier(for: IndexPath(item: item, section: 0)), !article.status.read else {
+				continue
+			}
+			if articlesMarkedReadOnScroll.insert(ArticleSpecifier(article: article)).inserted {
+				articlesPendingMarkReadOnScroll.append(article)
+			}
+		}
+		guard !articlesPendingMarkReadOnScroll.isEmpty else {
+			return
+		}
+		NSObject.cancelPreviousPerformRequests(withTarget: self, selector: #selector(markPendingArticlesReadOnScroll), object: nil)
+		perform(#selector(markPendingArticlesReadOnScroll), with: nil, afterDelay: Self.markReadOnScrollDelay)
+	}
+
+	@objc func markPendingArticlesReadOnScroll() {
+		let articlesToMark = articlesPendingMarkReadOnScroll
+		articlesPendingMarkReadOnScroll.removeAll()
+		coordinator?.markAllAsRead(articlesToMark)
+	}
 }
 
 // MARK: - Thumbnails
@@ -1207,6 +1302,10 @@ private extension MainTimelineViewController {
 			numberOfTextLines = AppDefaults.timelineNumberOfLines
 			reloadVisibleCells()
 		}
+	}
+
+	@objc func handleMarkReadBehaviorDidChange(_ notification: Notification) {
+		markReadBehavior = AppDefaults.markReadBehavior
 	}
 
 	@objc func handleTimelineThumbnailsDisplayDidChange(_ notification: Notification) {
