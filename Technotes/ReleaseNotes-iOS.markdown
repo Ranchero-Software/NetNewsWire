@@ -1,5 +1,27 @@
 # iOS Release Notes
 
+### 7.4 build 7246 5 Dec 2026 - branch: main tag: iOS-7.4-7246
+
+Added a Mark as Read setting to Settings > General — manually only, when selected (the default), or when selected or scrolled past
+Added marking articles read as they scroll past the top of the timeline (when that setting is on) — an article counts as scrolled past once it’s mostly under the navigation bar. Undo restores everything that one stretch of scrolling marked
+Added space after the last article when marking read on scroll, so the last articles can scroll past the top too
+Added a Next button after the last article in the timeline — it goes to the next feed or folder with unread articles. Usable via keyboard with down arrow from the last article, then press Return or Space
+Changed the Mark All as Read toolbar icon to a checkmark in a circle, so it doesn’t look so large and out-of-place with the other toolbar icons
+Made unstarred articles leave the Starred smart feed right away (unless the article is selected)
+Stopped syncing article content to iCloud for unread articles — starred articles still sync their content. Removed the setting for it
+Stopped requiring iCloud Drive when adding an iCloud account, since syncing no longer needs it
+Made the article view use a high-resolution copy of the main image (via srcset) when the feed has one
+Improved detection of seemingly-duplicated images, so we get less of images that appear to be shown twice (especially with Feedbin)
+Refreshed the footnote popovers, and stopped footnote buttons from shrinking in the default theme
+Added support for some additional invalid-but-parseable date formats
+Kept the reader’s place in an article when the split view changes display mode
+Fixed a flash of white in the article view in dark mode
+Fixed a crash when a feed’s title is just a combining mark
+Fixed bug where a sidebar row could overlap another row while the sidebar’s width was changing
+Made long feed and folder names in the sidebar truncate at the end
+Fixed bug where Reader View didn’t work for some articles
+Updated the Tiqoe Dark theme — styles for Ghost, xkcd, Cat and Girl, Atavist, ProPublica, and Daring Fireball, and article text that keeps the same line length at different font sizes
+
 ### 7.4 build 7245 27 Nov 2026 - branch: main tag: iOS-7.4-7245
 
 Added Miniflux syncing — sign in with a username and password or an API token. Thanks to Dave Marquard (who also does the awesome NetNewsWire themes site) for this feature!
