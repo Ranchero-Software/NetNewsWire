@@ -891,6 +891,9 @@
     "Manually" : {
       "comment" : "Manually"
     },
+    "Manually only" : {
+      "comment" : "Mark as Read setting: articles are marked read only by the user"
+    },
     "Mark Above as Read" : {
       "comment" : "Command"
     },
@@ -1779,6 +1782,12 @@
     },
     "Web accounts sync your feeds across all your devices." : {
       "comment" : "Web Account"
+    },
+    "When selected" : {
+      "comment" : "Mark as Read setting: articles are marked read when selected"
+    },
+    "When selected or scrolled past" : {
+      "comment" : "Mark as Read setting: articles are marked read when selected or when scrolled off the top of the timeline"
     },
     "You can enable NetNewsWire notifications in System Preferences." : {
       "comment" : "Notifications are not enabled."
