@@ -279,12 +279,15 @@ final class TimelineViewController: NSViewController, UndoableCommandRunner, Unr
 		}
 	}
 	private static let readArticleAlphaValue: CGFloat = 0.6
-	private var markReadOnScroll = AppDefaults.markReadBehavior == .selectionAndScrolledPast {
+	private var markReadBehavior = AppDefaults.markReadBehavior {
 		didSet {
-			if markReadOnScroll != oldValue {
+			if markReadBehavior != oldValue {
 				noteRowsScrolledPast()
 			}
 		}
+	}
+	private var markReadOnScroll: Bool {
+		markReadBehavior == .selectionAndScrolledPast
 	}
 	private var isLiveScrolling = false
 	/// Rows wholly above the visible area at the last check. Rows past this count are newly scrolled past.
@@ -335,7 +338,7 @@ final class TimelineViewController: NSViewController, UndoableCommandRunner, Unr
 		showFullTitles = AppDefaults.timelineShowFullTitles
 		feedNameAndDateAboveTitle = AppDefaults.timelineFeedNameAndDateAboveTitle
 		fadesReadArticles = AppDefaults.timelineFadeReadArticles
-		markReadOnScroll = AppDefaults.markReadBehavior == .selectionAndScrolledPast
+		markReadBehavior = AppDefaults.markReadBehavior
 		updateGridStyle()
 		thumbnailsDisplay = AppDefaults.timelineThumbnailsDisplay
 		updateCellAppearances()
@@ -889,7 +892,7 @@ final class TimelineViewController: NSViewController, UndoableCommandRunner, Unr
 	}
 
 	@objc func handleMarkReadBehaviorDidChange(_ notification: Notification) {
-		markReadOnScroll = AppDefaults.markReadBehavior == .selectionAndScrolledPast
+		markReadBehavior = AppDefaults.markReadBehavior
 	}
 
 	@objc func handleBoundsDidChange(_ notification: Notification) {
@@ -1445,7 +1448,7 @@ extension TimelineViewController: NSTableViewDelegate {
 
 		if selectedArticles.count == 1 {
 			let article = selectedArticles.first!
-			if !article.status.read {
+			if markReadBehavior != .manual, !article.status.read {
 				markArticles(Set([article]), statusKey: .read, flag: true)
 			}
 		}
