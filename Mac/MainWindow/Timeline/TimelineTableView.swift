@@ -41,6 +41,9 @@ final class TimelineTableView: NSTableView {
 		}
 	}
 
+	/// True while the table itself handles a key, as with Page Down or arrow keys — not the keyboard delegate’s shortcuts.
+	private(set) var isHandlingKeyDown = false
+
 	private var footerHeight: CGFloat = 0
 
 	private var lastMouseDownClickCount = 0
@@ -75,6 +78,10 @@ final class TimelineTableView: NSTableView {
 	override func keyDown(with event: NSEvent) {
 		if keyboardDelegate?.keydown(event, in: self) ?? false {
 			return
+		}
+		isHandlingKeyDown = true
+		defer {
+			isHandlingKeyDown = false
 		}
 		super.keyDown(with: event)
 	}

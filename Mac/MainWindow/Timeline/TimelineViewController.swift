@@ -1645,8 +1645,10 @@ private extension TimelineViewController {
 	// MARK: - Mark Read on Scroll
 
 	/// Live scrolling covers trackpad gestures and the scroller. A mouse wheel scrolls without live scrolling.
+	/// Trackpad, scroller, mouse wheel, or keys the table handles, such as Page Down.
+	/// The keyboard delegate’s shortcuts are excluded — Next Unread, for instance, can load another timeline and scroll it.
 	var isUserScrolling: Bool {
-		isLiveScrolling || NSApp.currentEvent?.type == .scrollWheel
+		isLiveScrolling || NSApp.currentEvent?.type == .scrollWheel || tableView.isHandlingKeyDown
 	}
 
 	/// Rows at least `scrolledPastFraction` under the toolbar or above it.
