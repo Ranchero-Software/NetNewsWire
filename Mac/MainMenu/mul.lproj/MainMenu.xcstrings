@@ -1855,6 +1855,30 @@
         }
       }
     },
+    "shR-mI-tm1.title" : {
+      "comment" : "Class = \"NSMenuItem\"; title = \"Share\"; ObjectID = \"shR-mI-tm1\";",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Share"
+          }
+        }
+      }
+    },
+    "shR-sM-nu1.title" : {
+      "comment" : "Class = \"NSMenu\"; title = \"Share\"; ObjectID = \"shR-sM-nu1\";",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Share"
+          }
+        }
+      }
+    },
     "sMf-da-001.title" : {
       "comment" : "Class = \"NSMenuItem\"; title = \"Date\"; ObjectID = \"sMf-da-001\";",
       "extractionState" : "extracted_with_value",

@@ -16,6 +16,8 @@
             <connections>
                 <outlet property="checkForUpdatesMenuItem" destination="1nF-7O-aKU" id="JmT-jc-DJ8"/>
                 <outlet property="debugMenuItem" destination="UqE-mp-gtV" id="OnR-lr-Zlt"/>
+                <outlet property="shareMenu" destination="shR-sM-nu1" id="shR-oU-tl2"/>
+                <outlet property="shareMenuItem" destination="shR-mI-tm1" id="shR-oU-tl1"/>
                 <outlet property="showStatusBarMenuItem" destination="stB-ar-mI1" id="stB-ar-oU1"/>
                 <outlet property="showStatusBarThemeMenuMenuItem" destination="stT-hm-mI1" id="stT-hm-oU1"/>
                 <outlet property="useColumnLayoutMenuItem" destination="ucL-ay-0ut" id="ucL-ou-tl1"/>
@@ -117,6 +119,11 @@
                                     <action selector="exportOPML:" target="-1" id="5Zy-m4-cE9"/>
                                 </connections>
                             </menuItem>
+                            <menuItem isSeparatorItem="YES" id="shS-ep-mI1"/>
+                            <menuItem title="Share" id="shR-mI-tm1">
+                                <modifierMask key="keyEquivalentModifierMask"/>
+                                <menu key="submenu" title="Share" id="shR-sM-nu1"/>
+                            </menuItem>
                             <menuItem isSeparatorItem="YES" id="FYN-zt-6dI"/>
                             <menuItem title="Close Window" keyEquivalent="w" id="DVo-aG-piG">
                                 <connections>
@@ -124,6 +131,9 @@
                                 </connections>
                             </menuItem>
                         </items>
+                        <connections>
+                            <outlet property="delegate" destination="Voe-Tx-rLC" id="fiL-dL-gt1"/>
+                        </connections>
                     </menu>
                 </menuItem>
                 <menuItem title="Edit" id="5QF-Oa-p0T">

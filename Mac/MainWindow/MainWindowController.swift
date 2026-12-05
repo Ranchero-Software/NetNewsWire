@@ -13,6 +13,7 @@ import Articles
 import ArticleExtractor
 import Account
 import RSCore
+import RSCoreObjC
 
 enum TimelineSourceMode {
 	case regular, search
@@ -26,6 +27,7 @@ final class MainWindowController: NSWindowController, NSUserInterfaceValidations
 	private var isShowingExtractedArticle = false
 	private var articleExtractor: ArticleExtractor?
 	private var sharingServicePickerDelegate: SharingServicePickerDelegate?
+	private var sharingServiceDelegate: SharingServiceDelegate?
 
 	private let windowAutosaveName = NSWindow.FrameAutosaveName("MainWindow")
 
@@ -117,6 +119,7 @@ final class MainWindowController: NSWindowController, NSUserInterfaceValidations
 		installSplitViewController(for: timelineLayout)
 
 		sharingServicePickerDelegate = SharingServicePickerDelegate(self.window)
+		sharingServiceDelegate = SharingServiceDelegate(self.window)
 
 		NotificationCenter.default.addObserver(self, selector: #selector(handleUserDefaultsDidChange(_:)), name: UserDefaults.didChangeNotification, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(refreshProgressDidChange(_:)), name: .AccountRefreshDidBegin, object: nil)
@@ -601,8 +604,7 @@ final class MainWindowController: NSWindowController, NSUserInterfaceValidations
 			return
 		}
 
-		let sortedArticles = selectedArticles.sortedByDate(.orderedAscending)
-		let items = sortedArticles.map { ArticlePasteboardWriter(article: $0) }
+		let items = pasteboardWriters(for: selectedArticles)
 
 		detailViewController?.fetchSelectedHTML { selectedHTML in
 			self.sharingServicePickerDelegate?.selectedHTML = selectedHTML
@@ -610,6 +612,36 @@ final class MainWindowController: NSWindowController, NSUserInterfaceValidations
 			sharingServicePicker.delegate = self.sharingServicePickerDelegate
 			sharingServicePicker.show(relativeTo: anchorRect, of: anchorView, preferredEdge: .minY)
 		}
+	}
+
+	/// Items for the File ▸ Share submenu: sharing services for the selected articles. Empty when nothing is selected.
+	func shareMenuItems() -> [NSMenuItem] {
+		guard let selectedArticles, !selectedArticles.isEmpty else {
+			return []
+		}
+
+		let items = pasteboardWriters(for: selectedArticles)
+		let standardServices = NSSharingService.sharingServices(forItems_noDeprecationWarning: items) as? [NSSharingService] ?? []
+		let services = SharingServicePickerDelegate.filteredSharingServices(standardServices) + SharingServicePickerDelegate.customSharingServices(for: items)
+		return services.map { service in
+			service.delegate = sharingServiceDelegate
+			let menuItem = NSMenuItem(title: service.menuItemTitle, action: #selector(performSharingService(_:)), keyEquivalent: "")
+			menuItem.target = self
+			menuItem.rs_shouldShowImage = true
+			menuItem.image = service.image
+			if #available(macOS 27, *) {
+				menuItem.preferredImageVisibility = .visible
+			}
+			menuItem.representedObject = SharingServiceMenuItemInfo(service: service, items: items)
+			return menuItem
+		}
+	}
+
+	@objc func performSharingService(_ sender: Any?) {
+		guard let menuItem = sender as? NSMenuItem, let info = menuItem.representedObject as? SharingServiceMenuItemInfo else {
+			return
+		}
+		info.service.perform(withItems: info.items)
 	}
 
 	@IBAction func moveFocusToSearchField(_ sender: Any?) {
@@ -912,6 +944,16 @@ extension MainWindowController: MainWindowStatusBarViewDelegate {
 }
 
 // MARK: - NSToolbarDelegate
+
+private final class SharingServiceMenuItemInfo {
+	let service: NSSharingService
+	let items: [Any]
+
+	init(service: NSSharingService, items: [Any]) {
+		self.service = service
+		self.items = items
+	}
+}
 
 extension NSToolbarItem.Identifier {
 	static let newFeed = NSToolbarItem.Identifier("newFeed")
@@ -1558,6 +1600,10 @@ private extension MainWindowController {
 
 	func canMarkBelowArticlesAsRead() -> Bool {
 		return currentTimelineViewController?.canMarkBelowArticlesAsRead() ?? false
+	}
+
+	func pasteboardWriters(for articles: [Article]) -> [ArticlePasteboardWriter] {
+		articles.sortedByDate(.orderedAscending).map { ArticlePasteboardWriter(article: $0) }
 	}
 
 	func canShowShareMenu() -> Bool {
