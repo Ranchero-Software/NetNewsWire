@@ -629,9 +629,12 @@ final class MainWindowController: NSWindowController, NSUserInterfaceValidations
 			menuItem.target = self
 			menuItem.rs_shouldShowImage = true
 			menuItem.image = service.image
+			#if compiler(>=6.4)
+			// preferredImageVisibility is new in macOS 27, which hides menu item images by default.
 			if #available(macOS 27, *) {
 				menuItem.preferredImageVisibility = .visible
 			}
+			#endif
 			menuItem.representedObject = SharingServiceMenuItemInfo(service: service, items: items)
 			return menuItem
 		}
