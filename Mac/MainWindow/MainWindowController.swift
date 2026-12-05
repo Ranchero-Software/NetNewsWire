@@ -791,6 +791,14 @@ extension MainWindowController: TimelineContainerViewControllerDelegate {
 		invalidateRestorableState()
 	}
 
+	func timelineNextSidebarItemWithUnreadArticles(_: TimelineContainerViewController) -> SidebarItem? {
+		sidebarViewController?.nextSidebarItemWithUnreadArticles(wrappingToTop: true)
+	}
+
+	func timelineRequestedSidebarItemSelection(_: TimelineContainerViewController, sidebarItem: SidebarItem) {
+		sidebarViewController?.selectFeed(sidebarItem)
+	}
+
 }
 
 // MARK: - NSSearchFieldDelegate

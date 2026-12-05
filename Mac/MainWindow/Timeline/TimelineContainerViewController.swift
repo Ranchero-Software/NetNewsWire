@@ -14,6 +14,8 @@ import Articles
 	func timelineSelectionDidChange(_: TimelineContainerViewController, articles: [Article]?, mode: TimelineSourceMode)
 	func timelineRequestedFeedSelection(_: TimelineContainerViewController, feed: Feed)
 	func timelineInvalidatedRestorationState(_: TimelineContainerViewController)
+	func timelineNextSidebarItemWithUnreadArticles(_: TimelineContainerViewController) -> SidebarItem?
+	func timelineRequestedSidebarItemSelection(_: TimelineContainerViewController, sidebarItem: SidebarItem)
 }
 
 final class TimelineContainerViewController: NSViewController {
@@ -206,6 +208,18 @@ extension TimelineContainerViewController: TimelineDelegate {
 
 	func timelineRequestedSortChange(_: TimelineViewController, parameters: ArticleSortParameters) {
 		sortParameters = parameters
+	}
+
+	/// Search results don’t show the footer.
+	func timelineNextSidebarItemWithUnreadArticles(_ timelineViewController: TimelineViewController) -> SidebarItem? {
+		guard mode(for: timelineViewController) == .regular else {
+			return nil
+		}
+		return delegate?.timelineNextSidebarItemWithUnreadArticles(self)
+	}
+
+	func timelineRequestedSidebarItemSelection(_: TimelineViewController, sidebarItem: SidebarItem) {
+		delegate?.timelineRequestedSidebarItemSelection(self, sidebarItem: sidebarItem)
 	}
 }
 
