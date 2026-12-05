@@ -71,6 +71,7 @@ final class TimelineViewController: NSViewController, UndoableCommandRunner, Unr
 			if !representedObjectArraysAreEqual(oldValue, representedObjects) {
 				seedReadFilterForFolders()
 				unreadCount = 0
+				articleKeysMarkedReadOnScroll.removeAll()
 
 				selectionDidChange(nil)
 				if showsSearchResults {
@@ -122,6 +123,7 @@ final class TimelineViewController: NSViewController, UndoableCommandRunner, Unr
 		didSet {
 			defer {
 				updateUnreadCount()
+				noteRowsScrolledPast()
 			}
 
 			if articles == oldValue {
@@ -277,6 +279,21 @@ final class TimelineViewController: NSViewController, UndoableCommandRunner, Unr
 		}
 	}
 	private static let readArticleAlphaValue: CGFloat = 0.6
+	private var markReadOnScroll = AppDefaults.markReadBehavior == .selectionAndScrolledPast {
+		didSet {
+			if markReadOnScroll != oldValue {
+				noteRowsScrolledPast()
+			}
+		}
+	}
+	private var isLiveScrolling = false
+	/// Rows wholly above the visible area at the last check. Rows past this count are newly scrolled past.
+	private var rowCountScrolledPast = 0
+	/// An article is marked read on scroll only once, so one the user marks unread again stays unread.
+	private var articleKeysMarkedReadOnScroll = Set<ArticleIdentityKey>()
+	private var articlesPendingMarkReadOnScroll = [Article]()
+	/// Marking waits for a pause in scrolling, so one Undo restores what one stretch of scrolling marked.
+	private static let markReadOnScrollDelay: TimeInterval = 0.5
 
 	/// Two accounts can have articles with the same articleID — the same feed in On My Mac and iCloud, for instance.
 	private struct ArticleIdentityKey: Hashable {
@@ -318,6 +335,7 @@ final class TimelineViewController: NSViewController, UndoableCommandRunner, Unr
 		showFullTitles = AppDefaults.timelineShowFullTitles
 		feedNameAndDateAboveTitle = AppDefaults.timelineFeedNameAndDateAboveTitle
 		fadesReadArticles = AppDefaults.timelineFadeReadArticles
+		markReadOnScroll = AppDefaults.markReadBehavior == .selectionAndScrolledPast
 		updateGridStyle()
 		thumbnailsDisplay = AppDefaults.timelineThumbnailsDisplay
 		updateCellAppearances()
@@ -359,6 +377,12 @@ final class TimelineViewController: NSViewController, UndoableCommandRunner, Unr
 			NotificationCenter.default.addObserver(self, selector: #selector(handleTimelineShowFullTitlesDidChange(_:)), name: .timelineShowFullTitlesDidChange, object: nil)
 			NotificationCenter.default.addObserver(self, selector: #selector(handleTimelineFeedNameAndDateAboveTitleDidChange(_:)), name: .timelineFeedNameAndDateAboveTitleDidChange, object: nil)
 			NotificationCenter.default.addObserver(self, selector: #selector(handleTimelineFadeReadArticlesDidChange(_:)), name: .timelineFadeReadArticlesDidChange, object: nil)
+			NotificationCenter.default.addObserver(self, selector: #selector(handleMarkReadBehaviorDidChange(_:)), name: .markReadBehaviorDidChange, object: nil)
+			if let scrollView = tableView.enclosingScrollView {
+				NotificationCenter.default.addObserver(self, selector: #selector(handleBoundsDidChange(_:)), name: NSView.boundsDidChangeNotification, object: scrollView.contentView)
+				NotificationCenter.default.addObserver(self, selector: #selector(handleWillStartLiveScroll(_:)), name: NSScrollView.willStartLiveScrollNotification, object: scrollView)
+				NotificationCenter.default.addObserver(self, selector: #selector(handleDidEndLiveScroll(_:)), name: NSScrollView.didEndLiveScrollNotification, object: scrollView)
+			}
 			didRegisterForNotifications = true
 		}
 
@@ -862,6 +886,29 @@ final class TimelineViewController: NSViewController, UndoableCommandRunner, Unr
 
 	@objc func handleTimelineFadeReadArticlesDidChange(_ notification: Notification) {
 		fadesReadArticles = AppDefaults.timelineFadeReadArticles
+	}
+
+	@objc func handleMarkReadBehaviorDidChange(_ notification: Notification) {
+		markReadOnScroll = AppDefaults.markReadBehavior == .selectionAndScrolledPast
+	}
+
+	@objc func handleBoundsDidChange(_ notification: Notification) {
+		guard markReadOnScroll else {
+			return
+		}
+		if isUserScrolling {
+			markRowsScrolledPastAsRead()
+		} else {
+			noteRowsScrolledPast()
+		}
+	}
+
+	@objc func handleWillStartLiveScroll(_ notification: Notification) {
+		isLiveScrolling = true
+	}
+
+	@objc func handleDidEndLiveScroll(_ notification: Notification) {
+		isLiveScrolling = false
 	}
 
 	@objc func handleTimelineIconSizeDidChange(_ notification: Notification) {
@@ -1521,6 +1568,73 @@ private extension TimelineViewController {
 		}
 		tableView.setFrameSize(NSSize(width: visibleWidth, height: tableView.frame.height))
 		tableView.sizeLastColumnToFit()
+	}
+
+	// MARK: - Mark Read on Scroll
+
+	/// Live scrolling covers trackpad gestures and the scroller. A mouse wheel scrolls without live scrolling.
+	var isUserScrolling: Bool {
+		isLiveScrolling || NSApp.currentEvent?.type == .scrollWheel
+	}
+
+	/// Rows wholly above the top of the visible area, under the toolbar.
+	func numberOfRowsScrolledPast() -> Int {
+		guard let scrollView = tableView.enclosingScrollView else {
+			return 0
+		}
+		let clipView = scrollView.contentView
+		let visibleTopInClipView = NSPoint(x: 0, y: clipView.bounds.minY + scrollView.contentInsets.top)
+		let visibleTop = tableView.convert(visibleTopInClipView, from: clipView).y
+		guard visibleTop > 0 else {
+			return 0
+		}
+		let rowsAbove = tableView.rows(in: NSRect(x: 0, y: 0, width: tableView.bounds.width, height: visibleTop))
+		var rowCount = NSMaxRange(rowsAbove)
+		if rowCount > 0, tableView.rect(ofRow: rowCount - 1).maxY > visibleTop {
+			rowCount -= 1
+		}
+		return rowCount
+	}
+
+	/// Records where the timeline is without marking anything — after a programmatic scroll or a change to the articles.
+	func noteRowsScrolledPast() {
+		guard markReadOnScroll else {
+			return
+		}
+		rowCountScrolledPast = numberOfRowsScrolledPast()
+	}
+
+	/// Marks rows scrolled past since the last check. Scrolling up marks nothing.
+	func markRowsScrolledPastAsRead() {
+		let rowCount = numberOfRowsScrolledPast()
+		defer {
+			rowCountScrolledPast = rowCount
+		}
+		guard rowCount > rowCountScrolledPast else {
+			return
+		}
+		for row in rowCountScrolledPast..<rowCount {
+			guard let article = articles.articleAtRow(row), !article.status.read else {
+				continue
+			}
+			if articleKeysMarkedReadOnScroll.insert(ArticleIdentityKey(article)).inserted {
+				articlesPendingMarkReadOnScroll.append(article)
+			}
+		}
+		guard !articlesPendingMarkReadOnScroll.isEmpty else {
+			return
+		}
+		NSObject.cancelPreviousPerformRequests(withTarget: self, selector: #selector(markPendingArticlesReadOnScroll), object: nil)
+		perform(#selector(markPendingArticlesReadOnScroll), with: nil, afterDelay: Self.markReadOnScrollDelay)
+	}
+
+	@objc func markPendingArticlesReadOnScroll() {
+		let articlesToMark = articlesPendingMarkReadOnScroll
+		articlesPendingMarkReadOnScroll.removeAll()
+		guard let undoManager, let markReadCommand = MarkStatusCommand(initialArticles: articlesToMark, markingRead: true, undoManager: undoManager) else {
+			return
+		}
+		runCommand(markReadCommand)
 	}
 
 	/// Returns true if it scrolled. Callers should skip further scrolling then,
