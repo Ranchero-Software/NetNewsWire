@@ -86,7 +86,7 @@ struct SidebarItemNode: Hashable, Sendable {
 	private(set) var preSearchTimelineFeed: SidebarItem?
 	private var lastSearchString = ""
 	private var lastSearchScope: SearchScope?
-	private var isSearching: Bool = false
+	private(set) var isSearching: Bool = false
 	private var savedSearchArticles: ArticleArray?
 	private var savedSearchArticleIDs: Set<String>?
 	private var isRestoringState = false
@@ -1297,6 +1297,8 @@ struct SidebarItemNode: Hashable, Sendable {
 	}
 
 	func endSearching() {
+		// Cleared first, so the restored timeline’s footer sees that searching has ended.
+		isSearching = false
 		if let oldTimelineFeed = preSearchTimelineFeed {
 			emptyTheTimeline()
 			timelineFeed = oldTimelineFeed
@@ -1311,7 +1313,6 @@ struct SidebarItemNode: Hashable, Sendable {
 		preSearchTimelineFeed = nil
 		savedSearchArticleIDs = nil
 		savedSearchArticles = nil
-		isSearching = false
 		selectArticle(nil)
 		mainTimelineViewController?.focus()
 	}
