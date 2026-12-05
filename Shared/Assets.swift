@@ -37,7 +37,7 @@ struct Assets {
 		static let starOpen = RSImage(symbol: "star")!
 		static let starClosed = RSImage(symbol: "star.fill")!
 		static let copy = RSImage(symbol: "document.on.document")
-		static var markAllAsRead: RSImage { RSImage(named: "markAllAsRead")! }
+		static let markAllAsRead = RSImage(symbol: "checkmark.circle")!
 		static let nextUnread = RSImage(symbol: "chevron.down.circle")!
 
 		nonisolated static var nnwFeedIcon: RSImage { RSImage(named: "nnwFeedIcon")! }
