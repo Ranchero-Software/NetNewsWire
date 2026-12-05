@@ -1392,6 +1392,14 @@ struct SidebarItemNode: Hashable, Sendable {
 		selectPrevUnreadArticleInTimeline()
 	}
 
+	/// The feed or folder that Next Unread would select after the current timeline, without selecting it.
+	func nextSidebarItemWithUnreadArticles() -> SidebarItem? {
+		guard let indexPath = indexPathOfNextUnreadFeed() else {
+			return nil
+		}
+		return nodeFor(indexPath)?.representedObject as? SidebarItem
+	}
+
 	func selectNextUnread() {
 
 		// Flush coalesced unread-count updates so folder counts are current.
@@ -2442,6 +2450,18 @@ private extension SceneCoordinator {
 	}
 
 	func selectNextUnreadFeed(completion: @escaping () -> Void) {
+		guard let indexPath = indexPathOfNextUnreadFeed() else {
+			completion()
+			return
+		}
+		selectSidebarItem(indexPath: indexPath, animations: [.scroll, .navigation], deselectArticle: false) {
+			self.currentArticle = nil
+			completion()
+		}
+	}
+
+	/// Searches from the row after the current feed, then wraps around to the top.
+	func indexPathOfNextUnreadFeed() -> IndexPath? {
 
 		let indexPath: IndexPath = {
 			if currentFeedIndexPath == nil {
@@ -2467,19 +2487,10 @@ private extension SceneCoordinator {
 			}
 		}()
 
-		selectNextUnreadFeed(startingWith: nextIndexPath) { found in
-			if !found {
-				self.selectNextUnreadFeed(startingWith: IndexPath(row: 0, section: 0)) { _ in
-					completion()
-				}
-			} else {
-				completion()
-			}
-		}
-
+		return indexPathOfUnreadFeed(startingWith: nextIndexPath) ?? indexPathOfUnreadFeed(startingWith: IndexPath(row: 0, section: 0))
 	}
 
-	func selectNextUnreadFeed(startingWith indexPath: IndexPath, completion: @escaping (Bool) -> Void) {
+	func indexPathOfUnreadFeed(startingWith indexPath: IndexPath) -> IndexPath? {
 		let snapshot = mainFeedCollectionViewController.currentSidebarSnapshot
 		let numberOfSections = snapshot.numberOfSections
 
@@ -2499,8 +2510,7 @@ private extension SceneCoordinator {
 				let nextIndexPath = IndexPath(row: j, section: i)
 				guard let node = nodeFor(nextIndexPath), let unreadCountProvider = node.representedObject as? UnreadCountProvider else {
 					assertionFailure()
-					completion(false)
-					return
+					return nil
 				}
 
 				if isExpanded(node) {
@@ -2508,18 +2518,14 @@ private extension SceneCoordinator {
 				}
 
 				if unreadCountProvider.unreadCount > 0 {
-					selectSidebarItem(indexPath: nextIndexPath, animations: [.scroll, .navigation], deselectArticle: false) {
-						self.currentArticle = nil
-						completion(true)
-					}
-					return
+					return nextIndexPath
 				}
 
 			}
 
 		}
 
-		completion(false)
+		return nil
 
 	}
 

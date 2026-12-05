@@ -358,6 +358,14 @@ extension Notification.Name {
 		return false
 	}
 
+	/// The feed or folder that `goToNextUnread` would select, without selecting it.
+	func nextSidebarItemWithUnreadArticles(wrappingToTop wrapping: Bool = false) -> SidebarItem? {
+		guard let row = nextSelectableRowWithUnreadArticle(wrappingToTop: wrapping) else {
+			return nil
+		}
+		return nodeForRow(row)?.representedObject as? SidebarItem
+	}
+
 	func goToNextUnread(wrappingToTop wrapping: Bool = false) {
 		guard let row = nextSelectableRowWithUnreadArticle(wrappingToTop: wrapping) else {
 			assertionFailure("goToNextUnread called before checking if there is a next unread.")
