@@ -281,6 +281,7 @@ final class TimelineViewController: NSViewController, UndoableCommandRunner, Unr
 	private static let readArticleAlphaValue: CGFloat = 0.6
 	private var markReadBehavior = AppDefaults.markReadBehavior {
 		didSet {
+			tableView.scrollsPastLastRow = markReadOnScroll
 			if markReadBehavior != oldValue {
 				noteRowsScrolledPast()
 			}
@@ -297,6 +298,8 @@ final class TimelineViewController: NSViewController, UndoableCommandRunner, Unr
 	private var articlesPendingMarkReadOnScroll = [Article]()
 	/// Marking waits for a pause in scrolling, so one Undo restores what one stretch of scrolling marked.
 	private static let markReadOnScrollDelay: TimeInterval = 0.5
+	/// How much of a row must be under the toolbar or above it to count as scrolled past.
+	private static let scrolledPastFraction: CGFloat = 0.75
 
 	/// Two accounts can have articles with the same articleID — the same feed in On My Mac and iCloud, for instance.
 	private struct ArticleIdentityKey: Hashable {
@@ -1580,21 +1583,19 @@ private extension TimelineViewController {
 		isLiveScrolling || NSApp.currentEvent?.type == .scrollWheel
 	}
 
-	/// Rows wholly above the top of the visible area, under the toolbar.
+	/// Rows at least `scrolledPastFraction` under the toolbar or above it.
 	func numberOfRowsScrolledPast() -> Int {
-		guard let scrollView = tableView.enclosingScrollView else {
-			return 0
-		}
-		let clipView = scrollView.contentView
-		let visibleTopInClipView = NSPoint(x: 0, y: clipView.bounds.minY + scrollView.contentInsets.top)
-		let visibleTop = tableView.convert(visibleTopInClipView, from: clipView).y
+		let visibleTop = tableView.unobscuredTop
 		guard visibleTop > 0 else {
 			return 0
 		}
 		let rowsAbove = tableView.rows(in: NSRect(x: 0, y: 0, width: tableView.bounds.width, height: visibleTop))
 		var rowCount = NSMaxRange(rowsAbove)
-		if rowCount > 0, tableView.rect(ofRow: rowCount - 1).maxY > visibleTop {
-			rowCount -= 1
+		if rowCount > 0 {
+			let lastRowRect = tableView.rect(ofRow: rowCount - 1)
+			if lastRowRect.minY + lastRowRect.height * Self.scrolledPastFraction > visibleTop {
+				rowCount -= 1
+			}
 		}
 		return rowCount
 	}

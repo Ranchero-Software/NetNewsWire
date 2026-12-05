@@ -20,6 +20,15 @@ final class TimelineTableView: NSTableView {
 	weak var keyboardDelegate: KeyboardDelegate?
 	weak var rowHeightDelegate: TimelineTableViewRowHeightDelegate?
 
+	/// Adds a visible area’s height of empty space after the last row, so every row can scroll off the top.
+	var scrollsPastLastRow = false {
+		didSet {
+			if scrollsPastLastRow != oldValue {
+				tile()
+			}
+		}
+	}
+
 	private var lastMouseDownClickCount = 0
 	private var lastMouseDownTimestamp: TimeInterval = 0
 	private var uncountedClicks = 0
@@ -60,6 +69,32 @@ final class TimelineTableView: NSTableView {
 
 	override var isOpaque: Bool {
 		return true
+	}
+
+	override func setFrameSize(_ newSize: NSSize) {
+		guard scrollsPastLastRow, let clipView = enclosingScrollView?.contentView else {
+			super.setFrameSize(newSize)
+			return
+		}
+		let clipBottom = convert(clipView.bounds, from: clipView).maxY
+		let unobscuredHeight = clipBottom - unobscuredTop
+		let rowsHeight = numberOfRows > 0 ? rect(ofRow: numberOfRows - 1).maxY : 0
+		super.setFrameSize(NSSize(width: newSize.width, height: max(newSize.height, rowsHeight + unobscuredHeight)))
+	}
+
+	// MARK: - API
+
+	/// The top of the visible area not under the toolbar, in this view’s coordinates.
+	var unobscuredTop: CGFloat {
+		guard let clipView = enclosingScrollView?.contentView else {
+			return visibleRect.minY
+		}
+		let clipTop = convert(clipView.bounds, from: clipView).minY
+		guard let window else {
+			return clipTop
+		}
+		let toolbarBottom = convert(NSPoint(x: 0, y: window.contentLayoutRect.maxY), from: nil).y
+		return max(clipTop, toolbarBottom)
 	}
 
 	override func layout() {
