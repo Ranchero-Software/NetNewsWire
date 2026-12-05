@@ -1547,6 +1547,14 @@ struct SidebarItemNode: Hashable, Sendable {
 		}
 	}
 
+	/// Shows the share sheet from the article’s Share button, the way File ▸ Share… does in Apple’s iPad apps.
+	func showActivityDialogForCurrentArticle() {
+		guard currentArticle != nil else {
+			return
+		}
+		articleViewController?.showActivityDialog(self)
+	}
+
 	func toggleReaderViewForCurrentArticle() {
 		guard currentArticle != nil else {
 			return

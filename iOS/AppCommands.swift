@@ -170,8 +170,13 @@ extension AppCommands {
 	fileprivate static func fileMenu(_ builder: UIMenuBuilder) {
 
 		// Each group is inserted at the start of the File menu, so the groups appear
-		// in the reverse of the order they're added here: New, Refresh, Import/Export.
+		// in the reverse of the order they're added here: New, Refresh, Import/Export, Share.
 		// That matches the Mac app's File menu.
+		let shareGroup = UIMenu(title: "", options: .displayInline, children: [
+			menuCommand(title: NSLocalizedString("Share…", comment: "Share…"), action: #selector(AppCommandResponder.shareArticle(_:)))
+		])
+		builder.insertChild(shareGroup, atStartOfMenu: .file)
+
 		let importExportGroup = UIMenu(title: "", options: .displayInline, children: [
 			menuCommand(title: NSLocalizedString("Import Subscriptions…", comment: "Command"), action: #selector(AppCommandResponder.importOPML(_:))),
 			menuCommand(title: NSLocalizedString("Export Subscriptions…", comment: "Command"), action: #selector(AppCommandResponder.exportOPML(_:)), input: "e", modifiers: [.command, .alternate])
@@ -366,6 +371,7 @@ extension AppCommands {
 	func refresh(_ sender: Any?)
 	func addNewFeed(_ sender: Any?)
 	func addNewFolder(_ sender: Any?)
+	func shareArticle(_ sender: Any?)
 
 	// Find
 	func articleSearch(_ sender: Any?)

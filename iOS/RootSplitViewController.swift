@@ -275,6 +275,10 @@ final class RootSplitViewController: UISplitViewController {
 		coordinator.exportOPML()
 	}
 
+	@objc func shareArticle(_ sender: Any?) {
+		coordinator.showActivityDialogForCurrentArticle()
+	}
+
 	// MARK: - Mark All as Read Confirmation
 
 	/// Anchors the confirmation to the Mark All as Read button when the timeline is
@@ -303,6 +307,8 @@ final class RootSplitViewController: UISplitViewController {
 			 #selector(markUnreadAndGoToNextUnread(_:)), #selector(toggleReaderView(_:)),
 			 #selector(find(_:)), #selector(findNext(_:)), #selector(findPrevious(_:)):
 			return coordinator.currentArticle != nil
+		case #selector(shareArticle(_:)):
+			return coordinator.currentArticle?.preferredLink != nil
 		case #selector(openArticleInBrowser(_:)):
 			return coordinator.currentArticle != nil && coordinator.canOpenBrowser()
 		case #selector(openInBrowserUsingOppositeOfSettings(_:)):
