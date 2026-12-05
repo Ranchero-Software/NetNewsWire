@@ -151,7 +151,12 @@ private final class TimelineNextUnreadButton: NSView {
 
 	/// A faint fill, so it’s easy to ignore. Darker while pressed.
 	override func updateLayer() {
+		#if compiler(>=6.4)
+		// The macOS 27 SDK renames quinaryLabel to quinaryLabelColor.
 		let fillColor: NSColor = isPressed ? .quaternaryLabelColor : .quinaryLabelColor
+		#else
+		let fillColor: NSColor = isPressed ? .quaternaryLabelColor : .quinaryLabel
+		#endif
 		layer?.backgroundColor = fillColor.cgColor
 	}
 
