@@ -8,6 +8,35 @@
 
 
 <item>
+	<title>NetNewsWire 7.4b2</title>
+	<description><![CDATA[
+<ul>
+<li>Added a Mark as Read setting to Settings > General — manually only, when selected (the default), or when selected or scrolled past
+<li>Added marking articles read as they scroll past the top of the timeline (when that setting is on) — an article counts as scrolled past once it’s mostly under the toolbar. Undo restores everything that one stretch of scrolling marked
+<li>Added space after the last article when marking read on scroll, so the last articles can scroll past the top too
+<li>Added a Next button after the last article in the timeline — it goes to the next feed or folder with unread articles. Usable via keyboard with down arrow from the last article (or tab, with keyboard navigation on), then press Return or Space. (Standard layout only)
+<li>Added a Share menu to the File menu — you can add keyboard shortcuts using System Settings feature for adding keyboard shortcuts to apps
+<li>Changed the Mark All as Read toolbar icon to a checkmark in a circle, so it doesn’t look so large and out-of-place with the other toolbar icons
+<li>Made unstarred articles leave the Starred smart feed right away (unless the article is selected)
+<li>Stopped syncing article content to iCloud for unread articles — starred articles still sync their content. Removed the setting for it
+<li>Stopped requiring iCloud Drive when adding an iCloud account, since syncing no longer needs it
+<li>Made the article view use a high-resolution copy of the main image (via srcset) when the feed has one
+<li>Improved detection of seemingly-duplicated images, so we get less of images that appear to be shown twice (especially with Feedbin)
+<li>Refreshed the footnote popovers, and stopped footnote buttons from shrinking or getting underlined in the default theme
+<li>Added support for some additional invalid-but-parseable date formats
+<li>Fixed bug where clicking an inactive window to activate it could open the clicked article in the browser
+<li>Fixed bug where Reader View didn’t work for some articles
+<li>Fixed bug where the article view’s top inset was wrong after showing or hiding the toolbar
+<li>Fixed bug where marking the selected article as read drew its unread indicator in blue on blue
+<li>Updated the Tiqoe Dark theme — styles for Ghost, xkcd, Cat and Girl, Atavist, ProPublica, and Daring Fireball, and article text that keeps the same line length at different font sizes
+</ul>
+	]]></description>
+	<pubDate>Sat, 05 Dec 2026 11:50:00 -0700</pubDate>
+	<enclosure url="https://github.com/Ranchero-Software/NetNewsWire/releases/download/mac-7.4b2/NetNewsWire7.4b2.zip" sparkle:version="7246" sparkle:shortVersionString="7.4b2" length="10784888" type="application/zip" />
+	<sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
+</item>
+
+<item>
 	<title>NetNewsWire 7.4b1</title>
 	<description><![CDATA[
 <ul>
