@@ -73,7 +73,6 @@ final class TimelineViewController: NSViewController, UndoableCommandRunner, Unr
 			if !representedObjectArraysAreEqual(oldValue, representedObjects) {
 				seedReadFilterForFolders()
 				unreadCount = 0
-				articleKeysMarkedReadOnScroll.removeAll()
 				updateNextUnreadFooter()
 
 				selectionDidChange(nil)
@@ -296,8 +295,6 @@ final class TimelineViewController: NSViewController, UndoableCommandRunner, Unr
 	private var isLiveScrolling = false
 	/// Rows wholly above the visible area at the last check. Rows past this count are newly scrolled past.
 	private var rowCountScrolledPast = 0
-	/// An article is marked read on scroll only once, so one the user marks unread again stays unread.
-	private var articleKeysMarkedReadOnScroll = Set<ArticleIdentityKey>()
 	private var articlesPendingMarkReadOnScroll = [Article]()
 	/// Marking waits for a pause in scrolling, so one Undo restores what one stretch of scrolling marked.
 	private static let markReadOnScrollDelay: TimeInterval = 0.5
@@ -1689,7 +1686,7 @@ private extension TimelineViewController {
 			guard let article = articles.articleAtRow(row), !article.status.read else {
 				continue
 			}
-			if articleKeysMarkedReadOnScroll.insert(ArticleIdentityKey(article)).inserted {
+			if !articlesPendingMarkReadOnScroll.contains(article) {
 				articlesPendingMarkReadOnScroll.append(article)
 			}
 		}

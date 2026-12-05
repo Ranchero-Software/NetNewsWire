@@ -37,8 +37,6 @@ final class MainTimelineViewController: UIViewController, UndoableCommandRunner 
 	}
 	/// Rows under the navigation bar or above it at the last check. Rows past this count are newly scrolled past.
 	private var rowCountScrolledPast = 0
-	/// An article is marked read on scroll only once, so one the user marks unread again stays unread.
-	private var articlesMarkedReadOnScroll = Set<ArticleSpecifier>()
 	private var articlesPendingMarkReadOnScroll = [Article]()
 	/// Shown in the footer after the last row. Nil hides the footer’s button.
 	private var nextSidebarItemWithUnreadArticles: SidebarItem?
@@ -365,9 +363,6 @@ final class MainTimelineViewController: UIViewController, UndoableCommandRunner 
 		Self.logger.debug("MainTimelineViewController: reinitializeArticles")
 		guard isViewLoaded else {
 			return
-		}
-		if resetScroll {
-			articlesMarkedReadOnScroll.removeAll()
 		}
 		resetUI(resetScroll: resetScroll)
 		restoreSelectionIfNecessary(adjustScroll: false)
@@ -1222,7 +1217,7 @@ private extension MainTimelineViewController {
 			guard let article = dataSource.itemIdentifier(for: IndexPath(item: item, section: 0)), !article.status.read else {
 				continue
 			}
-			if articlesMarkedReadOnScroll.insert(ArticleSpecifier(article: article)).inserted {
+			if !articlesPendingMarkReadOnScroll.contains(article) {
 				articlesPendingMarkReadOnScroll.append(article)
 			}
 		}
