@@ -95,13 +95,9 @@
 		BE939B018E9B4B13850AA286 /* ErrorLog in Embed Frameworks */ = {isa = PBXBuildFile; productRef = C1939AC39272487C923003B8 /* ErrorLog */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
 		CEE687C900324CE2908FCF98 /* ErrorLog in Frameworks */ = {isa = PBXBuildFile; productRef = 8C00352722FF4540BF3E5072 /* ErrorLog */; };
 		D1A7E100000000000000A002 /* HTMLMetadata in Frameworks */ = {isa = PBXBuildFile; productRef = D1A7E100000000000000A001 /* HTMLMetadata */; };
-		D1A7E100000000000000D002 /* ArticleExtractor in Frameworks */ = {isa = PBXBuildFile; productRef = D1A7E100000000000000D001 /* ArticleExtractor */; };
 		D1A7E100000000000000A003 /* HTMLMetadata in Embed Frameworks */ = {isa = PBXBuildFile; productRef = D1A7E100000000000000A001 /* HTMLMetadata */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
-		D1A7E100000000000000D003 /* ArticleExtractor in Embed Frameworks */ = {isa = PBXBuildFile; productRef = D1A7E100000000000000D001 /* ArticleExtractor */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
 		D1A7E100000000000000A005 /* HTMLMetadata in Frameworks */ = {isa = PBXBuildFile; productRef = D1A7E100000000000000A004 /* HTMLMetadata */; };
-		D1A7E100000000000000D005 /* ArticleExtractor in Frameworks */ = {isa = PBXBuildFile; productRef = D1A7E100000000000000D004 /* ArticleExtractor */; };
 		D1A7E100000000000000A006 /* HTMLMetadata in Embed Frameworks */ = {isa = PBXBuildFile; productRef = D1A7E100000000000000A004 /* HTMLMetadata */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
-		D1A7E100000000000000D006 /* ArticleExtractor in Embed Frameworks */ = {isa = PBXBuildFile; productRef = D1A7E100000000000000D004 /* ArticleExtractor */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
 		D1A7E100000000000000B002 /* ActivityLog in Frameworks */ = {isa = PBXBuildFile; productRef = D1A7E100000000000000B001 /* ActivityLog */; };
 		D1A7E100000000000000B003 /* ActivityLog in Embed Frameworks */ = {isa = PBXBuildFile; productRef = D1A7E100000000000000B001 /* ActivityLog */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
 		D1A7E100000000000000B005 /* ActivityLog in Frameworks */ = {isa = PBXBuildFile; productRef = D1A7E100000000000000B004 /* ActivityLog */; };
@@ -111,6 +107,10 @@
 		D1A7E100000000000000C005 /* Images in Frameworks */ = {isa = PBXBuildFile; productRef = D1A7E100000000000000C004 /* Images */; };
 		D1A7E100000000000000C006 /* Images in Embed Frameworks */ = {isa = PBXBuildFile; productRef = D1A7E100000000000000C004 /* Images */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
 		D1A7E100000000000000C008 /* Images in Frameworks */ = {isa = PBXBuildFile; productRef = D1A7E100000000000000C007 /* Images */; };
+		D1A7E100000000000000D002 /* ArticleExtractor in Frameworks */ = {isa = PBXBuildFile; productRef = D1A7E100000000000000D001 /* ArticleExtractor */; };
+		D1A7E100000000000000D003 /* ArticleExtractor in Embed Frameworks */ = {isa = PBXBuildFile; productRef = D1A7E100000000000000D001 /* ArticleExtractor */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
+		D1A7E100000000000000D005 /* ArticleExtractor in Frameworks */ = {isa = PBXBuildFile; productRef = D1A7E100000000000000D004 /* ArticleExtractor */; };
+		D1A7E100000000000000D006 /* ArticleExtractor in Embed Frameworks */ = {isa = PBXBuildFile; productRef = D1A7E100000000000000D004 /* ArticleExtractor */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -1665,17 +1665,9 @@
 			isa = XCSwiftPackageProductDependency;
 			productName = HTMLMetadata;
 		};
-		D1A7E100000000000000D001 /* ArticleExtractor */ = {
-			isa = XCSwiftPackageProductDependency;
-			productName = ArticleExtractor;
-		};
 		D1A7E100000000000000A004 /* HTMLMetadata */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = HTMLMetadata;
-		};
-		D1A7E100000000000000D004 /* ArticleExtractor */ = {
-			isa = XCSwiftPackageProductDependency;
-			productName = ArticleExtractor;
 		};
 		D1A7E100000000000000B001 /* ActivityLog */ = {
 			isa = XCSwiftPackageProductDependency;
@@ -1696,6 +1688,14 @@
 		D1A7E100000000000000C007 /* Images */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = Images;
+		};
+		D1A7E100000000000000D001 /* ArticleExtractor */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = ArticleExtractor;
+		};
+		D1A7E100000000000000D004 /* ArticleExtractor */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = ArticleExtractor;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};
