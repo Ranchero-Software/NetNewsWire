@@ -1033,6 +1033,9 @@
     "Next Unread Article" : {
       "comment" : "Next Unread Article"
     },
+    "Next: %@" : {
+      "comment" : "Button after the last article: goes to the next feed or folder with unread articles"
+    },
     "No Activity Logged" : {
       "comment" : "Activity log empty state"
     },
