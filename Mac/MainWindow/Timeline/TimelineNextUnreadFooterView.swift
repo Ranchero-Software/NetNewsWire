@@ -34,6 +34,16 @@ final class TimelineNextUnreadFooterView: NSView {
 		commonInit()
 	}
 
+	/// Called on Up Arrow or Escape while the button has keyboard focus.
+	var returnFocus: (() -> Void)? {
+		get {
+			button.returnFocus
+		}
+		set {
+			button.returnFocus = newValue
+		}
+	}
+
 	var title: String {
 		get {
 			button.title
@@ -41,6 +51,19 @@ final class TimelineNextUnreadFooterView: NSView {
 		set {
 			button.title = newValue
 		}
+	}
+
+	var buttonHasKeyboardFocus: Bool {
+		window?.firstResponder === button
+	}
+
+	/// For Down Arrow from the last row. Returns false when the footer isn’t showing.
+	@discardableResult
+	func focusButton() -> Bool {
+		guard window != nil, !isHiddenOrHasHiddenAncestor else {
+			return false
+		}
+		return button.takeKeyboardFocus()
 	}
 
 	/// Lines the button up with the content of the timeline’s rows.
@@ -70,9 +93,11 @@ private extension TimelineNextUnreadFooterView {
 }
 
 /// A flat, rounded button, quieter than a push button.
+/// Takes keyboard focus from Down Arrow on the last row, or from Tab with keyboard navigation on.
 private final class TimelineNextUnreadButton: NSView {
 
 	var action: (() -> Void)?
+	var returnFocus: (() -> Void)?
 
 	var title: String {
 		get {
@@ -85,6 +110,8 @@ private final class TimelineNextUnreadButton: NSView {
 	}
 
 	private let titleLabel = NSTextField(labelWithString: "")
+	/// True only while `takeKeyboardFocus` runs, so a click doesn’t take focus from the timeline.
+	private var isTakingKeyboardFocus = false
 	private var isPressed = false {
 		didSet {
 			needsDisplay = true
@@ -95,6 +122,8 @@ private final class TimelineNextUnreadButton: NSView {
 	private static let cornerRadius: CGFloat = 10.0
 	/// Softer than regular text, but not so faint it looks disabled, as secondary text does.
 	private static let titleAlpha: CGFloat = 0.8
+	private static let space = " "
+	private static let escape = "\u{1b}"
 
 	override init(frame frameRect: NSRect) {
 		super.init(frame: frameRect)
@@ -104,6 +133,14 @@ private final class TimelineNextUnreadButton: NSView {
 	required init?(coder: NSCoder) {
 		super.init(coder: coder)
 		commonInit()
+	}
+
+	func takeKeyboardFocus() -> Bool {
+		isTakingKeyboardFocus = true
+		defer {
+			isTakingKeyboardFocus = false
+		}
+		return window?.makeFirstResponder(self) ?? false
 	}
 
 	// MARK: - NSView
@@ -118,12 +155,44 @@ private final class TimelineNextUnreadButton: NSView {
 		layer?.backgroundColor = fillColor.cgColor
 	}
 
+	override var focusRingMaskBounds: NSRect {
+		bounds
+	}
+
+	override func drawFocusRingMask() {
+		NSBezierPath(roundedRect: bounds, xRadius: Self.cornerRadius, yRadius: Self.cornerRadius).fill()
+	}
+
 	/// Clicks on the label go to the button.
 	override func hitTest(_ point: NSPoint) -> NSView? {
 		frame.contains(point) ? self : nil
 	}
 
 	// MARK: - NSResponder
+
+	override var acceptsFirstResponder: Bool {
+		isTakingKeyboardFocus || NSApp.isFullKeyboardAccessEnabled
+	}
+
+	/// In the Tab order only with keyboard navigation on, like standard buttons.
+	override var canBecomeKeyView: Bool {
+		NSApp.isFullKeyboardAccessEnabled && !isHiddenOrHasHiddenAncestor
+	}
+
+	override func becomeFirstResponder() -> Bool {
+		scrollToVisible(bounds)
+		return super.becomeFirstResponder()
+	}
+
+	override func keyDown(with event: NSEvent) {
+		if event.specialKey == .carriageReturn || event.specialKey == .enter || event.charactersIgnoringModifiers == Self.space {
+			action?()
+		} else if event.specialKey == .upArrow || event.charactersIgnoringModifiers == Self.escape {
+			returnFocus?()
+		} else {
+			super.keyDown(with: event)
+		}
+	}
 
 	override func mouseDown(with event: NSEvent) {
 		isPressed = true

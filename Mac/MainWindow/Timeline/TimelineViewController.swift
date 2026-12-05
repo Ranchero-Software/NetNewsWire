@@ -360,6 +360,9 @@ final class TimelineViewController: NSViewController, UndoableCommandRunner, Unr
 		nextUnreadFooterView.action = { [weak self] in
 			self?.selectNextSidebarItemWithUnreadArticles()
 		}
+		nextUnreadFooterView.returnFocus = { [weak self] in
+			self?.focusTableView()
+		}
 		updateNextUnreadFooterInstallation()
 
 		standardColumn = tableView.tableColumns.first
@@ -577,6 +580,10 @@ final class TimelineViewController: NSViewController, UndoableCommandRunner, Unr
 		}
 
 		let tableMaxIndex = tableView.numberOfRows - 1
+		// Down Arrow from the last row moves on to the Next button, when it’s showing.
+		if firstSelectedRow == tableMaxIndex, layout == .standard, nextUnreadFooterView.focusButton() {
+			return
+		}
 		let nextRowIndex = firstSelectedRow + 1
 		if nextRowIndex >= tableMaxIndex {
 			tableView.scrollTo(row: tableMaxIndex, extraHeight: 0)
@@ -1609,6 +1616,9 @@ private extension TimelineViewController {
 			let titleFormat = NSLocalizedString("Next: %@", comment: "Button after the last article: goes to the next feed or folder with unread articles")
 			nextUnreadFooterView.title = String(format: titleFormat, sidebarItem.nameForDisplay)
 		}
+		if sidebarItem == nil, nextUnreadFooterView.buttonHasKeyboardFocus {
+			focusTableView()
+		}
 		nextUnreadFooterView.isHidden = sidebarItem == nil
 		tableView.footerViewDidChange()
 	}
@@ -1617,7 +1627,15 @@ private extension TimelineViewController {
 		guard let nextSidebarItemWithUnreadArticles else {
 			return
 		}
+		// Keyboard focus goes back to the timeline, which now shows the next feed or folder.
+		if nextUnreadFooterView.buttonHasKeyboardFocus {
+			focusTableView()
+		}
 		delegate?.timelineRequestedSidebarItemSelection(self, sidebarItem: nextSidebarItemWithUnreadArticles)
+	}
+
+	func focusTableView() {
+		tableView.window?.makeFirstResponder(tableView)
 	}
 }
 
