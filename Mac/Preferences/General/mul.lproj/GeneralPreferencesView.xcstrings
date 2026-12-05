@@ -181,6 +181,54 @@
         }
       }
     },
+    "mR1-lB-c01.title" : {
+      "comment" : "Class = \"NSTextFieldCell\"; title = \"Mark as Read:\"; ObjectID = \"mR1-lB-c01\";",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Mark as Read:"
+          }
+        }
+      }
+    },
+    "mR5-cL-c01.title" : {
+      "comment" : "Class = \"NSButtonCell\"; title = \"Manually only\"; ObjectID = \"mR5-cL-c01\";",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Manually only"
+          }
+        }
+      }
+    },
+    "mR5-cL-c02.title" : {
+      "comment" : "Class = \"NSButtonCell\"; title = \"When selected\"; ObjectID = \"mR5-cL-c02\";",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "When selected"
+          }
+        }
+      }
+    },
+    "mR5-cL-c03.title" : {
+      "comment" : "Class = \"NSButtonCell\"; title = \"When selected or scrolled past\"; ObjectID = \"mR5-cL-c03\";",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "When selected or scrolled past"
+          }
+        }
+      }
+    },
     "o1h-xo-elW.title" : {
       "comment" : "Class = \"NSMenuItem\"; title = \"Every 2 hours\"; ObjectID = \"o1h-xo-elW\";",
       "extractionState" : "extracted_with_value",
