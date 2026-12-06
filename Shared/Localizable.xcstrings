@@ -624,6 +624,9 @@
     "Extra Large" : {
       "comment" : "X-Large"
     },
+    "Extracting article" : {
+      "comment" : "Extracting article"
+    },
     "Fade Read Articles" : {
       "comment" : "Timeline Layout: switch that fades read articles in the timeline"
     },

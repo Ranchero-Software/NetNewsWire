@@ -38,7 +38,7 @@ public enum ActivityOwner: Sendable, Hashable {
 		case .thumbnailDownloader:
 			return NSLocalizedString("Thumbnails", bundle: .module, comment: "Activity owner name")
 		case .articleExtractor:
-			return NSLocalizedString("Reader View", bundle: .module, comment: "Activity owner name")
+			return NSLocalizedString("Reader View", bundle: .module, comment: "Reader View")
 		}
 	}
 
