@@ -1805,6 +1805,7 @@ private extension MainWindowController {
 	}
 
 	func startArticleExtractorForCurrentLink() {
+		articleExtractor?.cancel()
 		if let link = currentLink, let extractor = ArticleExtractor(link, delegate: self) {
 			extractor.process()
 			articleExtractor = extractor

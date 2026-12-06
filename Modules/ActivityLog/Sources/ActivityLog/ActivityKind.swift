@@ -64,6 +64,7 @@ public enum ActivityKind: Sendable, Hashable {
 	case downloadAvatar(avatarURL: String)
 	case downloadHTMLMetadata(urlString: String)
 	case downloadThumbnail(imageURL: String)
+	case extractArticle(articleURL: String)
 
 	/// Localized description for activity kinds that don't carry a URL to display separately.
 	/// Returns nil for the URL-bearing cases — each caller renders its own primary + URL form.
@@ -125,7 +126,7 @@ public enum ActivityKind: Sendable, Hashable {
 			return NSLocalizedString("Validating credentials", bundle: .module, comment: "Activity kind")
 		case .exportOPML:
 			return NSLocalizedString("Exporting OPML", bundle: .module, comment: "Activity kind")
-		case .refreshFeedContent, .findFeed, .fetchFeedCandidate, .downloadFeedImage, .downloadFavicon, .downloadAvatar, .downloadHTMLMetadata, .downloadThumbnail:
+		case .refreshFeedContent, .findFeed, .fetchFeedCandidate, .downloadFeedImage, .downloadFavicon, .downloadAvatar, .downloadHTMLMetadata, .downloadThumbnail, .extractArticle:
 			return nil
 		}
 	}
@@ -161,6 +162,9 @@ public enum ActivityKind: Sendable, Hashable {
 		case .downloadThumbnail(let imageURL):
 			let format = NSLocalizedString("Downloading thumbnail %@", bundle: .module, comment: "Activity kind — downloading a timeline thumbnail — %@ is the URL")
 			return String(format: format, imageURL)
+		case .extractArticle(let articleURL):
+			let format = NSLocalizedString("Extracting article %@", bundle: .module, comment: "Activity kind — extracting an article for Reader View — %@ is the URL")
+			return String(format: format, articleURL)
 		default:
 			return ""
 		}

@@ -8,6 +8,9 @@
 
 import Foundation
 import RSCore
+import RSWeb
+import ActivityLog
+import ErrorLog
 import Secrets
 
 public enum ArticleExtractorState: Sendable {
@@ -16,6 +19,20 @@ public enum ArticleExtractorState: Sendable {
     case failedToParse
     case complete
 	case cancelled
+}
+
+public enum ArticleExtractorError: LocalizedError {
+	case httpStatus(Int)
+	case noContent
+
+	public var errorDescription: String? {
+		switch self {
+		case .httpStatus(let statusCode):
+			"HTTP \(statusCode)"
+		case .noContent:
+			"No article content found"
+		}
+	}
 }
 
 @MainActor public protocol ArticleExtractorDelegate {
@@ -30,7 +47,10 @@ public enum ArticleExtractorState: Sendable {
 
 	private let delegate: ArticleExtractorDelegate
     private let url: URL
-	private var dataTask: URLSessionDataTask?
+	private var extractionTask: Task<Void, Never>?
+	private var activityID: Int?
+
+	private static let errorLogSourceID = 103
 
 	public init?(_ articleLink: String, delegate: ArticleExtractorDelegate) {
 		self.articleLink = articleLink
@@ -53,64 +73,51 @@ public enum ArticleExtractorState: Sendable {
     }
 
 	public func process() {
+		state = .processing
 
-        state = .processing
+		let activityID = ActivityLog.shared.createActivity(owner: .articleExtractor, kind: .extractArticle(articleURL: articleLink))
+		ActivityLog.shared.didStart(id: activityID)
+		self.activityID = activityID
 
-		dataTask = URLSession.shared.dataTask(with: url) { [weak self] data, _, error in
-			Task { @MainActor in
-				guard let self else {
+		extractionTask = Task {
+			do {
+				let (data, response) = try await URLSession.shared.data(from: url)
+				guard state != .cancelled else {
 					return
 				}
-				guard self.state != .cancelled else {
+				guard response.statusIsOK else {
+					throw ArticleExtractorError.httpStatus(response.forcedStatusCode)
+				}
+
+				let decoder = JSONDecoder()
+				decoder.dateDecodingStrategy = .iso8601
+				let extractedArticle = try decoder.decode(ExtractedArticle.self, from: data)
+				article = extractedArticle
+				guard extractedArticle.content != nil else {
+					throw ArticleExtractorError.noContent
+				}
+
+				state = .complete
+				ActivityLog.shared.didComplete(id: activityID, message: ActivityLog.dataSizeMessage(data))
+				delegate.articleExtractionDidComplete(extractedArticle: extractedArticle)
+			} catch {
+				guard state != .cancelled else {
 					return
 				}
-
-				if let error = error {
-					self.state = .failedToParse
-					DispatchQueue.main.async {
-						self.delegate.articleExtractionDidFail(with: error)
-					}
-					return
-				}
-
-				guard let data = data else {
-					self.state = .failedToParse
-					DispatchQueue.main.async {
-						self.delegate.articleExtractionDidFail(with: URLError(.cannotDecodeContentData))
-					}
-					return
-				}
-
-				do {
-					let decoder = JSONDecoder()
-					decoder.dateDecodingStrategy = .iso8601
-					let decodedArticle = try decoder.decode(ExtractedArticle.self, from: data)
-
-					Task { @MainActor in
-						self.article = decodedArticle
-						if decodedArticle.content == nil {
-							self.state = .failedToParse
-							self.delegate.articleExtractionDidFail(with: URLError(.cannotDecodeContentData))
-						} else {
-							self.state = .complete
-							self.delegate.articleExtractionDidComplete(extractedArticle: decodedArticle)
-						}
-					}
-				} catch {
-					self.state = .failedToParse
-					Task { @MainActor in
-						self.delegate.articleExtractionDidFail(with: error)
-					}
-				}
+				state = .failedToParse
+				ActivityLog.shared.didFail(id: activityID, error: error)
+				postErrorLogNotification(error)
+				delegate.articleExtractionDidFail(with: error)
 			}
 		}
-
-        dataTask!.resume()
-    }
+	}
 
 	public func cancel() {
+		if state == .processing, let activityID {
+			ActivityLog.shared.didFail(id: activityID, error: CocoaError(.userCancelled))
+		}
 		state = .cancelled
-		dataTask?.cancel()
+		extractionTask?.cancel()
 	}
 
 	/// Base64URL encoding, as required by Feedbin’s `base64_url` parameter.
@@ -123,6 +130,11 @@ public enum ArticleExtractorState: Sendable {
 }
 
 private extension ArticleExtractor {
+
+	func postErrorLogNotification(_ error: Error) {
+		let userInfo = ErrorLogUserInfoKey.userInfo(sourceName: "Reader View", sourceID: Self.errorLogSourceID, operation: "Extracting article: \(articleLink)", errorMessage: error.localizedDescription)
+		NotificationCenter.default.post(name: .appDidEncounterError, object: self, userInfo: userInfo)
+	}
 
 	/// Returns a URL string optimized for extraction, applying site-specific transformations where needed.
 	static func specialCaseExtractionLink(for articleLink: String) -> String? {

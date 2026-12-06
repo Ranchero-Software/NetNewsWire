@@ -12,6 +12,9 @@ let package = Package(
 	],
 	dependencies: [
 		.package(path: "../RSCore"),
+		.package(path: "../RSWeb"),
+		.package(path: "../ActivityLog"),
+		.package(path: "../ErrorLog"),
 		.package(path: "../Secrets")
 	],
 	targets: [
@@ -19,6 +22,9 @@ let package = Package(
 			name: "ArticleExtractor",
 			dependencies: [
 				"RSCore",
+				"RSWeb",
+				"ActivityLog",
+				"ErrorLog",
 				"Secrets"
 			],
 			swiftSettings: [
