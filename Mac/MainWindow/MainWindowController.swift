@@ -877,6 +877,13 @@ extension MainWindowController: NSSearchFieldDelegate {
 extension MainWindowController: ArticleExtractorDelegate {
 
 	func articleExtractionDidFail(with: Error) {
+		// Replace the Loading page with the article’s own content.
+		// <https://github.com/Ranchero-Software/NetNewsWire/issues/5429>
+		if let article = oneSelectedArticle, articleExtractor?.state != .cancelled, detailViewController?.state(for: timelineSourceMode) == .loading {
+			let detailState = DetailState.article(article, restoreArticleWindowScrollY)
+			restoreArticleWindowScrollY = nil
+			detailViewController?.setState(detailState, mode: timelineSourceMode)
+		}
 		makeToolbarValidate()
 	}
 
