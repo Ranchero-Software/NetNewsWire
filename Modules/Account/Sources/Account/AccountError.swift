@@ -106,6 +106,11 @@ extension AccountError {
 			return NSLocalizedString("The service returned an invalid response.", comment: "Invalid response from service")
 		}
 
+		// The description already includes the HTTP status — the bridged domain and code don’t help.
+		if error is WebserviceError {
+			return error.localizedDescription + (WebserviceError.serverResponseSuffix(for: error) ?? "")
+		}
+
 		let nsError = error as NSError
 		var message = error.localizedDescription
 		if !nsError.domain.isEmpty {
