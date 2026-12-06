@@ -115,8 +115,8 @@ extension AccountError {
 			let underlyingNSError = underlyingError as NSError
 			message += " -- underlying: \(underlyingError.localizedDescription) (\(underlyingNSError.domain) \(underlyingNSError.code))"
 		}
-		if case WebserviceError.httpError(_, let responseBody) = error, let responseBody {
-			message += " -- server response: \(responseBody)"
+		if let serverResponseSuffix = WebserviceError.serverResponseSuffix(for: error) {
+			message += serverResponseSuffix
 		}
 		return message
 	}

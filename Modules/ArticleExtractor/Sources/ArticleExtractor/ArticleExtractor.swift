@@ -22,16 +22,10 @@ public enum ArticleExtractorState: Sendable {
 }
 
 public enum ArticleExtractorError: LocalizedError {
-	case httpStatus(Int)
 	case noContent
 
 	public var errorDescription: String? {
-		switch self {
-		case .httpStatus(let statusCode):
-			"HTTP \(statusCode)"
-		case .noContent:
-			"No article content found"
-		}
+		"No article content found"
 	}
 }
 
@@ -86,7 +80,7 @@ public enum ArticleExtractorError: LocalizedError {
 					return
 				}
 				guard response.statusIsOK else {
-					throw ArticleExtractorError.httpStatus(response.forcedStatusCode)
+					throw WebserviceError.httpError(status: response.forcedStatusCode, responseBody: URLSession.responseBodyForError(data))
 				}
 
 				let decoder = JSONDecoder()
@@ -132,7 +126,7 @@ public enum ArticleExtractorError: LocalizedError {
 private extension ArticleExtractor {
 
 	func postErrorLogNotification(_ error: Error) {
-		let userInfo = ErrorLogUserInfoKey.userInfo(sourceName: "Reader View", sourceID: Self.errorLogSourceID, operation: "Extracting article: \(articleLink)", errorMessage: error.localizedDescription)
+		let userInfo = ErrorLogUserInfoKey.userInfo(sourceName: "Reader View", sourceID: Self.errorLogSourceID, operation: "Extracting article: \(articleLink)", errorMessage: error.localizedDescription + (WebserviceError.serverResponseSuffix(for: error) ?? ""))
 		NotificationCenter.default.post(name: .appDidEncounterError, object: self, userInfo: userInfo)
 	}
 

@@ -31,6 +31,13 @@ public enum WebserviceError: LocalizedError, Sendable {
 		}
 	}
 
+	/// " -- server response: …" when `error` is an HTTP error with a response body.
+	public static func serverResponseSuffix(for error: Error) -> String? {
+		guard case WebserviceError.httpError(_, let responseBody?) = error else {
+			return nil
+		}
+		return " -- server response: \(responseBody)"
+	}
 }
 
 nonisolated extension URLSession {
@@ -126,7 +133,7 @@ nonisolated extension URLSession {
 
 	/// A trimmed, whitespace-collapsed prefix of an error response's body.
 	/// The body often says what the server didn't like.
-	private static func responseBodyForError(_ data: Data?) -> String? {
+	public static func responseBodyForError(_ data: Data?) -> String? {
 		guard let data, !data.isEmpty, let body = String(data: data, encoding: .utf8) else {
 			return nil
 		}
