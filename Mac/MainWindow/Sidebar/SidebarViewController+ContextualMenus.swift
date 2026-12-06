@@ -91,10 +91,7 @@ extension SidebarViewController {
 		}
 
 		let articles = unreadArticles(for: objects)
-		guard let undoManager = undoManager, let markReadCommand = MarkStatusCommand(initialArticles: Array(articles), markingRead: true, undoManager: undoManager) else {
-			return
-		}
-		runCommand(markReadCommand)
+		delegate?.sidebar(self, markAllAsRead: Array(articles), in: objects.map { $0 as AnyObject })
 	}
 
 	@objc func deleteFromContextualMenu(_ sender: Any?) {

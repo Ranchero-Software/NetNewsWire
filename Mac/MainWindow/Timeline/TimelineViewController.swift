@@ -418,7 +418,32 @@ final class TimelineViewController: NSViewController, UndoableCommandRunner, Unr
 	// MARK: - API
 
 	func markAllAsRead(completion: (() -> Void)? = nil) {
-		guard let undoManager = undoManager, let markReadCommand = MarkStatusCommand(initialArticles: articles, markingRead: true, undoManager: undoManager, completion: completion) else {
+		markAllAsReadInTimeline(articles, completion: completion)
+	}
+
+	// From the sidebar: clean up only when the marked objects are the ones the timeline is showing.
+	func markAllAsRead(_ articlesToMark: [Article], in objects: [AnyObject]) {
+		if representedObjectArraysAreEqual(objects, representedObjects) {
+			markAllAsReadInTimeline(articlesToMark)
+		} else if let undoManager, let markReadCommand = MarkStatusCommand(initialArticles: articlesToMark, markingRead: true, undoManager: undoManager) {
+			runCommand(markReadCommand)
+		}
+	}
+
+	// The marked articles are in the timeline. Remove them. Undo brings them back.
+	func markAllAsReadInTimeline(_ articlesToMark: [Article], completion: (() -> Void)? = nil) {
+		let articleIDs = Set(articlesToMark.articleIDs())
+		let markedRepresentedObjects = representedObjects
+
+		let didMark: (Bool) -> Void = { [weak self] markedAsRead in
+			if markedAsRead {
+				self?.removeArticlesHiddenByReadFilter(among: articleIDs, representedObjects: markedRepresentedObjects)
+			} else {
+				self?.restoreArticlesToTimeline()
+			}
+		}
+
+		guard let undoManager, let markReadCommand = MarkStatusCommand(initialArticles: articlesToMark, statusKey: .read, flag: true, undoManager: undoManager, completion: completion, didMark: didMark) else {
 			completion?()
 			return
 		}
@@ -702,30 +727,21 @@ final class TimelineViewController: NSViewController, UndoableCommandRunner, Unr
 			return
 		}
 
-		guard let undoManager = undoManager, let markReadCommand = MarkStatusCommand(initialArticles: articlesToMark, markingRead: true, undoManager: undoManager) else {
-			return
-		}
-		runCommand(markReadCommand)
+		markAllAsReadInTimeline(articlesToMark)
 	}
 
 	func markAboveArticlesRead(_ selectedArticles: [Article]) {
 		guard let first = selectedArticles.first else { return }
 		let articlesToMark = articles.articlesAbove(article: first)
 		guard !articlesToMark.isEmpty else { return }
-		guard let undoManager = undoManager, let markReadCommand = MarkStatusCommand(initialArticles: articlesToMark, markingRead: true, undoManager: undoManager) else {
-			return
-		}
-		runCommand(markReadCommand)
+		markAllAsReadInTimeline(articlesToMark)
 	}
 
 	func markBelowArticlesRead(_ selectedArticles: [Article]) {
 		guard let last = selectedArticles.last else { return }
 		let articlesToMark = articles.articlesBelow(article: last)
 		guard !articlesToMark.isEmpty else { return }
-		guard let undoManager = undoManager, let markReadCommand = MarkStatusCommand(initialArticles: articlesToMark, markingRead: true, undoManager: undoManager) else {
-			return
-		}
-		runCommand(markReadCommand)
+		markAllAsReadInTimeline(articlesToMark)
 	}
 
 	// MARK: - Navigation
@@ -1769,6 +1785,34 @@ private extension TimelineViewController {
 		performBlockAndRestoreSelection {
 			articles = remainingArticles
 		}
+	}
+
+	// Marking one feed read shouldn’t make another feed’s already-read rows disappear.
+	// Selected articles stay, so the article view doesn’t lose what the user is reading.
+	func removeArticlesHiddenByReadFilter(among articleIDs: Set<String>, representedObjects markedRepresentedObjects: [AnyObject]?) {
+		// If the timeline moved on, it’s not the one the user acted on.
+		guard isReadFiltered == true, representedObjectArraysAreEqual(markedRepresentedObjects, representedObjects) else {
+			return
+		}
+
+		let selectedArticleKeys = Set(selectedArticles.map { ArticleIdentityKey($0) })
+		let remainingArticles = articles.filter { article in
+			!article.status.read || !articleIDs.contains(article.articleID) || selectedArticleKeys.contains(ArticleIdentityKey(article))
+		}
+		guard remainingArticles.count != articles.count else {
+			return
+		}
+		performBlockAndRestoreSelection {
+			articles = remainingArticles
+		}
+	}
+
+	// Cleanup dropped these articles, so fetching is the only way to get the rows back.
+	func restoreArticlesToTimeline() {
+		guard isReadFiltered == true else {
+			return
+		}
+		queueFetchAndMergeArticles()
 	}
 
 	func updateUnreadCount() {

@@ -81,15 +81,7 @@ extension TimelineViewController {
 		guard !unreadArticles.isEmpty else {
 			return
 		}
-		guard let undoManager, let markReadCommand = MarkStatusCommand(
-			initialArticles: Array(unreadArticles),
-			markingRead: true,
-			undoManager: undoManager
-		) else {
-			return
-		}
-
-		runCommand(markReadCommand)
+		markAllAsReadInTimeline(Array(unreadArticles))
 	}
 
 	@objc func openInBrowserFromContextualMenu(_ sender: Any?) {

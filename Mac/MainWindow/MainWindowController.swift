@@ -747,6 +747,10 @@ extension MainWindowController: SidebarDelegate {
 		Self.logger.debug("MainWindowController: sidebarInvalidatedRestorationState")
 		invalidateRestorableState()
 	}
+
+	func sidebar(_: SidebarViewController, markAllAsRead articles: [Article], in objects: [AnyObject]) {
+		regularTimelineViewController?.markAllAsRead(articles, in: objects)
+	}
 }
 
 // MARK: - TimelineContainerViewControllerDelegate
