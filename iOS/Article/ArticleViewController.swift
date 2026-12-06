@@ -636,7 +636,7 @@ private extension ArticleViewController {
 		}
 		isUsingVerticalBarLayout = useVerticalBarLayout
 
-		if useVerticalBarLayout {
+		if #available(iOS 26, *), useVerticalBarLayout {
 			toolbarItems = horizontalToolbarItems?.filter { $0 !== nextUnreadBarButtonItem }
 			navigationItem.rightBarButtonItems = [nextUnreadBarButtonItem, .fixedSpace()] + (horizontalRightBarButtonItems ?? [])
 		} else {
