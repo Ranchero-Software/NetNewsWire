@@ -382,7 +382,7 @@ import os
 		return connectivityErrorCodes.contains(error.code)
 	}
 
-	private func reportFeedRefreshError(feed: Feed, error: Error, activityKind: ActivityKind) {
+	private func reportFeedRefreshError(feed: Feed, error: Error, activityKind: ActivityKind, fileName: String = #fileID, functionName: String = #function, lineNumber: Int = #line) {
 		if let activityOwner {
 			ActivityLog.shared.didFail(activityOwner, kind: activityKind, error: error)
 		}
@@ -390,7 +390,7 @@ import os
 		guard let account = feed.account else {
 			return
 		}
-		let errorLogUserInfo = ErrorLogUserInfoKey.userInfo(sourceName: account.nameForDisplay, sourceID: account.type.rawValue, operation: "Downloading feed: \(feed.url)", errorMessage: AccountError.detailedErrorMessage(error))
+		let errorLogUserInfo = ErrorLogUserInfoKey.userInfo(sourceName: account.nameForDisplay, sourceID: account.type.rawValue, operation: "Downloading feed: \(feed.url)", errorMessage: AccountError.detailedErrorMessage(error), fileName: fileName, functionName: functionName, lineNumber: lineNumber)
 		NotificationCenter.default.post(name: .appDidEncounterError, object: self, userInfo: errorLogUserInfo)
 	}
 

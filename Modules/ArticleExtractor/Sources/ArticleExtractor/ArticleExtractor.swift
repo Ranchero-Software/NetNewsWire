@@ -23,9 +23,18 @@ public enum ArticleExtractorState: Sendable {
 
 public enum ArticleExtractorError: LocalizedError {
 	case noContent
+	/// The extraction service’s `messages` text, such as “Cannot extract this URL.”
+	case serverMessage(String, httpError: WebserviceError?)
 
 	public var errorDescription: String? {
-		"No article content found"
+		switch self {
+		case .noContent:
+			"No article content found"
+		case .serverMessage(let message, let httpError?):
+			"\(httpError.localizedDescription) — \(message)"
+		case .serverMessage(let message, nil):
+			message
+		}
 	}
 }
 
@@ -80,7 +89,11 @@ public enum ArticleExtractorError: LocalizedError {
 					return
 				}
 				guard response.statusIsOK else {
-					throw WebserviceError.httpError(status: response.forcedStatusCode, responseBody: URLSession.responseBodyForError(data))
+					let httpError = WebserviceError.httpError(status: response.forcedStatusCode, responseBody: URLSession.responseBodyForError(data))
+					if let serverMessage = Self.serverMessage(in: data) {
+						throw ArticleExtractorError.serverMessage(serverMessage, httpError: httpError)
+					}
+					throw httpError
 				}
 
 				let decoder = JSONDecoder()
@@ -88,6 +101,9 @@ public enum ArticleExtractorError: LocalizedError {
 				let extractedArticle = try decoder.decode(ExtractedArticle.self, from: data)
 				article = extractedArticle
 				guard extractedArticle.content != nil else {
+					if let serverMessage = Self.serverMessage(in: data) {
+						throw ArticleExtractorError.serverMessage(serverMessage, httpError: nil)
+					}
 					throw ArticleExtractorError.noContent
 				}
 
@@ -123,11 +139,29 @@ public enum ArticleExtractorError: LocalizedError {
 	}
 }
 
+private struct ServerErrorResponse: Decodable {
+	let messages: String
+}
+
 private extension ArticleExtractor {
 
-	func postErrorLogNotification(_ error: Error) {
-		let userInfo = ErrorLogUserInfoKey.userInfo(sourceName: "Reader View", sourceID: Self.errorLogSourceID, operation: "Extracting article: \(articleLink)", errorMessage: error.localizedDescription + (WebserviceError.serverResponseSuffix(for: error) ?? ""))
+	/// The `messages` text from an extraction service error response.
+	static func serverMessage(in data: Data) -> String? {
+		try? JSONDecoder().decode(ServerErrorResponse.self, from: data).messages
+	}
+
+	func postErrorLogNotification(_ error: Error, fileName: String = #fileID, functionName: String = #function, lineNumber: Int = #line) {
+		let userInfo = ErrorLogUserInfoKey.userInfo(sourceName: "Reader View", sourceID: Self.errorLogSourceID, operation: "Extracting article: \(articleLink)", errorMessage: Self.errorLogMessage(error), fileName: fileName, functionName: functionName, lineNumber: lineNumber)
 		NotificationCenter.default.post(name: .appDidEncounterError, object: self, userInfo: userInfo)
+	}
+
+	/// HTTP failures show the status and response body, which includes any server message.
+	static func errorLogMessage(_ error: Error) -> String {
+		var errorToLog = error
+		if case ArticleExtractorError.serverMessage(_, let httpError?) = error {
+			errorToLog = httpError
+		}
+		return errorToLog.localizedDescription + (WebserviceError.serverResponseSuffix(for: errorToLog) ?? "")
 	}
 
 	/// Returns a URL string optimized for extraction, applying site-specific transformations where needed.

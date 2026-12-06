@@ -1273,7 +1273,7 @@ struct SidebarItemNode: Hashable, Sendable {
 
 	/// The current article should have been cleared on returning to the timeline, so log the state for diagnosis.
 	/// <https://github.com/Ranchero-Software/NetNewsWire/issues/5516>
-	private func reportReselectedHiddenArticle(_ article: Article?) {
+	private func reportReselectedHiddenArticle(_ article: Article?, fileName: String = #fileID, functionName: String = #function, lineNumber: Int = #line) {
 		guard let article else {
 			return
 		}
@@ -1291,7 +1291,7 @@ struct SidebarItemNode: Hashable, Sendable {
 		Navigation stack depth: \(navigationStackDepth)
 		Selected item count: \(selectedItemCount)
 		"""
-		let userInfo = ErrorLogUserInfoKey.userInfo(sourceName: "Timeline", sourceID: 102, operation: "Selecting article", errorMessage: message)
+		let userInfo = ErrorLogUserInfoKey.userInfo(sourceName: "Timeline", sourceID: 102, operation: "Selecting article", errorMessage: message, fileName: fileName, functionName: functionName, lineNumber: lineNumber)
 		NotificationCenter.default.post(name: .appDidEncounterError, object: nil, userInfo: userInfo)
 	}
 
