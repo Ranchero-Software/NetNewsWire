@@ -509,6 +509,16 @@ extension WebViewController: WKNavigationDelegate {
 
 		preferences.allowsContentJavaScript = WebViewConfiguration.allowsContentJavaScript(for: article)
 
+		// Block an iframe’s script from navigating the whole article view (frame-busting).
+		// Link taps inside an iframe still go through the link handling below.
+		// sourceFrame is declared non-optional but has been reported nil for app-initiated loads.
+		// <https://github.com/Ranchero-Software/NetNewsWire/issues/5543>
+		let sourceFrame: WKFrameInfo? = navigationAction.sourceFrame
+		if navigationAction.navigationType != .linkActivated, let targetFrame = navigationAction.targetFrame, targetFrame.isMainFrame, let sourceFrame, !sourceFrame.isMainFrame {
+			decisionHandler(.cancel, preferences)
+			return
+		}
+
 		if navigationAction.navigationType == .linkActivated {
 			guard let url = navigationAction.request.url else {
 				decisionHandler(.allow, preferences)
