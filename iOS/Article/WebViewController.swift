@@ -417,6 +417,14 @@ final class WebViewController: UIViewController {
 			openURLInSafariViewController(url)
 		}
 	}
+
+	/// Opens the article in Safari View Controller, whatever the Open Links in NetNewsWire setting says.
+	func openInSafariViewController() {
+		guard let url = article?.preferredURL else {
+			return
+		}
+		openURLInSafariViewController(url)
+	}
 }
 
 // MARK: ArticleExtractorDelegate
