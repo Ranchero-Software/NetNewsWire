@@ -116,7 +116,8 @@ extension AccountError {
 		if !nsError.domain.isEmpty {
 			message += " (\(nsError.domain) \(nsError.code))"
 		}
-		if let underlyingError = nsError.userInfo[NSUnderlyingErrorKey] as? Error {
+		// An underlying error with the same code (such as CFNetwork under NSURLErrorDomain) adds nothing.
+		if let underlyingError = nsError.userInfo[NSUnderlyingErrorKey] as? Error, (underlyingError as NSError).code != nsError.code {
 			let underlyingNSError = underlyingError as NSError
 			message += " -- underlying: \(underlyingError.localizedDescription) (\(underlyingNSError.domain) \(underlyingNSError.code))"
 		}
