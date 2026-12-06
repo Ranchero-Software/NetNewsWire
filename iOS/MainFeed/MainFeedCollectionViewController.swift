@@ -670,6 +670,15 @@ final class MainFeedCollectionViewController: UICollectionViewController, Undoab
 		coordinator.showFeedInspector()
 	}
 
+	// Menu items and key commands for these go on to RootSplitViewController,
+	// which knows when they're unavailable.
+	override func canPerformAction(_ action: Selector, withSender sender: Any?) -> Bool {
+		if sender is UICommand, action == #selector(markAllAsRead(_:)) || action == #selector(showFeedInspector(_:)) {
+			return false
+		}
+		return super.canPerformAction(action, withSender: sender)
+	}
+
 	// MARK: - API
 
 	func focus() {
