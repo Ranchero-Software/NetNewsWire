@@ -54,6 +54,7 @@ final class ArticleViewController: UIViewController {
 	private let fullScreenTapZone = UIView()
 	private var horizontalToolbarItems: [UIBarButtonItem]?
 	private var horizontalRightBarButtonItems: [UIBarButtonItem]?
+	private var isUsingVerticalBarLayout = false
 
 	weak var coordinator: SceneCoordinator!
 
@@ -614,27 +615,43 @@ private extension ArticleViewController {
 
 	/// No tap zone with a vertical bar (Duo) — it would be the only thing in the top bar.
 	func updateFullScreenTapZone() {
-		#if compiler(>=6.4.2)
-		if #available(iOS 27.1, *), traitCollection.verticalBarEdge != .unspecified {
-			navigationItem.titleView = nil
+		let titleView = hasVerticalBar ? nil : fullScreenTapZone
+		guard navigationItem.titleView !== titleView else {
 			return
 		}
-		#endif
-		navigationItem.titleView = fullScreenTapZone
+		navigationItem.titleView = titleView
 	}
 
 	/// With a vertical bar (Duo), Next Unread moves up below Previous and Next Article, near mid-column where the thumb rests.
 	/// <https://github.com/Ranchero-Software/NetNewsWire/issues/5566>
+	///
+	/// Rebuilds the bars only when the layout changes. The trait-change handler fires even when
+	/// the vertical bar edge hasn’t changed, and rebuilding the toolbar during the push transition
+	/// can leave the Reader View and Share buttons drawn in the navigation bar.
+	/// <https://github.com/Ranchero-Software/NetNewsWire/issues/5595>
 	func updateBarItemsForVerticalBar() {
-		#if compiler(>=6.4.2)
-		if #available(iOS 27.1, *), traitCollection.verticalBarEdge != .unspecified {
-			toolbarItems = horizontalToolbarItems?.filter { $0 !== nextUnreadBarButtonItem }
-			navigationItem.rightBarButtonItems = [nextUnreadBarButtonItem, .fixedSpace()] + (horizontalRightBarButtonItems ?? [])
+		let useVerticalBarLayout = hasVerticalBar
+		guard useVerticalBarLayout != isUsingVerticalBarLayout else {
 			return
 		}
+		isUsingVerticalBarLayout = useVerticalBarLayout
+
+		if useVerticalBarLayout {
+			toolbarItems = horizontalToolbarItems?.filter { $0 !== nextUnreadBarButtonItem }
+			navigationItem.rightBarButtonItems = [nextUnreadBarButtonItem, .fixedSpace()] + (horizontalRightBarButtonItems ?? [])
+		} else {
+			toolbarItems = horizontalToolbarItems
+			navigationItem.rightBarButtonItems = horizontalRightBarButtonItems
+		}
+	}
+
+	var hasVerticalBar: Bool {
+		#if compiler(>=6.4.2)
+		if #available(iOS 27.1, *) {
+			return traitCollection.verticalBarEdge != .unspecified
+		}
 		#endif
-		toolbarItems = horizontalToolbarItems
-		navigationItem.rightBarButtonItems = horizontalRightBarButtonItems
+		return false
 	}
 
 	func syncArticleExtractorButtonState() {
