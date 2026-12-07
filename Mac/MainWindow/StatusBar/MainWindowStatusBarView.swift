@@ -92,7 +92,7 @@ final class MainWindowStatusBarView: NSView {
 		let white = isDark ? darkBackgroundWhite : lightBackgroundWhite
 		return NSColor(srgbRed: white, green: white, blue: white, alpha: 1)
 	}
-	private static let lightBackgroundWhite: CGFloat = 218 / 255
+	private static let lightBackgroundWhite: CGFloat = 226 / 255
 	private static let darkBackgroundWhite: CGFloat = 0.18
 	private static let topLineColor = NSColor.separatorColor
 	private static let dividerColor = NSColor.separatorColor
