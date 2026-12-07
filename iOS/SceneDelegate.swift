@@ -161,7 +161,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 					}
 					self.coordinator.selectAllUnreadFeed {
 						DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
-							self.coordinator.selectArticleInCurrentFeed(id!)
+							self.coordinator.selectArticleInCurrentFeed(id!, accountID: nil)
 						}
 					}
 				} else {
@@ -180,7 +180,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 					}
 					self.coordinator.selectTodayFeed {
 						DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
-							self.coordinator.selectArticleInCurrentFeed(id!)
+							self.coordinator.selectArticleInCurrentFeed(id!, accountID: nil)
 						}
 					}
 				} else {
@@ -199,7 +199,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 					}
 					self .coordinator.selectStarredFeed {
 						DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
-							self.coordinator.selectArticleInCurrentFeed(id!)
+							self.coordinator.selectArticleInCurrentFeed(id!, accountID: nil)
 						}
 					}
 				} else {

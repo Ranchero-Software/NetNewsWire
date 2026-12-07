@@ -59,6 +59,11 @@ struct SidebarItemNode: Hashable, Sendable {
 		return rootSplitViewController.undoManager
 	}
 
+	private struct ArticleRestore {
+		let article: Article
+		let sidebarItemID: SidebarItemIdentifier?
+	}
+
 	private var activityManager = ActivityManager()
 
 	private var rootSplitViewController: RootSplitViewController!
@@ -163,6 +168,8 @@ struct SidebarItemNode: Hashable, Sendable {
 	}
 
 	private var exceptionArticleFetcher: ArticleFetcher?
+	/// Set by undoing a bulk mark-read. The next merge fetches this article and opens it again.
+	private var pendingArticleRestore: ArticleRestore?
 	private(set) var timelineFeed: SidebarItem? {
 		didSet {
 			mainTimelineViewController?.updateNavigationBarTitle(timelineFeed?.nameForDisplay ?? "")
@@ -909,8 +916,8 @@ struct SidebarItemNode: Hashable, Sendable {
 	}
 
 	// Marking one feed read shouldn’t make another feed’s already-read rows disappear.
-	func removeArticlesHiddenByReadFilter(among articleIDs: Set<String>) {
-		removeReadArticles { articleIDs.contains($0.articleID) }
+	func removeArticlesHiddenByReadFilter(among articleKeys: Set<ArticleIdentityKey>) {
+		removeReadArticles { articleKeys.contains(ArticleIdentityKey($0)) }
 	}
 
 	func removeUnstarredArticles(_ articleIDs: Set<String>, accountID: String) {
@@ -920,11 +927,15 @@ struct SidebarItemNode: Hashable, Sendable {
 	}
 
 	// Cleanup dropped these articles, so fetching is the only way to get the rows back.
-	func restoreArticlesToTimeline() {
+	// The article that was open comes back open, unless the user has since opened another.
+	// The restore rides along with the queued merge, so a later merge can’t cancel it.
+	func restoreArticlesToTimeline(selecting articleToSelect: Article?, sidebarItemID markedSidebarItemID: SidebarItemIdentifier?) {
 		guard isReadArticlesFiltered else {
 			return
 		}
-
+		if let articleToSelect {
+			pendingArticleRestore = ArticleRestore(article: articleToSelect, sidebarItemID: markedSidebarItemID)
+		}
 		queueFetchAndMergeArticles()
 	}
 
@@ -944,12 +955,21 @@ struct SidebarItemNode: Hashable, Sendable {
 				return
 			}
 
-			// Keep the open article — don’t pull the row out from under what the user is reading.
-			let remainingArticles = self.articles.filter { article in
-				!shouldRemove(article) || self.isCurrentArticle(article)
-			}
+			let removesCurrentArticle = self.articles.contains { shouldRemove($0) && self.isCurrentArticle($0) }
+			let remainingArticles = self.articles.filter { !shouldRemove($0) }
 			self.replaceArticles(with: remainingArticles, animated: true)
+			if removesCurrentArticle {
+				self.deselectRemovedCurrentArticle()
+			}
 		}
+	}
+
+	// Deselecting pops to the timeline, which would collide with an article push that’s underway.
+	private func deselectRemovedCurrentArticle() {
+		guard !isNavigationDisabled, !isArticleViewControllerPending else {
+			return
+		}
+		selectArticle(nil)
 	}
 
 	private var isTimelineStarredFeed: Bool {
@@ -960,7 +980,7 @@ struct SidebarItemNode: Hashable, Sendable {
 		guard let currentArticle else {
 			return false
 		}
-		return article.articleID == currentArticle.articleID && article.accountID == currentArticle.accountID
+		return ArticleIdentityKey(article) == ArticleIdentityKey(currentArticle)
 	}
 
 	func toggleReadFeedsFilter() {
@@ -1033,6 +1053,9 @@ struct SidebarItemNode: Hashable, Sendable {
 	func refreshTimeline(resetScroll: Bool) {
 		fetchAndReplaceArticlesAsync(animated: true, emptyFirst: false) {
 			self.mainTimelineViewController?.reinitializeArticles(resetScroll: resetScroll)
+			if self.currentArticle != nil, !self.articles.contains(where: self.isCurrentArticle) {
+				self.deselectRemovedCurrentArticle()
+			}
 		}
 	}
 
@@ -1225,7 +1248,7 @@ struct SidebarItemNode: Hashable, Sendable {
 		}
 	}
 
-	func selectArticle(_ article: Article?, animations: Animations = [], isShowingExtractedArticle: Bool? = nil, articleWindowScrollY: Int? = nil) {
+	func selectArticle(_ article: Article?, animations: Animations = [], markingRead: Bool = true, isShowingExtractedArticle: Bool? = nil, articleWindowScrollY: Int? = nil) {
 		guard article != currentArticle || isReselectingHiddenArticle(article) else {
 			return
 		}
@@ -1254,8 +1277,8 @@ struct SidebarItemNode: Hashable, Sendable {
 		mainTimelineViewController?.didPushArticleViewController = true
 
 		// Mark article as read before navigating to it, so the read status does not flash unread/read on display
-		if AppDefaults.markReadBehavior != .manual {
-			markArticles(Set([article!]), statusKey: .read, flag: true)
+		if markingRead, AppDefaults.markReadBehavior != .manual, let article {
+			markArticles(Set([article]), statusKey: .read, flag: true)
 		}
 
 		mainTimelineViewController?.updateArticleSelection(animations: animations)
@@ -1472,13 +1495,15 @@ struct SidebarItemNode: Hashable, Sendable {
 
 	// The marked articles are in the timeline. Remove them. Undo brings them back.
 	func markAllAsReadInTimeline(_ articlesToMark: [Article], completion: (() -> Void)? = nil) {
-		let articleIDs = Set(articlesToMark.articleIDs())
+		let articleKeys = articlesToMark.articleIdentityKeys()
+		let markedCurrentArticle = currentArticle
+		let markedSidebarItemID = timelineFeed?.sidebarItemID
 
 		markArticlesWithUndo(articlesToMark, statusKey: .read, flag: true, completion: completion) { [weak self] markedAsRead in
 			if markedAsRead {
-				self?.removeArticlesHiddenByReadFilter(among: articleIDs)
+				self?.removeArticlesHiddenByReadFilter(among: articleKeys)
 			} else {
-				self?.restoreArticlesToTimeline()
+				self?.restoreArticlesToTimeline(selecting: markedCurrentArticle, sidebarItemID: markedSidebarItemID)
 			}
 		}
 	}
@@ -1811,8 +1836,9 @@ struct SidebarItemNode: Hashable, Sendable {
 		}
 	}
 
-	func selectArticleInCurrentFeed(_ articleID: String, isShowingExtractedArticle: Bool? = nil, articleWindowScrollY: Int? = nil) {
-		if let article = self.articles.first(where: { $0.articleID == articleID }) {
+	// Widget deep links have no account ID, so a nil accountID matches any account.
+	func selectArticleInCurrentFeed(_ articleID: String, accountID: String?, isShowingExtractedArticle: Bool? = nil, articleWindowScrollY: Int? = nil) {
+		if let article = self.articles.first(where: { $0.articleID == articleID && (accountID == nil || $0.accountID == accountID) }) {
 			self.selectArticle(article, isShowingExtractedArticle: isShowingExtractedArticle, articleWindowScrollY: articleWindowScrollY)
 		}
 	}
@@ -2581,27 +2607,51 @@ private extension SceneCoordinator {
 	}
 
 	@objc func fetchAndMergeArticlesAsync() {
-		fetchAndMergeArticlesAsync(animated: true) {
+		// A restore for a different timeline no longer applies.
+		if let pendingArticleRestore, pendingArticleRestore.sidebarItemID != timelineFeed?.sidebarItemID {
+			self.pendingArticleRestore = nil
+		}
+		let articleRestore = pendingArticleRestore
+
+		// An already-read article isn’t in the filtered fetch, so fetch it individually.
+		var additionalFetchers = [ArticleFetcher]()
+		if let articleRestore, let account = articleRestore.article.account {
+			additionalFetchers.append(SingleArticleFetcher(account: account, articleID: articleRestore.article.articleID))
+		}
+
+		fetchAndMergeArticlesAsync(animated: true, including: additionalFetchers) {
 			self.mainTimelineViewController?.reinitializeArticles(resetScroll: false)
+
+			if let articleRestore {
+				self.pendingArticleRestore = nil
+				let articleKey = ArticleIdentityKey(articleRestore.article)
+				if self.currentArticle == nil, let article = self.articles.first(where: { ArticleIdentityKey($0) == articleKey }) {
+					// Restoring isn’t the user opening the article, so it doesn’t mark it read.
+					self.selectArticle(article, markingRead: false)
+					return
+				}
+			}
 			self.mainTimelineViewController?.restoreSelectionIfNecessary(adjustScroll: false)
 		}
 	}
 
-	func fetchAndMergeArticlesAsync(animated: Bool = true, completion: (() -> Void)? = nil) {
+	func fetchAndMergeArticlesAsync(animated: Bool = true, including additionalFetchers: [ArticleFetcher] = [], completion: (() -> Void)? = nil) {
 
 		guard let timelineFeed = timelineFeed else {
 			return
 		}
 
-		fetchUnsortedArticlesAsync(for: [timelineFeed]) { [weak self] (unsortedArticles) in
-			// Merge articles by articleID. For any unique articleID in current articles, add to unsortedArticles.
+		var fetchers: [Any] = [timelineFeed]
+		fetchers += additionalFetchers as [Any]
+		fetchUnsortedArticlesAsync(for: fetchers) { [weak self] (unsortedArticles) in
+			// Keep current articles that the fetch didn’t return.
 			guard let strongSelf = self else {
 				return
 			}
-			let unsortedArticleIDs = unsortedArticles.articleIDs()
+			let unsortedArticleKeys = unsortedArticles.articleIdentityKeys()
 			var updatedArticles = unsortedArticles
 			for article in strongSelf.articles {
-				if !unsortedArticleIDs.contains(article.articleID) {
+				if !unsortedArticleKeys.contains(ArticleIdentityKey(article)) {
 					updatedArticles.insert(article)
 				}
 				if article.account?.existingFeed(withFeedID: article.feedID) == nil {
@@ -2626,9 +2676,6 @@ private extension SceneCoordinator {
 		cancelPendingAsyncFetches()
 		if emptyFirst {
 			emptyTheTimeline()
-		} else if let article = currentArticle, let account = article.account {
-			// Keeping the timeline in place keeps the open article, even when the read filter excludes it.
-			exceptionArticleFetcher = SingleArticleFetcher(account: account, articleID: article.articleID)
 		}
 		guard let timelineFeed = timelineFeed else {
 			completion()
@@ -2792,7 +2839,7 @@ private extension SceneCoordinator {
 
 		discloseFeed(feed) {
 			DispatchQueue.main.asyncAfter(deadline: .now() + 0.5, execute: {
-				self.selectArticleInCurrentFeed(articleID)
+				self.selectArticleInCurrentFeed(articleID, accountID: accountID)
 			})
 		}
 	}
@@ -2809,14 +2856,14 @@ private extension SceneCoordinator {
 		switch sidebarItemID {
 
 		case .smartFeed, .folder:
-			let found = selectSidebarItemAndArticle(sidebarItemID: sidebarItemID, articleID: articleID)
+			let found = selectSidebarItemAndArticle(sidebarItemID: sidebarItemID, accountID: accountID, articleID: articleID)
 			if found {
 				treeControllerDelegate.addFilterException(sidebarItemID)
 			}
 			return found
 
 		case .feed:
-			let found = selectSidebarItemAndArticle(sidebarItemID: sidebarItemID, articleID: articleID)
+			let found = selectSidebarItemAndArticle(sidebarItemID: sidebarItemID, accountID: accountID, articleID: articleID)
 			if found {
 				treeControllerDelegate.addFilterException(sidebarItemID)
 				if let sidebarItemNode = nodeFor(sidebarItemID: sidebarItemID), let folder = sidebarItemNode.parent?.representedObject as? Folder, let folderSidebarItemID = folder.sidebarItemID {
@@ -2854,13 +2901,13 @@ private extension SceneCoordinator {
 		return nil
 	}
 
-	func selectSidebarItemAndArticle(sidebarItemID: SidebarItemIdentifier, articleID: String) -> Bool {
+	func selectSidebarItemAndArticle(sidebarItemID: SidebarItemIdentifier, accountID: String, articleID: String) -> Bool {
 		guard let sidebarItemNode = nodeFor(sidebarItemID: sidebarItemID), let sidebarItemIndexPath = indexPathFor(sidebarItemNode) else {
 			return false
 		}
 
 		selectSidebarItem(indexPath: sidebarItemIndexPath) {
-			self.selectArticleInCurrentFeed(articleID)
+			self.selectArticleInCurrentFeed(articleID, accountID: accountID)
 		}
 
 		return true
