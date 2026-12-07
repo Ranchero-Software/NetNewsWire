@@ -432,6 +432,8 @@ final class TimelineViewController: NSViewController, UndoableCommandRunner, Unr
 
 		let didMark: (Bool) -> Void = { [weak self] markedAsRead in
 			if markedAsRead {
+				// Redo supersedes an undo’s pending restore.
+				self?.pendingSelectionRestore = nil
 				self?.removeArticlesHiddenByReadFilter(among: articleKeys, representedObjects: markedRepresentedObjects)
 			} else {
 				self?.restoreArticlesToTimeline(selecting: markedSelectedArticles, representedObjects: markedRepresentedObjects)
@@ -1315,6 +1317,7 @@ final class TimelineViewController: NSViewController, UndoableCommandRunner, Unr
 
 	@objc func fetchAndMergeArticles() {
 		guard let representedObjects = representedObjects else {
+			pendingSelectionRestore = nil
 			return
 		}
 
@@ -1515,13 +1518,18 @@ extension TimelineViewController: NSTableViewDelegate {
 			return
 		}
 
-		if selectedArticles.count == 1, !isRestoringSelection, let article = selectedArticles.first {
-			if markReadBehavior != .manual, !article.status.read {
-				markArticles(Set([article]), statusKey: .read, flag: true)
-			}
+		if !isRestoringSelection {
+			markSingleSelectedArticleReadIfNeeded()
 		}
 
 		selectionDidChange(selectedArticles)
+	}
+
+	private func markSingleSelectedArticleReadIfNeeded() {
+		guard markReadBehavior != .manual, selectedArticles.count == 1, let article = selectedArticles.first, !article.status.read else {
+			return
+		}
+		markArticles(Set([article]), statusKey: .read, flag: true)
 	}
 
 	private func selectionDidChange(_ selectedArticles: ArticleArray?) {
@@ -1924,6 +1932,11 @@ private extension TimelineViewController {
 		isRestoringSelection = true
 		selectArticles(articleKeys)
 		isRestoringSelection = false
+
+		// A selection that shrank to one article now shows that article, so it’s marked read like a user selection.
+		if selectedArticleKeys() != articleKeys {
+			markSingleSelectedArticleReadIfNeeded()
+		}
 
 		// Removing selected rows can empty the selection without a selection-change notification.
 		let currentSelection = selectedArticles

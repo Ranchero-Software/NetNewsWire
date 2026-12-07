@@ -1512,6 +1512,8 @@ struct SidebarItemNode: Hashable, Sendable {
 
 		markArticlesWithUndo(articlesToMark, statusKey: .read, flag: true, completion: completion) { [weak self] markedAsRead in
 			if markedAsRead {
+				// Redo supersedes an undo’s pending restore.
+				self?.pendingArticleRestore = nil
 				self?.removeArticlesHiddenByReadFilter(among: articleKeys)
 			} else {
 				self?.restoreArticlesToTimeline(selecting: markedCurrentArticle, sidebarItemID: markedSidebarItemID)
