@@ -8,6 +8,26 @@
 
 
 <item>
+	<title>NetNewsWire 7.4b3</title>
+	<description><![CDATA[
+<ul>
+<li>Made Mark All as Read remove read articles from the timeline when the read-articles filter is on — from the sidebar’s and the timeline’s contextual menus too, and when double-clicking a feed. Matches iOS
+<li>Made cleaning up the timeline (Mark All as Read with the read filter on, turning on the read filter, or the Clean Up command) remove the selected article too, if it’s read
+<li>Made undo of Mark All as Read restore the previous selection
+<li>Hid the Next button after the last article in the timeline — off for now
+<li>Made the article view show the article’s own content when Reader View fails, instead of staying on Loading…
+<li>Added Reader View requests and failures to the Activity and Error logs
+<li>Made Error log entries for feed download and parse errors more concise — they no longer repeat the HTTP status or feed URL, and parse errors now include the feed URL
+<li>Flattened the status bar — removed some etching and shadows
+<li>Fixed bug where the same article in two accounts (On My Mac and iCloud, for instance) could be confused when selecting or restoring the selection
+</ul>
+	]]></description>
+	<pubDate>Mon, 07 Dec 2026 13:55:00 -0700</pubDate>
+	<enclosure url="https://github.com/Ranchero-Software/NetNewsWire/releases/download/mac-7.4b3/NetNewsWire7.4b3.zip" sparkle:version="7247" sparkle:shortVersionString="7.4b3" length="10806796" type="application/zip" />
+	<sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
+</item>
+
+<item>
 	<title>NetNewsWire 7.4b2</title>
 	<description><![CDATA[
 <ul>
