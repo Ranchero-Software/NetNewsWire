@@ -1621,7 +1621,7 @@ private extension TimelineViewController {
 			return
 		}
 		var sidebarItem: SidebarItem?
-		if let representedObjects, !representedObjects.isEmpty, let nextSidebarItem = delegate?.timelineNextSidebarItemWithUnreadArticles(self) {
+		if AppDefaults.timelineShowNextFeedButton, let representedObjects, !representedObjects.isEmpty, let nextSidebarItem = delegate?.timelineNextSidebarItemWithUnreadArticles(self) {
 			let isCurrentTimeline = representedObjects.contains { ($0 as? SidebarItem)?.sidebarItemID == nextSidebarItem.sidebarItemID }
 			if !isCurrentTimeline {
 				sidebarItem = nextSidebarItem

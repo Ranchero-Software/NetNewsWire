@@ -1300,7 +1300,7 @@ private extension MainTimelineViewController {
 		}
 		var sidebarItem: SidebarItem?
 		// Search results aren’t a feed or folder to move on from.
-		if let coordinator, !coordinator.isSearching, let nextSidebarItem = coordinator.nextSidebarItemWithUnreadArticles(), nextSidebarItem.sidebarItemID != timelineFeed?.sidebarItemID {
+		if AppDefaults.timelineShowNextFeedButton, let coordinator, !coordinator.isSearching, let nextSidebarItem = coordinator.nextSidebarItemWithUnreadArticles(), nextSidebarItem.sidebarItemID != timelineFeed?.sidebarItemID {
 			sidebarItem = nextSidebarItem
 		}
 		nextSidebarItemWithUnreadArticles = sidebarItem
