@@ -1327,7 +1327,8 @@ final class TimelineViewController: NSViewController, UndoableCommandRunner, Unr
 		var fetchers: [Any] = representedObjects
 		if let selectionRestore {
 			// Already-read articles aren’t in the filtered fetch, so fetch them individually.
-			for article in selectionRestore.articles {
+			// Undo made the rest unread again, so the timeline fetch includes them.
+			for article in selectionRestore.articles where article.status.read {
 				if let account = article.account {
 					fetchers.append(SingleArticleFetcher(account: account, articleID: article.articleID))
 				}
@@ -2038,6 +2039,8 @@ private extension TimelineViewController {
 		// so that the entire display refreshes at once.
 		// It’s a better user experience this way.
 		cancelPendingAsyncFetches()
+		// A replace supersedes an undo’s pending restore.
+		pendingSelectionRestore = nil
 		guard var representedObjects = representedObjects else {
 			emptyTheTimeline()
 			return
@@ -2056,6 +2059,7 @@ private extension TimelineViewController {
 		// To be called when we need to do an entire fetch, but an async delay is okay.
 		// Example: we have the Today feed selected, and the calendar day just changed.
 		cancelPendingAsyncFetches()
+		pendingSelectionRestore = nil
 		guard var representedObjects = representedObjects else {
 			emptyTheTimeline()
 			return
