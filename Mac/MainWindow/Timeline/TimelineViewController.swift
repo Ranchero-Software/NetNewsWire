@@ -174,8 +174,6 @@ final class TimelineViewController: NSViewController, UndoableCommandRunner, Unr
 	private var fetchSerialNumber = 0
 	private let fetchRequestQueue = FetchRequestQueue()
 	private var exceptionArticleFetcher: ArticleFetcher?
-	/// Set by undoing a bulk mark-read. The next merge fetches these articles and selects them again.
-	private var pendingSelectionRestore: SelectionRestore?
 	private var isRestoringSelection = false
 	private var articleRowMap = [String: [Int]]() // articleID: rowIndex
 	private var cellAppearance: TimelineCellAppearance!
@@ -304,11 +302,6 @@ final class TimelineViewController: NSViewController, UndoableCommandRunner, Unr
 	/// How much of a row must be under the toolbar or above it to count as scrolled past.
 	private static let scrolledPastFraction: CGFloat = 0.75
 
-	private struct SelectionRestore {
-		let articles: [Article]
-		let representedObjects: [AnyObject]?
-	}
-
 	/// A changed article is a new instance, so `article` tells whether the height is still current.
 	private struct TimelineRowHeight {
 		let article: Article
@@ -432,8 +425,6 @@ final class TimelineViewController: NSViewController, UndoableCommandRunner, Unr
 
 		let didMark: (Bool) -> Void = { [weak self] markedAsRead in
 			if markedAsRead {
-				// Redo supersedes an undo’s pending restore.
-				self?.pendingSelectionRestore = nil
 				self?.removeArticlesHiddenByReadFilter(among: articleKeys, representedObjects: markedRepresentedObjects)
 			} else {
 				self?.restoreArticlesToTimeline(selecting: markedSelectedArticles, representedObjects: markedRepresentedObjects)
@@ -1317,52 +1308,23 @@ final class TimelineViewController: NSViewController, UndoableCommandRunner, Unr
 
 	@objc func fetchAndMergeArticles() {
 		guard let representedObjects = representedObjects else {
-			pendingSelectionRestore = nil
 			return
 		}
 
-		// A restore for a different timeline no longer applies.
-		if let pendingSelectionRestore, !representedObjectArraysAreEqual(pendingSelectionRestore.representedObjects, representedObjects) {
-			self.pendingSelectionRestore = nil
+		fetchUnsortedArticlesAsync(for: representedObjects) { [weak self] (unsortedArticles) in
+			self?.mergeFetchedArticles(unsortedArticles)
 		}
-		let selectionRestore = pendingSelectionRestore
+	}
 
-		var fetchers: [Any] = representedObjects
-		if let selectionRestore {
-			// Already-read articles aren’t in the filtered fetch, so fetch them individually.
-			// Undo made the rest unread again, so the timeline fetch includes them.
-			for article in selectionRestore.articles where article.status.read {
-				if let account = article.account {
-					fetchers.append(SingleArticleFetcher(account: account, articleID: article.articleID))
-				}
-			}
+	/// Keeps current articles that the fetch didn’t return.
+	private func mergeFetchedArticles(_ fetchedArticles: Set<Article>) {
+		let fetchedArticleKeys = fetchedArticles.articleIdentityKeys()
+		var updatedArticles = fetchedArticles
+		for article in articles where !fetchedArticleKeys.contains(ArticleIdentityKey(article)) {
+			updatedArticles.insert(article)
 		}
-
-		fetchUnsortedArticlesAsync(for: fetchers) { [weak self] (unsortedArticles) in
-			guard let self else {
-				return
-			}
-			// Keep current articles that the fetch didn’t return.
-			let unsortedArticleKeys = unsortedArticles.articleIdentityKeys()
-			var updatedArticles = unsortedArticles
-			for article in articles {
-				if !unsortedArticleKeys.contains(ArticleIdentityKey(article)) {
-					updatedArticles.insert(article)
-				}
-			}
-			performBlockAndRestoreSelection {
-				replaceArticles(with: updatedArticles)
-			}
-
-			guard let selectionRestore else {
-				return
-			}
-			pendingSelectionRestore = nil
-			// Selected articles that weren’t removed are still selected, so a subset of the restored selection counts as unchanged.
-			let keysToSelect = selectionRestore.articles.articleIdentityKeys()
-			if selectedArticleKeys().isSubset(of: keysToSelect) {
-				restoreSelection(keysToSelect)
-			}
+		performBlockAndRestoreSelection {
+			replaceArticles(with: updatedArticles)
 		}
 	}
 }
@@ -1797,7 +1759,7 @@ private extension TimelineViewController {
 		}
 		let savedSelection = selectedArticleKeys()
 		fetchAndReplaceArticlesAsync { [weak self] in
-			self?.restoreSelection(savedSelection)
+			self?.restoreSelection(savedSelection, markingShrunkSelectionRead: true)
 		}
 	}
 
@@ -1833,15 +1795,30 @@ private extension TimelineViewController {
 
 	// Cleanup dropped these articles, so fetching is the only way to get the rows back.
 	// Articles that were selected come back selected, unless the user has since selected something else.
-	// The restore rides along with the queued merge, so a later merge can’t cancel it.
 	func restoreArticlesToTimeline(selecting articlesToSelect: [Article], representedObjects markedRepresentedObjects: [AnyObject]?) {
 		guard isReadFiltered == true else {
 			return
 		}
-		if !articlesToSelect.isEmpty {
-			pendingSelectionRestore = SelectionRestore(articles: articlesToSelect, representedObjects: markedRepresentedObjects)
+
+		// Selected articles that weren’t removed are still selected, so a subset of the marked selection counts as unchanged.
+		let keysToSelect = articlesToSelect.articleIdentityKeys()
+		guard let representedObjects, !keysToSelect.isEmpty, representedObjectArraysAreEqual(markedRepresentedObjects, representedObjects), selectedArticleKeys().isSubset(of: keysToSelect) else {
+			queueFetchAndMergeArticles()
+			return
 		}
-		queueFetchAndMergeArticles()
+
+		// Already-read articles aren’t in the filtered fetch, so fetch them individually.
+		// Undo made the rest unread again, so the timeline fetch includes them.
+		var fetchers: [Any] = representedObjects
+		for article in articlesToSelect where article.status.read {
+			if let account = article.account {
+				fetchers.append(SingleArticleFetcher(account: account, articleID: article.articleID))
+			}
+		}
+
+		// Synchronous, and it cancels fetches in flight, so none can overtake the restore.
+		mergeFetchedArticles(fetchUnsortedArticlesSync(for: fetchers))
+		restoreSelection(keysToSelect, markingShrunkSelectionRead: false)
 	}
 
 	func updateUnreadCount() {
@@ -1928,13 +1905,14 @@ private extension TimelineViewController {
 	}
 
 	// Restoring a selection isn’t the user selecting, so it doesn’t mark anything read.
-	func restoreSelection(_ articleKeys: Set<ArticleIdentityKey>) {
+	// Pass markingShrunkSelectionRead: false when the selection is being put back, as on undo, rather than surviving a change.
+	func restoreSelection(_ articleKeys: Set<ArticleIdentityKey>, markingShrunkSelectionRead: Bool) {
 		isRestoringSelection = true
 		selectArticles(articleKeys)
 		isRestoringSelection = false
 
 		// A selection that shrank to one article now shows that article, so it’s marked read like a user selection.
-		if selectedArticleKeys() != articleKeys {
+		if markingShrunkSelectionRead, selectedArticleKeys() != articleKeys {
 			markSingleSelectedArticleReadIfNeeded()
 		}
 
@@ -1949,8 +1927,10 @@ private extension TimelineViewController {
 
 	func performBlockAndRestoreSelection(_ block: (() -> Void)) {
 		let savedSelection = selectedArticleKeys()
+		// Replacing rows can shift the selection by itself. That isn’t the user selecting, so it doesn’t mark anything read.
+		isRestoringSelection = true
 		block()
-		restoreSelection(savedSelection)
+		restoreSelection(savedSelection, markingShrunkSelectionRead: true)
 	}
 
 	func rows(for articleID: String) -> [Int]? {
@@ -2052,8 +2032,6 @@ private extension TimelineViewController {
 		// so that the entire display refreshes at once.
 		// It’s a better user experience this way.
 		cancelPendingAsyncFetches()
-		// A replace supersedes an undo’s pending restore.
-		pendingSelectionRestore = nil
 		guard var representedObjects = representedObjects else {
 			emptyTheTimeline()
 			return
@@ -2072,7 +2050,6 @@ private extension TimelineViewController {
 		// To be called when we need to do an entire fetch, but an async delay is okay.
 		// Example: we have the Today feed selected, and the calendar day just changed.
 		cancelPendingAsyncFetches()
-		pendingSelectionRestore = nil
 		guard var representedObjects = representedObjects else {
 			emptyTheTimeline()
 			return
