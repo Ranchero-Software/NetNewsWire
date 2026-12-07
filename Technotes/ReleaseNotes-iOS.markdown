@@ -1,5 +1,19 @@
 # iOS Release Notes
 
+### 7.4 build 7247 7 Dec 2026 - branch: main tag: iOS-7.4-7247
+
+Made cleaning up the timeline (Mark All as Read with the read filter on, or turning on the read filter) remove the selected article too, if it’s read
+Made undo of Mark All as Read restore the previous selection right away
+Kept the open article in the Starred smart feed when it’s unstarred on another device or by a sync service
+Hid the Next button after the last article in the timeline — it’s off for now
+Made tapping the current article in the timeline show it again, instead of doing nothing, after returning to the timeline
+Stopped scripts in embedded iframes from navigating the article view to another page
+Added Reader View requests and failures to the Activity and Error logs
+Made Error log entries for feed download and parse errors more concise — they no longer repeat the HTTP status or feed URL, and parse errors now include the feed URL
+Fixed bug on Duo where the Reader View and Share buttons could be drawn in the navigation bar
+Fixed the timeline’s scroll indicator placement on Duo when the toolbar is on the right edge
+Fixed bug where the same article in two accounts (On My iPhone and iCloud, for instance) could be confused when selecting or restoring the selection
+
 ### 7.4 build 7246 5 Dec 2026 - branch: main tag: iOS-7.4-7246
 
 Added a Mark as Read setting to Settings > General — manually only, when selected (the default), or when selected or scrolled past
