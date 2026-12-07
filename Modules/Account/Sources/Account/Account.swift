@@ -105,6 +105,7 @@ public enum FetchType {
 		public static let articleIDs = "articleIDs" // StatusesDidChange
 		public static let statusKey = "statusKey" // StatusesDidChange
 		public static let statusFlag = "statusFlag" // StatusesDidChange
+		public static let isFromSyncService = "isFromSyncService" // StatusesDidChange
 		public static let feeds = "feeds" // AccountDidDownloadArticles, StatusesDidChange
 		public static let syncErrors = "syncErrors" // AccountsDidFailToSyncWithErrors
 	}
@@ -963,7 +964,7 @@ public enum FetchType {
 
 	/// Mark statuses for articleIDs. Returns the articleIDs whose status actually changed.
 	@discardableResult
-	func updateStatusesAsync(articleIDs: Set<String>, statusKey: ArticleStatus.Key, flag: Bool) async -> Set<String> {
+	func updateStatusesAsync(articleIDs: Set<String>, statusKey: ArticleStatus.Key, flag: Bool, isFromSyncService: Bool) async -> Set<String> {
 		guard !articleIDs.isEmpty else {
 			return Set<String>()
 		}
@@ -972,7 +973,7 @@ public enum FetchType {
 		guard !changedArticleIDs.isEmpty else {
 			return Set<String>()
 		}
-		noteStatusesForArticleIDsDidChange(articleIDs: changedArticleIDs, statusKey: statusKey, flag: flag)
+		noteStatusesForArticleIDsDidChange(articleIDs: changedArticleIDs, statusKey: statusKey, flag: flag, isFromSyncService: isFromSyncService)
 
 		return changedArticleIDs
 	}
@@ -1000,7 +1001,8 @@ public enum FetchType {
 		}
 
 		let newArticleStatusIDs = await database.markAndFetchNewAsync(articleIDs: articleIDs, statusKey: statusKey, flag: flag)
-		noteStatusesForArticleIDsDidChange(articleIDs: articleIDs, statusKey: statusKey, flag: flag)
+		// Only sync code applies server state this way.
+		noteStatusesForArticleIDsDidChange(articleIDs: articleIDs, statusKey: statusKey, flag: flag, isFromSyncService: true)
 		return newArticleStatusIDs
 	}
 
@@ -1528,9 +1530,9 @@ private extension Account {
 		unreadCount = updatedUnreadCount
     }
 
-	func noteStatusesForArticleIDsDidChange(articleIDs: Set<String>, statusKey: ArticleStatus.Key, flag: Bool) {
+	func noteStatusesForArticleIDsDidChange(articleIDs: Set<String>, statusKey: ArticleStatus.Key, flag: Bool, isFromSyncService: Bool) {
 		_fetchAllUnreadCounts()
-		NotificationCenter.default.post(name: .StatusesDidChange, object: self, userInfo: [UserInfoKey.articleIDs: articleIDs, UserInfoKey.statusKey: statusKey, UserInfoKey.statusFlag: flag])
+		NotificationCenter.default.post(name: .StatusesDidChange, object: self, userInfo: [UserInfoKey.articleIDs: articleIDs, UserInfoKey.statusKey: statusKey, UserInfoKey.statusFlag: flag, UserInfoKey.isFromSyncService: isFromSyncService])
 	}
 
 	func noteStatusesForArticleIDsDidChange(_ articleIDs: Set<String>) {

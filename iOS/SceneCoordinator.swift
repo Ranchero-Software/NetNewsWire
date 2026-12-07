@@ -569,7 +569,9 @@ struct SidebarItemNode: Hashable, Sendable {
 			if starred {
 				queueFetchAndMergeArticles()
 			} else {
-				removeUnstarredArticles(articleIDs, accountID: account.accountID)
+				// An unstar from another device isn’t an action here, so the open article stays.
+				let isFromSyncService = note.userInfo?[Account.UserInfoKey.isFromSyncService] as? Bool ?? false
+				removeUnstarredArticles(articleIDs, accountID: account.accountID, keepingCurrentArticle: isFromSyncService || keepsCurrentArticleInTimeline)
 			}
 		}
 	}
@@ -914,8 +916,8 @@ struct SidebarItemNode: Hashable, Sendable {
 		removeReadArticles(keepingCurrentArticle: keepingCurrentArticle) { articleKeys.contains(ArticleIdentityKey($0)) }
 	}
 
-	func removeUnstarredArticles(_ articleIDs: Set<String>, accountID: String) {
-		removeArticles(isTimelineEligible: self.isTimelineStarredFeed, keepingCurrentArticle: keepsCurrentArticleInTimeline) { article in
+	func removeUnstarredArticles(_ articleIDs: Set<String>, accountID: String, keepingCurrentArticle: Bool) {
+		removeArticles(isTimelineEligible: self.isTimelineStarredFeed, keepingCurrentArticle: keepingCurrentArticle) { article in
 			!article.status.starred && article.accountID == accountID && articleIDs.contains(article.articleID)
 		}
 	}

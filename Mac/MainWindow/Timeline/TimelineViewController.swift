@@ -798,7 +798,9 @@ final class TimelineViewController: NSViewController, UndoableCommandRunner, Unr
 			if starred {
 				queueFetchAndMergeArticles()
 			} else {
-				removeUnstarredArticles(articleIDs, accountID: account.accountID)
+				// An unstar from another device isn’t an action here, so the selected article stays.
+				let isFromSyncService = note.userInfo?[Account.UserInfoKey.isFromSyncService] as? Bool ?? false
+				removeUnstarredArticles(articleIDs, accountID: account.accountID, keepingSelectedArticles: isFromSyncService)
 			}
 		}
 		reloadVisibleCells(for: articleIDs)
@@ -1763,9 +1765,10 @@ private extension TimelineViewController {
 		}
 	}
 
-	func removeUnstarredArticles(_ articleIDs: Set<String>, accountID: String) {
+	func removeUnstarredArticles(_ articleIDs: Set<String>, accountID: String, keepingSelectedArticles: Bool) {
+		let keptArticleKeys = keepingSelectedArticles ? selectedArticleKeys() : Set<ArticleIdentityKey>()
 		let remainingArticles = articles.filter { article in
-			article.status.starred || article.accountID != accountID || !articleIDs.contains(article.articleID)
+			article.status.starred || article.accountID != accountID || !articleIDs.contains(article.articleID) || keptArticleKeys.contains(ArticleIdentityKey(article))
 		}
 		guard remainingArticles.count != articles.count else {
 			return
