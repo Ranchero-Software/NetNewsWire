@@ -1,5 +1,18 @@
 # Mac Release Notes
 
+### 7.4b3 7247 7 Dec 2026 - branch: main tag: mac-7.4b3
+
+Made Mark All as Read remove read articles from the timeline when the read-articles filter is on — from the sidebar’s and the timeline’s contextual menus too, and when double-clicking a feed. Matches iOS
+Made cleaning up the timeline (Mark All as Read with the read filter on, turning on the read filter, or the Clean Up command) remove the selected article too, if it’s read
+Made undo of Mark All as Read restore the previous selection right away
+Kept the open article in the Starred smart feed when it’s unstarred on another device or by a sync service
+Hid the Next button after the last article in the timeline — it’s off for now
+Made the article view show the article’s own content when Reader View fails, instead of staying on Loading…
+Added Reader View requests and failures to the Activity and Error logs
+Made Error log entries for feed download and parse errors more concise — they no longer repeat the HTTP status or feed URL, and parse errors now include the feed URL
+Flattened the status bar — removed some etching and shadows
+Fixed bug where the same article in two accounts (On My Mac and iCloud, for instance) could be confused when selecting or restoring the selection
+
 ### 7.4b2 7246 5 Dec 2026 - branch: main tag: mac-7.4b2
 
 Added a Mark as Read setting to Settings > General — manually only, when selected (the default), or when selected or scrolled past
