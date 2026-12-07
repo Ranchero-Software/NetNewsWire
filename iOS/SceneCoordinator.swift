@@ -969,9 +969,13 @@ struct SidebarItemNode: Hashable, Sendable {
 			let remainingArticles = self.articles.filter { article in
 				!shouldRemove(article) || (keepingCurrentArticle && self.isCurrentArticle(article))
 			}
+			guard remainingArticles.count != self.articles.count else {
+				return
+			}
 			self.replaceArticles(with: remainingArticles, animated: true)
 			if removesCurrentArticle {
-				self.selectArticle(nil)
+				// The timeline is already showing, so the columns stay as they are.
+				self.selectArticle(nil, changingColumns: false)
 			}
 		}
 	}
@@ -1072,7 +1076,7 @@ struct SidebarItemNode: Hashable, Sendable {
 		fetchAndReplaceArticlesAsync(animated: true, emptyFirst: false, keepingCurrentArticle: keepsCurrentArticle) {
 			self.mainTimelineViewController?.reinitializeArticles(resetScroll: resetScroll)
 			if !keepsCurrentArticle, self.currentArticle != nil, !self.articles.contains(where: self.isCurrentArticle) {
-				self.selectArticle(nil)
+				self.selectArticle(nil, changingColumns: false)
 			}
 		}
 	}
@@ -1266,7 +1270,7 @@ struct SidebarItemNode: Hashable, Sendable {
 		}
 	}
 
-	func selectArticle(_ article: Article?, animations: Animations = [], markingRead: Bool = true, isShowingExtractedArticle: Bool? = nil, articleWindowScrollY: Int? = nil) {
+	func selectArticle(_ article: Article?, animations: Animations = [], markingRead: Bool = true, changingColumns: Bool = true, isShowingExtractedArticle: Bool? = nil, articleWindowScrollY: Int? = nil) {
 		guard article != currentArticle || isReselectingHiddenArticle(article) else {
 			return
 		}
@@ -1280,7 +1284,9 @@ struct SidebarItemNode: Hashable, Sendable {
 		if article == nil {
 			isArticleViewControllerPending = false
 			articleViewController?.article = nil
-			rootSplitViewController.showColumn(.supplementary)
+			if changingColumns {
+				rootSplitViewController.showColumn(.supplementary)
+			}
 			mainTimelineViewController?.updateArticleSelection(animations: animations)
 			return
 		}
@@ -1516,7 +1522,12 @@ struct SidebarItemNode: Hashable, Sendable {
 		let articleKeys = articlesToMark.articleIdentityKeys()
 		// Decided once, so removal and undo agree. A kept article is never removed, so there’s nothing to reopen on undo.
 		let keepsCurrentArticle = keepsCurrentArticleInTimeline
-		let markedCurrentArticle = keepsCurrentArticle ? nil : currentArticle
+		// An open article that isn’t being marked isn’t removed, so undo has nothing to reopen.
+		let markedCurrentArticle: Article? = if let currentArticle, !keepsCurrentArticle, articleKeys.contains(ArticleIdentityKey(currentArticle)) {
+			currentArticle
+		} else {
+			nil
+		}
 		let markedSidebarItemID = timelineFeed?.sidebarItemID
 
 		markArticlesWithUndo(articlesToMark, statusKey: .read, flag: true, completion: completion) { [weak self] markedAsRead in

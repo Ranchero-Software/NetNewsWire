@@ -90,11 +90,11 @@ final class StatusesTable: DatabaseTable, Sendable {
 		return updatedStatuses.isEmpty ? nil : updatedStatuses
 	}
 
-	func markAndFetchNew(_ articleIDs: Set<String>, _ statusKey: ArticleStatus.Key, _ flag: Bool, _ database: FMDatabase) -> Set<String> {
+	func markAndFetchNew(_ articleIDs: Set<String>, _ statusKey: ArticleStatus.Key, _ flag: Bool, _ database: FMDatabase) -> (newArticleIDs: Set<String>, changedArticleIDs: Set<String>) {
 		let (statusesDictionary, newStatusIDs) = ensureStatusesForArticleIDs(articleIDs, flag, database)
 		let statuses = Set(statusesDictionary.values)
-		mark(statuses, statusKey, flag, database)
-		return newStatusIDs
+		let updatedStatuses = mark(statuses, statusKey, flag, database)
+		return (newStatusIDs, updatedStatuses?.articleIDs() ?? Set<String>())
 	}
 
 	/// Mark statuses for articleIDs in both memory and database. Returns the articleIDs whose status actually changed.

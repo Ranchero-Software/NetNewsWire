@@ -993,47 +993,53 @@ public enum FetchType {
 
 	/// Mark articleIDs statuses based on statusKey and flag.
 	///
-	/// Will create statuses in the database and in memory as needed. Sends a .StatusesDidChange notification.
-	/// Returns a set of new article statuses.
+	/// Will create statuses in the database and in memory as needed. Sends a .StatusesDidChange notification for the new and changed statuses.
+	/// Returns the articleIDs whose status was created or changed.
 	func markAndFetchNewAsync(articleIDs: Set<String>, statusKey: ArticleStatus.Key, flag: Bool) async -> Set<String> {
 		guard !articleIDs.isEmpty else {
 			return Set<String>()
 		}
 
-		let newArticleStatusIDs = await database.markAndFetchNewAsync(articleIDs: articleIDs, statusKey: statusKey, flag: flag)
-		// Only sync code applies server state this way.
-		noteStatusesForArticleIDsDidChange(articleIDs: articleIDs, statusKey: statusKey, flag: flag, isFromSyncService: true)
-		return newArticleStatusIDs
+		let (newArticleIDs, changedArticleIDs) = await database.markAndFetchNewAsync(articleIDs: articleIDs, statusKey: statusKey, flag: flag)
+		let notifiedArticleIDs = newArticleIDs.union(changedArticleIDs)
+		if notifiedArticleIDs.isEmpty {
+			// The database write can still correct a row that disagreed with memory, which unread counts read from.
+			_fetchAllUnreadCounts()
+		} else {
+			// Only sync code applies server state this way.
+			noteStatusesForArticleIDsDidChange(articleIDs: notifiedArticleIDs, statusKey: statusKey, flag: flag, isFromSyncService: true)
+		}
+		return notifiedArticleIDs
 	}
 
 	/// Mark articleIDs as read.
 	///
-	/// - Returns: Set of new article statuses.
-	/// Will create statuses in the database and in memory as needed. Sends a .StatusesDidChange notification.
+	/// - Returns: The articleIDs whose status was created or changed.
+	/// Will create statuses in the database and in memory as needed. Sends a .StatusesDidChange notification for the new and changed statuses.
 	@discardableResult
 	func markAsReadAsync(articleIDs: Set<String>) async -> Set<String> {
 		await markAndFetchNewAsync(articleIDs: articleIDs, statusKey: .read, flag: true)
 	}
 
 	/// Mark articleIDs as unread.
-	/// - Returns: Set of new article statuses.
-	/// Will create statuses in the database and in memory as needed. Sends a .StatusesDidChange notification.
+	/// - Returns: The articleIDs whose status was created or changed.
+	/// Will create statuses in the database and in memory as needed. Sends a .StatusesDidChange notification for the new and changed statuses.
 	@discardableResult
 	func markAsUnreadAsync(articleIDs: Set<String>) async -> Set<String> {
 		await markAndFetchNewAsync(articleIDs: articleIDs, statusKey: .read, flag: false)
 	}
 
 	/// Mark articleIDs as starred.
-	/// - Returns: Set of new article statuses.
-	/// Will create statuses in the database and in memory as needed. Sends a .StatusesDidChange notification.
+	/// - Returns: The articleIDs whose status was created or changed.
+	/// Will create statuses in the database and in memory as needed. Sends a .StatusesDidChange notification for the new and changed statuses.
 	@discardableResult
 	func markAsStarredAsync(articleIDs: Set<String>) async -> Set<String> {
 		await markAndFetchNewAsync(articleIDs: articleIDs, statusKey: .starred, flag: true)
 	}
 
 	/// Mark articleIDs as unstarred.
-	/// - Returns: Set of new article statuses.
-	/// Will create statuses in the database and in memory as needed. Sends a .StatusesDidChange notification.
+	/// - Returns: The articleIDs whose status was created or changed.
+	/// Will create statuses in the database and in memory as needed. Sends a .StatusesDidChange notification for the new and changed statuses.
 	@discardableResult
 	func markAsUnstarredAsync(articleIDs: Set<String>) async -> Set<String> {
 		await markAndFetchNewAsync(articleIDs: articleIDs, statusKey: .starred, flag: false)

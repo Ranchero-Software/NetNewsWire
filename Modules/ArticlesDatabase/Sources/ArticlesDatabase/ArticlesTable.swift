@@ -518,11 +518,11 @@ final class ArticlesTable: DatabaseTable, Sendable {
 		}
 	}
 
-	func markAndFetchNew(_ articleIDs: Set<String>, _ statusKey: ArticleStatus.Key, _ flag: Bool, _ completion: @escaping ArticleIDsCompletionBlock) {
+	func markAndFetchNew(_ articleIDs: Set<String>, _ statusKey: ArticleStatus.Key, _ flag: Bool, _ completion: @escaping @Sendable (_ newArticleIDs: Set<String>, _ changedArticleIDs: Set<String>) -> Void) {
 		queue.runInTransaction { database in
-			let newStatusIDs = self.statusesTable.markAndFetchNew(articleIDs, statusKey, flag, database)
+			let (newArticleIDs, changedArticleIDs) = self.statusesTable.markAndFetchNew(articleIDs, statusKey, flag, database)
 			DispatchQueue.main.async {
-				completion(newStatusIDs)
+				completion(newArticleIDs, changedArticleIDs)
 			}
 		}
 	}

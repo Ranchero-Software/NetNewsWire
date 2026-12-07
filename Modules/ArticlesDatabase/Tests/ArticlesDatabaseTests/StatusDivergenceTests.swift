@@ -117,6 +117,20 @@ import ArticlesDatabase
 		#expect(markedUnread == articleIDs)
 		#expect(await database.fetchUnreadCountAsync(feedID: feedID) == 2)
 	}
+
+	@Test func markAndFetchNewReportsOnlyChangedAndNewStatuses() async {
+		let articles = await seedTwoUnreadArticles()
+		let alreadyReadArticleID = articles[0].articleID
+		let unreadArticleID = articles[1].articleID
+		_ = await database.markAsync(articleIDs: [alreadyReadArticleID], statusKey: .read, flag: true)
+
+		// A sync can mention an article that hasn’t been downloaded yet.
+		let notYetDownloadedArticleID = "notYetDownloaded"
+
+		let (newArticleIDs, changedArticleIDs) = await database.markAndFetchNewAsync(articleIDs: [alreadyReadArticleID, unreadArticleID, notYetDownloadedArticleID], statusKey: .read, flag: true)
+		#expect(newArticleIDs == [notYetDownloadedArticleID])
+		#expect(changedArticleIDs == [unreadArticleID])
+	}
 }
 
 // MARK: - Helpers

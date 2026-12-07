@@ -421,7 +421,8 @@ final class TimelineViewController: NSViewController, UndoableCommandRunner, Unr
 	func markAllAsReadInTimeline(_ articlesToMark: [Article], completion: (() -> Void)? = nil) {
 		let articleKeys = articlesToMark.articleIdentityKeys()
 		let markedRepresentedObjects = representedObjects
-		let markedSelectedArticles = selectedArticles
+		// A selection that isn’t being marked isn’t removed, so undo has nothing to restore.
+		let markedSelectedArticles = selectedArticles.contains { articleKeys.contains(ArticleIdentityKey($0)) } ? selectedArticles : []
 
 		let didMark: (Bool) -> Void = { [weak self] markedAsRead in
 			if markedAsRead {
@@ -1759,10 +1760,7 @@ private extension TimelineViewController {
 		if let article = oneSelectedArticle, let account = article.account {
 			exceptionArticleFetcher = SingleArticleFetcher(account: account, articleID: article.articleID)
 		}
-		let savedSelection = selectedArticleKeys()
-		fetchAndReplaceArticlesAsync { [weak self] in
-			self?.restoreSelection(savedSelection, markingShrunkSelectionRead: true)
-		}
+		fetchAndReplaceArticlesAsync(preservingSelection: true)
 	}
 
 	func removeUnstarredArticles(_ articleIDs: Set<String>, accountID: String, keepingSelectedArticles: Bool) {
@@ -2049,7 +2047,7 @@ private extension TimelineViewController {
 		replaceArticles(with: fetchedArticles)
 	}
 
-	func fetchAndReplaceArticlesAsync(completion: (() -> Void)? = nil) {
+	func fetchAndReplaceArticlesAsync(preservingSelection: Bool = false) {
 		// To be called when we need to do an entire fetch, but an async delay is okay.
 		// Example: we have the Today feed selected, and the calendar day just changed.
 		cancelPendingAsyncFetches()
@@ -2064,8 +2062,16 @@ private extension TimelineViewController {
 		}
 
 		fetchUnsortedArticlesAsync(for: representedObjects) { [weak self] (articles) in
-			self?.replaceArticles(with: articles)
-			completion?()
+			guard let self else {
+				return
+			}
+			if preservingSelection {
+				performBlockAndRestoreSelection {
+					replaceArticles(with: articles)
+				}
+			} else {
+				replaceArticles(with: articles)
+			}
 		}
 	}
 
