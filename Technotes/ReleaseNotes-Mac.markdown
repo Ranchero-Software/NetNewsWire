@@ -1,5 +1,9 @@
 # Mac Release Notes
 
+### 7.4b4 7248 8 Dec 2026 - branch: main tag: mac-7.4b4
+
+Stopped marking articles read on scroll while a trackpad scroll or scroller drag is still in progress, and when articles scroll back into view before they would be marked
+
 ### 7.4b3 7247 7 Dec 2026 - branch: main tag: mac-7.4b3
 
 Made Mark All as Read remove read articles from the timeline when the read-articles filter is on — from the sidebar’s and the timeline’s contextual menus too, and when double-clicking a feed. Matches iOS
