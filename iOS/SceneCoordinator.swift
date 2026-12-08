@@ -1943,6 +1943,7 @@ extension SceneCoordinator: UISplitViewControllerDelegate {
 			AppDefaults.splitViewPreferredDisplayMode = displayMode.rawValue
 		}
 		mainTimelineViewController?.updateToolbarProgressView(for: displayMode)
+		mainTimelineViewController?.preserveScrollPosition(alongside: svc.transitionCoordinator)
 	}
 
 	func splitViewControllerDidCollapse(_ svc: UISplitViewController) {
