@@ -1264,7 +1264,16 @@ private extension MainTimelineViewController {
 		defer {
 			rowCountScrolledPast = rowCount
 		}
-		guard rowCount > rowCountScrolledPast, let dataSource else {
+		guard rowCount != rowCountScrolledPast, let dataSource else {
+			return
+		}
+		guard rowCount > rowCountScrolledPast else {
+			// Rows scrolled back into view before marking stay unread.
+			for item in rowCount..<rowCountScrolledPast {
+				if let article = dataSource.itemIdentifier(for: IndexPath(item: item, section: 0)) {
+					articlesPendingMarkReadOnScroll.removeAll { $0 == article }
+				}
+			}
 			return
 		}
 		for item in rowCountScrolledPast..<rowCount {
@@ -1283,6 +1292,11 @@ private extension MainTimelineViewController {
 	}
 
 	@objc func markPendingArticlesReadOnScroll() {
+		// While a finger is down, rows scrolled past can still come back into view.
+		if collectionView?.isTracking == true {
+			perform(#selector(markPendingArticlesReadOnScroll), with: nil, afterDelay: Self.markReadOnScrollDelay)
+			return
+		}
 		let articlesToMark = articlesPendingMarkReadOnScroll
 		articlesPendingMarkReadOnScroll.removeAll()
 		coordinator?.markAllAsRead(articlesToMark)

@@ -1715,7 +1715,16 @@ private extension TimelineViewController {
 		defer {
 			rowCountScrolledPast = rowCount
 		}
+		guard rowCount != rowCountScrolledPast else {
+			return
+		}
 		guard rowCount > rowCountScrolledPast else {
+			// Rows scrolled back into view before marking stay unread.
+			for row in rowCount..<rowCountScrolledPast {
+				if let article = articles.articleAtRow(row) {
+					articlesPendingMarkReadOnScroll.removeAll { $0 == article }
+				}
+			}
 			return
 		}
 		for row in rowCountScrolledPast..<rowCount {
@@ -1734,6 +1743,11 @@ private extension TimelineViewController {
 	}
 
 	@objc func markPendingArticlesReadOnScroll() {
+		// During a trackpad gesture or a scroller drag, rows scrolled past can still come back into view.
+		if isLiveScrolling {
+			perform(#selector(markPendingArticlesReadOnScroll), with: nil, afterDelay: Self.markReadOnScrollDelay)
+			return
+		}
 		let articlesToMark = articlesPendingMarkReadOnScroll
 		articlesPendingMarkReadOnScroll.removeAll()
 		guard let undoManager, let markReadCommand = MarkStatusCommand(initialArticles: articlesToMark, markingRead: true, undoManager: undoManager) else {
