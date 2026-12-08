@@ -8,6 +8,18 @@
 
 
 <item>
+	<title>NetNewsWire 7.4b4</title>
+	<description><![CDATA[
+<ul>
+<li>Stopped marking articles read on scroll while a trackpad scroll or scroller drag is still in progress, and when articles scroll back into view before they would be marked
+</ul>
+	]]></description>
+	<pubDate>Tue, 08 Dec 2026 14:00:00 -0700</pubDate>
+	<enclosure url="https://github.com/Ranchero-Software/NetNewsWire/releases/download/mac-7.4b3/NetNewsWire7.4b3.zip" sparkle:version="7248" sparkle:shortVersionString="7.4b4" length="10810284" type="application/zip" />
+	<sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
+</item>
+
+<item>
 	<title>NetNewsWire 7.4b3</title>
 	<description><![CDATA[
 <ul>
