@@ -1481,7 +1481,6 @@ private extension MainTimelineViewController {
 // MARK: - Notifications API
 private extension MainTimelineViewController {
 	@objc dynamic func unreadCountDidChange(_ notification: Notification) {
-		Self.logger.debug("MainTimelineViewController: unreadCountDidChange")
 		queueUpdateUI()
 	}
 
