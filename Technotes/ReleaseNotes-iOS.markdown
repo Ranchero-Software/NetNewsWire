@@ -1,5 +1,11 @@
 # iOS Release Notes
 
+### 7.4 build 7248 8 Dec 2026 - branch: main tag: iOS-7.4-7248
+
+Stopped marking articles read on scroll while a finger is still on the screen, and when articles scroll back into view before they would be marked
+Kept the timeline’s selected article in place when the iPad sidebar shows or hides. Thanks to Dave Marquard for this fix!
+Fixed the spacing to the right of the feed icon in Settings > Dinosaurs
+
 ### 7.4 build 7247 7 Dec 2026 - branch: main tag: iOS-7.4-7247
 
 Made cleaning up the timeline (Mark All as Read with the read filter on, or turning on the read filter) remove the selected article too, if it’s read
