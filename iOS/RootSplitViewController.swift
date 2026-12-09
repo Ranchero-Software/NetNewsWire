@@ -14,7 +14,13 @@ final class RootSplitViewController: UISplitViewController {
 	var coordinator: SceneCoordinator!
 
 	/// True during rotation, window resizes, and background snapshots, when UIKit changes the display mode on its own.
-	private(set) var isTransitioningSize = false
+	/// Also true when the view’s size differs from its last layout, which covers resizes that skip `viewWillTransition`.
+	var isSizeChanging: Bool {
+		isTransitioningSize || view.bounds.size != lastLayoutSize
+	}
+
+	private var isTransitioningSize = false
+	private var lastLayoutSize = CGSize.zero
 
 	override var prefersStatusBarHidden: Bool {
 		return coordinator.prefersStatusBarHidden
@@ -27,6 +33,11 @@ final class RootSplitViewController: UISplitViewController {
 	override func viewDidAppear(_ animated: Bool) {
 		super.viewDidAppear(animated)
 		coordinator.resetFocus()
+	}
+
+	override func viewDidLayoutSubviews() {
+		super.viewDidLayoutSubviews()
+		lastLayoutSize = view.bounds.size
 	}
 
 	override func viewWillTransition(to size: CGSize, with transitionCoordinator: UIViewControllerTransitionCoordinator) {
