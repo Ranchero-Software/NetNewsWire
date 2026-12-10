@@ -959,6 +959,8 @@ private extension MainTimelineViewController {
 		config.itemSeparatorHandler = { [weak self] indexPath, sectionSeparatorConfiguration in
 			var separatorConfiguration = sectionSeparatorConfiguration
 			separatorConfiguration.topSeparatorVisibility = .hidden
+			// Ends where the text does. The default adds the trailing safe area, which the section’s insets already leave out.
+			separatorConfiguration.bottomSeparatorInsets.trailing = MainTimelineDefaultCellLayout.cellPadding.right
 			if let collectionView = self?.collectionView, indexPath.item == collectionView.numberOfItems(inSection: indexPath.section) - 1 {
 				separatorConfiguration.bottomSeparatorVisibility = .hidden
 			}
@@ -1099,21 +1101,24 @@ private extension MainTimelineViewController {
 			/// Note to future self: apply insets that affect cell width
 			/// calculations (leading swipe actions with sidebar visible)
 			let sidebarOverlapWidth = layoutEnvironment.container.contentInsets.leading
+			// The trailing safe area, such as the vertical bar on iPhone Duo’s outer screen in portrait.
+			let trailingOverlapWidth = layoutEnvironment.container.contentInsets.trailing
 			// container.contentSize includes the width under the sidebar.
-			let remainingWidth = layoutEnvironment.container.contentSize.width - sidebarOverlapWidth
+			let remainingWidth = layoutEnvironment.container.contentSize.width - sidebarOverlapWidth - trailingOverlapWidth
 			let leadingInset = remainingWidth > 0 ? sidebarOverlapWidth : 0
+			let trailingInset = remainingWidth > 0 ? trailingOverlapWidth : 0
 			section.contentInsets = NSDirectionalEdgeInsets(
 				top: 0,
 				leading: leadingInset,
 				bottom: 0,
-				trailing: 0
+				trailing: trailingInset
 			)
 
 			for boundarySupplementaryItem in section.boundarySupplementaryItems {
 				// Plain lists pin footers to the visible area. The footer belongs after the last row.
 				boundarySupplementaryItem.pinToVisibleBounds = false
 				// The section’s inset doesn’t apply to the footer, so it gets its own, to keep it out from under the sidebar.
-				boundarySupplementaryItem.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: leadingInset, bottom: 0, trailing: 0)
+				boundarySupplementaryItem.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: leadingInset, bottom: 0, trailing: trailingInset)
 			}
 
 			return section
