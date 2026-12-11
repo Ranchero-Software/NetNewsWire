@@ -51,6 +51,9 @@ final class MainTimelineViewController: UIViewController, UndoableCommandRunner 
 	}
 	/// When marking read on scroll, the footer after the last row is as tall as the area between the navigation bar and the toolbar, so every row can scroll under the navigation bar.
 	private var scrolledPastFooterHeight: CGFloat = 0
+	/// The collection view’s safe area, rounded, which the section stays out of. The layout reads it here instead of from its environment:
+	/// while the sidebar slides in, the safe area changes by tiny fractions, and each change makes the layout re-estimate every row’s height, so the rows jump.
+	private var sectionSafeAreaInsets = NSDirectionalEdgeInsets.zero
 	/// The article whose row was just swiped to change its status.
 	private var swipedArticleID: String?
 	private lazy var feedTapGestureRecognizer = UITapGestureRecognizer(target: self, action: #selector(showFeedInspector(_:)))
@@ -272,6 +275,7 @@ final class MainTimelineViewController: UIViewController, UndoableCommandRunner 
 
 	override func viewDidLayoutSubviews() {
 		super.viewDidLayoutSubviews()
+		updateSectionSafeAreaInsets()
 		updateToolbarProgressView()
 		updateNextUnreadFooterHeight()
 		coordinator?.timelineDidLayout()
@@ -1051,20 +1055,18 @@ private extension MainTimelineViewController {
 		collectionView?.refreshControl?.addTarget(self, action: #selector(refreshAccounts(_:)), for: .valueChanged)
 		collectionView?.contentInsetAdjustmentBehavior = .automatic
 
-		let layout = UICollectionViewCompositionalLayout { _, layoutEnvironment in
+		let layout = UICollectionViewCompositionalLayout { [weak self] _, layoutEnvironment in
 			let listConfig = config
 
 			let section = NSCollectionLayoutSection.list(using: listConfig, layoutEnvironment: layoutEnvironment)
 
 			/// Note to future self: apply insets that affect cell width
 			/// calculations (leading swipe actions with sidebar visible)
-			let sidebarOverlapWidth = layoutEnvironment.container.contentInsets.leading
-			// The trailing safe area, such as the vertical bar on iPhone Duo’s outer screen in portrait.
-			let trailingOverlapWidth = layoutEnvironment.container.contentInsets.trailing
-			// container.contentSize includes the width under the sidebar.
-			let remainingWidth = layoutEnvironment.container.contentSize.width - sidebarOverlapWidth - trailingOverlapWidth
-			let leadingInset = remainingWidth > 0 ? sidebarOverlapWidth : 0
-			let trailingInset = remainingWidth > 0 ? trailingOverlapWidth : 0
+			// The safe area, such as the vertical bar on iPhone Duo’s outer screen in portrait.
+			let safeArea = self?.sectionSafeAreaInsets ?? .zero
+			let remainingWidth = layoutEnvironment.container.contentSize.width - safeArea.leading - safeArea.trailing
+			let leadingInset = remainingWidth > 0 ? safeArea.leading : 0
+			let trailingInset = remainingWidth > 0 ? safeArea.trailing : 0
 			section.contentInsets = NSDirectionalEdgeInsets(
 				top: 0,
 				leading: leadingInset,
@@ -1081,7 +1083,8 @@ private extension MainTimelineViewController {
 
 			return section
 		}
-		layout.configuration.contentInsetsReference = .safeArea
+		// The section gets the safe area from sectionSafeAreaInsets.
+		layout.configuration.contentInsetsReference = .none
 		collectionView?.collectionViewLayout = layout
 	}
 
@@ -1357,6 +1360,25 @@ private extension MainTimelineViewController {
 		for case let footerView as MainTimelineNextUnreadFooterView in collectionView.visibleSupplementaryViews(ofKind: UICollectionView.elementKindSectionFooter) {
 			collectionView.scrollRectToVisible(footerView.convert(footerView.buttonFrame, to: collectionView), animated: true)
 		}
+	}
+
+	func updateSectionSafeAreaInsets() {
+		guard let collectionView else {
+			return
+		}
+		let safeArea = collectionView.safeAreaInsets
+		let isRightToLeft = collectionView.effectiveUserInterfaceLayoutDirection == .rightToLeft
+		let insets = NSDirectionalEdgeInsets(
+			top: 0,
+			leading: (isRightToLeft ? safeArea.right : safeArea.left).rounded(),
+			bottom: 0,
+			trailing: (isRightToLeft ? safeArea.left : safeArea.right).rounded()
+		)
+		guard insets != sectionSafeAreaInsets else {
+			return
+		}
+		sectionSafeAreaInsets = insets
+		collectionView.collectionViewLayout.invalidateLayout()
 	}
 
 	/// The footer’s height depends on the Mark as Read setting.
