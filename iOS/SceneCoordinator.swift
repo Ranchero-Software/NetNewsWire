@@ -1818,6 +1818,28 @@ struct SidebarItemNode: Hashable, Sendable {
 		UIApplication.shared.open(url, options: [:])
 	}
 
+	/// Opens the current article where the Open Links in NetNewsWire setting says,
+	/// or the other way when `invertingBrowserPreference` is true.
+	func openCurrentArticleLink(invertingBrowserPreference: Bool = false) {
+		if AppDefaults.useSystemBrowser != invertingBrowserPreference {
+			showBrowserForCurrentArticle()
+		} else {
+			articleViewController?.openInSafariViewController()
+		}
+	}
+
+	func findInArticle() {
+		articleViewController?.find(nil)
+	}
+
+	func findNextInArticle() {
+		articleViewController?.findNext(nil)
+	}
+
+	func findPreviousInArticle() {
+		articleViewController?.findPrevious(nil)
+	}
+
 	func showInAppBrowser() {
 		if currentArticle != nil {
 			articleViewController?.openInAppBrowser()

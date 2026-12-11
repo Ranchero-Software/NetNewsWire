@@ -727,6 +727,9 @@
     "Get Info" : {
       "comment" : "Get Info"
     },
+    "Go" : {
+      "comment" : "Command"
+    },
     "Go To All Unread" : {
       "comment" : "Go To All Unread"
     },
@@ -1114,6 +1117,9 @@
     "Open in Browser in Foreground" : {
       "comment" : "Open in Browser in Foreground menu item title"
     },
+    "Open in NetNewsWire" : {
+      "comment" : "Command"
+    },
     "Open Links in NetNewsWire" : {
       "comment" : "Open Links in NetNewsWire"
     },
@@ -1435,6 +1441,9 @@
     },
     "Some content, such as videos and embedded social media posts, may require JavaScript to work correctly." : {
       "comment" : "Some content, such as videos and embedded social media posts, may require JavaScript to work correctly."
+    },
+    "Sort Articles By" : {
+      "comment" : "Command"
     },
     "Sort Oldest to Newest" : {
       "comment" : "Sort Oldest to Newest"

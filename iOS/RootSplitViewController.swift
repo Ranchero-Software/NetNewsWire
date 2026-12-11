@@ -124,13 +124,7 @@ final class RootSplitViewController: UISplitViewController {
 			}
 		}
 
-		// Anchor to the Mark All as Read button (keyboard shortcut has no source view).
-		// <https://github.com/Ranchero-Software/NetNewsWire/issues/5370>
-		if let markAllAsReadButton = (viewController(for: .supplementary) as? MainTimelineViewController)?.markAllAsReadButton {
-			MarkAsReadAlertController.confirm(self, confirmTitle: title, sourceType: markAllAsReadButton, completion: completion)
-		} else {
-			MarkAsReadAlertController.confirm(self, confirmTitle: title, sourceType: view as UIView, completion: completion)
-		}
+		confirmMarkAllAsRead(title: title, completion: completion)
 	}
 
 	@objc func markAboveAsRead(_ sender: Any?) {
@@ -154,7 +148,17 @@ final class RootSplitViewController: UISplitViewController {
 	}
 
 	@objc func openInBrowser(_ sender: Any?) {
-		coordinator.showBrowserForCurrentArticle()
+		coordinator.openCurrentArticleLink()
+	}
+
+	/// The Article menu's Open in Browser has its own action because the sidebar has
+	/// its own openInBrowser (B opens the selected feed's home page there).
+	@objc func openArticleInBrowser(_ sender: Any?) {
+		coordinator.openCurrentArticleLink()
+	}
+
+	@objc func openInBrowserUsingOppositeOfSettings(_ sender: Any?) {
+		coordinator.openCurrentArticleLink(invertingBrowserPreference: true)
 	}
 
 	@objc func openInAppBrowser(_ sender: Any?) {
@@ -215,5 +219,134 @@ final class RootSplitViewController: UISplitViewController {
 
 	@objc func toggleStarred(_ sender: Any?) {
 		coordinator.toggleStarredForCurrentArticle()
+	}
+
+	@objc func markAllAsRead(_ sender: Any?) {
+		let title = NSLocalizedString("Mark All as Read", comment: "Command")
+
+		// Capture the articles before the confirmation alert, so switching folders
+		// while it's up can't mark the wrong folder.
+		// <https://github.com/Ranchero-Software/NetNewsWire/issues/5359>
+		let articlesToMark = coordinator.articles
+
+		confirmMarkAllAsRead(title: title) { [weak self] in
+			self?.coordinator.markAsReadAndShowSidebar(articlesToMark)
+		}
+	}
+
+	@objc func sortByNewestArticleOnTop(_ sender: Any?) {
+		AppDefaults.timelineSortDirection = .orderedDescending
+	}
+
+	@objc func sortByOldestArticleOnTop(_ sender: Any?) {
+		AppDefaults.timelineSortDirection = .orderedAscending
+	}
+
+	@objc func groupByFeedToggled(_ sender: Any?) {
+		AppDefaults.timelineGroupByFeed.toggle()
+	}
+
+	@objc func showFeedInspector(_ sender: Any?) {
+		coordinator.showFeedInspector()
+	}
+
+	// Find in Article works from any column, not just when the article has focus.
+	override func find(_ sender: Any?) {
+		coordinator.findInArticle()
+	}
+
+	override func findNext(_ sender: Any?) {
+		coordinator.findNextInArticle()
+	}
+
+	override func findPrevious(_ sender: Any?) {
+		coordinator.findPreviousInArticle()
+	}
+
+	// MARK: - Mark All as Read Confirmation
+
+	/// Anchors the confirmation to the Mark All as Read button when the timeline is
+	/// showing one. Menu items and keyboard shortcuts have no source view, so they
+	/// fall back to the split view.
+	/// <https://github.com/Ranchero-Software/NetNewsWire/issues/5370>
+	private func confirmMarkAllAsRead(title: String, completion: @escaping () -> Void) {
+		if let markAllAsReadButton = (viewController(for: .supplementary) as? MainTimelineViewController)?.markAllAsReadButton {
+			MarkAsReadAlertController.confirm(self, confirmTitle: title, sourceType: markAllAsReadButton, completion: completion)
+		} else {
+			MarkAsReadAlertController.confirm(self, confirmTitle: title, sourceType: view as UIView, completion: completion)
+		}
+	}
+
+	// MARK: - Menu Validation
+
+	/// The open-link commands follow the Open Links in NetNewsWire setting, so their titles do too.
+	private static func openLinkTitle(useSystemBrowser: Bool) -> String {
+		useSystemBrowser ?
+			NSLocalizedString("Open in Browser", comment: "Command") :
+			NSLocalizedString("Open in NetNewsWire", comment: "Command")
+	}
+
+	override func canPerformAction(_ action: Selector, withSender sender: Any?) -> Bool {
+		switch action {
+		case #selector(toggleRead(_:)), #selector(toggleStarred(_:)), #selector(toggleReaderView(_:)),
+			 #selector(find(_:)), #selector(findNext(_:)), #selector(findPrevious(_:)),
+			 #selector(openInBrowser(_:)), #selector(openArticleInBrowser(_:)), #selector(openInBrowserUsingOppositeOfSettings(_:)):
+			return coordinator.currentArticle != nil
+		case #selector(markAboveAsRead(_:)):
+			guard let currentArticle = coordinator.currentArticle else {
+				return false
+			}
+			return coordinator.canMarkAboveAsRead(for: currentArticle)
+		case #selector(markBelowAsRead(_:)):
+			guard let currentArticle = coordinator.currentArticle else {
+				return false
+			}
+			return coordinator.canMarkBelowAsRead(for: currentArticle)
+		case #selector(nextUnread(_:)):
+			return coordinator.isNextUnreadAvailable
+		case #selector(markAllAsRead(_:)):
+			return coordinator.isTimelineUnreadAvailable
+		case #selector(showFeedInspector(_:)):
+			return coordinator.timelineFeed is Feed || coordinator.currentArticle?.feed != nil
+		case #selector(goToToday(_:)):
+			return SmartFeedsController.shared.isShown(SmartFeedsController.shared.todayFeed)
+		case #selector(goToAllUnread(_:)):
+			return SmartFeedsController.shared.isShown(SmartFeedsController.shared.unreadFeed)
+		case #selector(goToStarred(_:)):
+			return SmartFeedsController.shared.isShown(SmartFeedsController.shared.starredFeed)
+		default:
+			return super.canPerformAction(action, withSender: sender)
+		}
+	}
+
+	override func validate(_ command: UICommand) {
+		super.validate(command)
+
+		switch command.action {
+		case #selector(toggleRead(_:)):
+			command.title = coordinator.currentArticle?.status.read ?? false ?
+				NSLocalizedString("Mark as Unread", comment: "Command") :
+				NSLocalizedString("Mark as Read", comment: "Command")
+		case #selector(toggleStarred(_:)):
+			command.title = coordinator.currentArticle?.status.starred ?? false ?
+				NSLocalizedString("Mark as Unstarred", comment: "Command") :
+				NSLocalizedString("Mark as Starred", comment: "Command")
+		case #selector(openArticleInBrowser(_:)):
+			command.title = Self.openLinkTitle(useSystemBrowser: AppDefaults.useSystemBrowser)
+		case #selector(openInBrowserUsingOppositeOfSettings(_:)):
+			command.title = Self.openLinkTitle(useSystemBrowser: !AppDefaults.useSystemBrowser)
+		case #selector(groupByFeedToggled(_:)):
+			command.state = AppDefaults.timelineGroupByFeed ? .on : .off
+		case #selector(sortByNewestArticleOnTop(_:)):
+			command.state = AppDefaults.timelineSortDirection == .orderedDescending ? .on : .off
+		case #selector(sortByOldestArticleOnTop(_:)):
+			command.state = AppDefaults.timelineSortDirection == .orderedAscending ? .on : .off
+		case #selector(toggleReadArticlesFilter(_:)):
+			command.state = coordinator.isReadArticlesFiltered ? .on : .off
+		case #selector(toggleReadFeedsFilter(_:)):
+			command.state = coordinator.isReadFeedsFiltered ? .on : .off
+		default:
+			break
+		}
 	}
 }
