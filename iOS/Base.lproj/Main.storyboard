@@ -127,7 +127,7 @@
                             <constraint firstItem="YPO-ig-3vA" firstAttribute="bottom" secondItem="NY8-Yd-8Av" secondAttribute="bottom" id="7EU-A0-Ody"/>
                             <constraint firstAttribute="trailing" secondItem="YPO-ig-3vA" secondAttribute="trailing" id="I7G-14-m0e"/>
                             <constraint firstAttribute="top" secondItem="YPO-ig-3vA" secondAttribute="top" id="iLe-Hu-UHs"/>
-                            <constraint firstItem="YPO-ig-3vA" firstAttribute="leading" secondItem="NY8-Yd-8Av" secondAttribute="leading" id="pjD-oI-QEj"/>
+                            <constraint firstItem="YPO-ig-3vA" firstAttribute="leading" secondItem="woz-CC-xTu" secondAttribute="leading" id="pjD-oI-QEj"/>
                         </constraints>
                     </view>
                     <toolbarItems>

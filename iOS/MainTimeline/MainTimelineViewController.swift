@@ -51,6 +51,9 @@ final class MainTimelineViewController: UIViewController, UndoableCommandRunner 
 	}
 	/// When marking read on scroll, the footer after the last row is as tall as the area between the navigation bar and the toolbar, so every row can scroll under the navigation bar.
 	private var scrolledPastFooterHeight: CGFloat = 0
+	/// The collection view’s safe area, rounded, which the section stays out of. The layout reads it here instead of from its environment:
+	/// while the sidebar slides in, the safe area changes by tiny fractions, and each change makes the layout re-estimate every row’s height, so the rows jump.
+	private var sectionSafeAreaInsets = NSDirectionalEdgeInsets.zero
 	/// The article whose row was just swiped to change its status.
 	private var swipedArticleID: String?
 	private lazy var feedTapGestureRecognizer = UITapGestureRecognizer(target: self, action: #selector(showFeedInspector(_:)))
@@ -272,6 +275,7 @@ final class MainTimelineViewController: UIViewController, UndoableCommandRunner 
 
 	override func viewDidLayoutSubviews() {
 		super.viewDidLayoutSubviews()
+		updateSectionSafeAreaInsets()
 		updateToolbarProgressView()
 		updateNextUnreadFooterHeight()
 		coordinator?.timelineDidLayout()
@@ -847,48 +851,6 @@ extension MainTimelineViewController {
 	func splitViewStateDidChange() {
 		updateVisibleCellConfigurations()
 	}
-
-	/// Showing or hiding the sidebar changes the timeline’s leading inset, so the list layout
-	/// goes back to estimated heights for rows that aren’t on screen. The content offset stays
-	/// the same, so a long timeline jumps. Keep the selected row, or else the top visible row,
-	/// where it was.
-	func preserveScrollPosition(alongside transitionCoordinator: UIViewControllerTransitionCoordinator?) {
-		guard isViewLoaded, let collectionView, let dataSource else {
-			return
-		}
-		let visibleBounds = collectionView.bounds.inset(by: collectionView.adjustedContentInset)
-		let indexPaths = (collectionView.indexPathsForSelectedItems ?? []) + collectionView.indexPathsForVisibleItems.sorted()
-		guard let indexPath = indexPaths.first(where: { collectionView.layoutAttributesForItem(at: $0)?.frame.intersects(visibleBounds) == true }),
-			  let article = dataSource.itemIdentifier(for: indexPath),
-			  let frame = collectionView.layoutAttributesForItem(at: indexPath)?.frame else {
-			return
-		}
-		let distanceFromTop = frame.minY - visibleBounds.minY
-		if let transitionCoordinator {
-			transitionCoordinator.animate(alongsideTransition: { [weak self] _ in
-				self?.scrollArticle(article, toDistanceFromTop: distanceFromTop)
-			}, completion: { [weak self] _ in
-				self?.scrollArticle(article, toDistanceFromTop: distanceFromTop)
-			})
-		} else {
-			DispatchQueue.main.async { [weak self] in
-				self?.scrollArticle(article, toDistanceFromTop: distanceFromTop)
-			}
-		}
-	}
-
-	private func scrollArticle(_ article: Article, toDistanceFromTop distanceFromTop: CGFloat) {
-		guard let collectionView, let indexPath = dataSource?.indexPath(for: article) else {
-			return
-		}
-		collectionView.layoutIfNeeded()
-		guard let frame = collectionView.layoutAttributesForItem(at: indexPath)?.frame else {
-			return
-		}
-		let insets = collectionView.adjustedContentInset
-		let maxOffsetY = max(-insets.top, collectionView.contentSize.height + insets.bottom - collectionView.bounds.height)
-		collectionView.contentOffset.y = min(max(frame.minY - distanceFromTop - insets.top, -insets.top), maxOffsetY)
-	}
 }
 
 // MARK: Private API
@@ -959,6 +921,8 @@ private extension MainTimelineViewController {
 		config.itemSeparatorHandler = { [weak self] indexPath, sectionSeparatorConfiguration in
 			var separatorConfiguration = sectionSeparatorConfiguration
 			separatorConfiguration.topSeparatorVisibility = .hidden
+			// Ends where the text does. The default adds the trailing safe area, which the section’s insets already leave out.
+			separatorConfiguration.bottomSeparatorInsets.trailing = MainTimelineDefaultCellLayout.cellPadding.right
 			if let collectionView = self?.collectionView, indexPath.item == collectionView.numberOfItems(inSection: indexPath.section) - 1 {
 				separatorConfiguration.bottomSeparatorVisibility = .hidden
 			}
@@ -1091,34 +1055,36 @@ private extension MainTimelineViewController {
 		collectionView?.refreshControl?.addTarget(self, action: #selector(refreshAccounts(_:)), for: .valueChanged)
 		collectionView?.contentInsetAdjustmentBehavior = .automatic
 
-		let layout = UICollectionViewCompositionalLayout { _, layoutEnvironment in
+		let layout = UICollectionViewCompositionalLayout { [weak self] _, layoutEnvironment in
 			let listConfig = config
 
 			let section = NSCollectionLayoutSection.list(using: listConfig, layoutEnvironment: layoutEnvironment)
 
 			/// Note to future self: apply insets that affect cell width
 			/// calculations (leading swipe actions with sidebar visible)
-			let sidebarOverlapWidth = layoutEnvironment.container.contentInsets.leading
-			// container.contentSize includes the width under the sidebar.
-			let remainingWidth = layoutEnvironment.container.contentSize.width - sidebarOverlapWidth
-			let leadingInset = remainingWidth > 0 ? sidebarOverlapWidth : 0
+			// The safe area, such as the vertical bar on iPhone Duo’s outer screen in portrait.
+			let safeArea = self?.sectionSafeAreaInsets ?? .zero
+			let remainingWidth = layoutEnvironment.container.contentSize.width - safeArea.leading - safeArea.trailing
+			let leadingInset = remainingWidth > 0 ? safeArea.leading : 0
+			let trailingInset = remainingWidth > 0 ? safeArea.trailing : 0
 			section.contentInsets = NSDirectionalEdgeInsets(
 				top: 0,
 				leading: leadingInset,
 				bottom: 0,
-				trailing: 0
+				trailing: trailingInset
 			)
 
 			for boundarySupplementaryItem in section.boundarySupplementaryItems {
 				// Plain lists pin footers to the visible area. The footer belongs after the last row.
 				boundarySupplementaryItem.pinToVisibleBounds = false
 				// The section’s inset doesn’t apply to the footer, so it gets its own, to keep it out from under the sidebar.
-				boundarySupplementaryItem.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: leadingInset, bottom: 0, trailing: 0)
+				boundarySupplementaryItem.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: leadingInset, bottom: 0, trailing: trailingInset)
 			}
 
 			return section
 		}
-		layout.configuration.contentInsetsReference = .safeArea
+		// The section gets the safe area from sectionSafeAreaInsets.
+		layout.configuration.contentInsetsReference = .none
 		collectionView?.collectionViewLayout = layout
 	}
 
@@ -1394,6 +1360,25 @@ private extension MainTimelineViewController {
 		for case let footerView as MainTimelineNextUnreadFooterView in collectionView.visibleSupplementaryViews(ofKind: UICollectionView.elementKindSectionFooter) {
 			collectionView.scrollRectToVisible(footerView.convert(footerView.buttonFrame, to: collectionView), animated: true)
 		}
+	}
+
+	func updateSectionSafeAreaInsets() {
+		guard let collectionView else {
+			return
+		}
+		let safeArea = collectionView.safeAreaInsets
+		let isRightToLeft = collectionView.effectiveUserInterfaceLayoutDirection == .rightToLeft
+		let insets = NSDirectionalEdgeInsets(
+			top: 0,
+			leading: (isRightToLeft ? safeArea.right : safeArea.left).rounded(),
+			bottom: 0,
+			trailing: (isRightToLeft ? safeArea.left : safeArea.right).rounded()
+		)
+		guard insets != sectionSafeAreaInsets else {
+			return
+		}
+		sectionSafeAreaInsets = insets
+		collectionView.collectionViewLayout.invalidateLayout()
 	}
 
 	/// The footer’s height depends on the Mark as Read setting.
