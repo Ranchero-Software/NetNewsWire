@@ -297,8 +297,13 @@ private extension ArticleRenderer {
 		var attachments = (article.attachments ?? []).filter { !SignificantImageFilter.isPlaceholder(urlString: $0.url) }
 		// A sync service’s thumbnail is its crop of the article image, so it’s a placeholder too.
 		let hasPlaceholderImage = SignificantImageFilter.isPlaceholder(urlString: article.imageLink ?? "")
-		let imageLink = hasPlaceholderImage ? nil : article.imageLink
-		let thumbnailLink = hasPlaceholderImage ? nil : article.thumbnailLink
+		// Reader view shows the web page’s images, which are other sizes and crops of the feed’s images, at URLs that don’t match.
+		let showsFeedImages = extractedArticle == nil || bodyImageIdentities.isEmpty
+		if !showsFeedImages {
+			attachments.removeAll { $0.displayMedium == .image }
+		}
+		let imageLink = hasPlaceholderImage || !showsFeedImages ? nil : article.imageLink
+		let thumbnailLink = hasPlaceholderImage || !showsFeedImages ? nil : article.thumbnailLink
 		// Feedbin’s image is also the timeline thumbnail, so it’s shown instead of the feed’s image enclosure.
 		if article.account?.type == .feedbin, let imageLink, !imageLink.isEmpty {
 			attachments.removeAll { $0.displayMedium == .image }
