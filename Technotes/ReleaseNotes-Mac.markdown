@@ -1,5 +1,9 @@
 # Mac Release Notes
 
+### 7.4b5 7249 14 Dec 2026 - branch: main tag: mac-7.4b5
+
+Stopped showing the feed’s image in Reader View when the web page has its own images, which avoids one of the major causes of showing the same image twice
+
 ### 7.4b4 7248 8 Dec 2026 - branch: main tag: mac-7.4b4
 
 Stopped marking articles read on scroll while a trackpad scroll or scroller drag is still in progress, and when articles scroll back into view before they would be marked
