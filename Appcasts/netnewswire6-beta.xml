@@ -8,6 +8,18 @@
 
 
 <item>
+	<title>NetNewsWire 7.4b5</title>
+	<description><![CDATA[
+<ul>
+<li>Stopped showing the feed’s image in Reader View when the web page has its own images, which avoids one of the major causes of showing the same image twice
+</ul>
+	]]></description>
+	<pubDate>Mon, 14 Dec 2026 20:35:00 -0800</pubDate>
+	<enclosure url="https://github.com/Ranchero-Software/NetNewsWire/releases/download/mac-7.4b5/NetNewsWire7.4b5.zip" sparkle:version="7249" sparkle:shortVersionString="7.4b5" length="10813291" type="application/zip" />
+	<sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
+</item>
+
+<item>
 	<title>NetNewsWire 7.4b4</title>
 	<description><![CDATA[
 <ul>
