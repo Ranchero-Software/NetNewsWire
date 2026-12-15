@@ -1,5 +1,14 @@
 # iOS Release Notes
 
+### 7.4 build 7250 14 Dec 2026 - branch: main tag: iOS-7.4-7250
+
+Made the last articles in the timeline get marked read when they’re shown, rather than scrolled past, when marking read on scroll is on — and removed the extra space after the last article
+Stopped showing the feed’s image in Reader View when the web page has its own images, which avoids one of the major causes of showing the same image twice
+Made Reader View available in the toolbar’s overflow menu when there isn’t room for its button
+Fixed bug where the article view’s scroll indicator was dark in dark mode
+Fixed bug in Add Feed where the cursor jumped to the end of the text on the first edit
+Fixed bug on iPad where resizing the window could change the saved sidebar setting
+
 ### 7.4 build 7248 8 Dec 2026 - branch: main tag: iOS-7.4-7248
 
 Stopped marking articles read on scroll while a finger is still on the screen, and when articles scroll back into view before they would be marked
