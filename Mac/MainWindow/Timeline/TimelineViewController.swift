@@ -19,8 +19,6 @@ import RSWeb
 	func timelineRequestedFeedSelection(_: TimelineViewController, feed: Feed)
 	func timelineInvalidatedRestorationState(_: TimelineViewController)
 	func timelineRequestedSortChange(_: TimelineViewController, parameters: ArticleSortParameters)
-	func timelineNextSidebarItemWithUnreadArticles(_: TimelineViewController) -> SidebarItem?
-	func timelineRequestedSidebarItemSelection(_: TimelineViewController, sidebarItem: SidebarItem)
 }
 
 enum TimelineShowFeedName: Sendable {
@@ -70,7 +68,6 @@ final class TimelineViewController: NSViewController, UndoableCommandRunner, Unr
 			if !representedObjectArraysAreEqual(oldValue, representedObjects) {
 				seedReadFilterForFolders()
 				unreadCount = 0
-				updateNextUnreadFooter()
 
 				selectionDidChange(nil)
 				if showsSearchResults {
@@ -296,9 +293,6 @@ final class TimelineViewController: NSViewController, UndoableCommandRunner, Unr
 	private var articlesPendingMarkReadOnScroll = [Article]()
 	/// Marking waits for a pause in scrolling, so one Undo restores what one stretch of scrolling marked.
 	private static let markReadOnScrollDelay: TimeInterval = 0.5
-	private let nextUnreadFooterView = TimelineNextUnreadFooterView()
-	/// Shown in the footer after the last row. Nil hides the footer.
-	private var nextSidebarItemWithUnreadArticles: SidebarItem?
 	/// How much of a row must be under the toolbar or above it to count as scrolled past.
 	private static let scrolledPastFraction: CGFloat = 0.75
 
@@ -344,13 +338,6 @@ final class TimelineViewController: NSViewController, UndoableCommandRunner, Unr
 		tableView.rowHeightDelegate = self
 		tableView.style = .inset
 		tableView.gridColor = .separatorColor
-		nextUnreadFooterView.action = { [weak self] in
-			self?.selectNextSidebarItemWithUnreadArticles()
-		}
-		nextUnreadFooterView.returnFocus = { [weak self] in
-			self?.focusTableView()
-		}
-		updateNextUnreadFooterInstallation()
 
 		standardColumn = tableView.tableColumns.first
 		configureTableView(for: layout)
@@ -381,7 +368,6 @@ final class TimelineViewController: NSViewController, UndoableCommandRunner, Unr
 			NotificationCenter.default.addObserver(self, selector: #selector(handleTimelineFeedNameAndDateAboveTitleDidChange(_:)), name: .timelineFeedNameAndDateAboveTitleDidChange, object: nil)
 			NotificationCenter.default.addObserver(self, selector: #selector(handleTimelineFadeReadArticlesDidChange(_:)), name: .timelineFadeReadArticlesDidChange, object: nil)
 			NotificationCenter.default.addObserver(self, selector: #selector(handleMarkReadBehaviorDidChange(_:)), name: .markReadBehaviorDidChange, object: nil)
-			NotificationCenter.default.addObserver(self, selector: #selector(handleUnreadCountDidChange(_:)), name: .UnreadCountDidChange, object: nil)
 			if let scrollView = tableView.enclosingScrollView {
 				NotificationCenter.default.addObserver(self, selector: #selector(handleBoundsDidChange(_:)), name: NSView.boundsDidChangeNotification, object: scrollView.contentView)
 				NotificationCenter.default.addObserver(self, selector: #selector(handleWillStartLiveScroll(_:)), name: NSScrollView.willStartLiveScrollNotification, object: scrollView)
@@ -599,10 +585,6 @@ final class TimelineViewController: NSViewController, UndoableCommandRunner, Unr
 		}
 
 		let tableMaxIndex = tableView.numberOfRows - 1
-		// Down Arrow from the last row moves on to the Next button, when it’s showing.
-		if firstSelectedRow == tableMaxIndex, layout == .standard, nextUnreadFooterView.focusButton() {
-			return
-		}
 		let nextRowIndex = firstSelectedRow + 1
 		if nextRowIndex >= tableMaxIndex {
 			tableView.scrollTo(row: tableMaxIndex, extraHeight: 0)
@@ -926,11 +908,6 @@ final class TimelineViewController: NSViewController, UndoableCommandRunner, Unr
 
 	@objc func handleMarkReadBehaviorDidChange(_ notification: Notification) {
 		markReadBehavior = AppDefaults.markReadBehavior
-	}
-
-	/// The sidebar updates on the same notification, so the footer waits until it has.
-	@objc func handleUnreadCountDidChange(_ notification: Notification) {
-		queueUpdateNextUnreadFooter()
 	}
 
 	@objc func handleBoundsDidChange(_ notification: Notification) {
@@ -1596,67 +1573,6 @@ extension TimelineViewController: NSTableViewDelegate {
 	}
 }
 
-// MARK: - Next Unread Footer
-
-private extension TimelineViewController {
-
-	func queueUpdateNextUnreadFooter() {
-		NSObject.cancelPreviousPerformRequests(withTarget: self, selector: #selector(updateNextUnreadFooterAfterDelay), object: nil)
-		perform(#selector(updateNextUnreadFooterAfterDelay), with: nil, afterDelay: 0)
-	}
-
-	@objc func updateNextUnreadFooterAfterDelay() {
-		updateNextUnreadFooter()
-	}
-
-	/// Only the standard layout has the footer.
-	func updateNextUnreadFooterInstallation() {
-		tableView.footerView = layout == .standard ? nextUnreadFooterView : nil
-		updateNextUnreadFooter()
-	}
-
-	/// The footer shows when another feed or folder has unread articles.
-	func updateNextUnreadFooter() {
-		guard isViewLoaded, layout == .standard else {
-			return
-		}
-		var sidebarItem: SidebarItem?
-		if AppDefaults.timelineShowNextFeedButton, let representedObjects, !representedObjects.isEmpty, let nextSidebarItem = delegate?.timelineNextSidebarItemWithUnreadArticles(self) {
-			let isCurrentTimeline = representedObjects.contains { ($0 as? SidebarItem)?.sidebarItemID == nextSidebarItem.sidebarItemID }
-			if !isCurrentTimeline {
-				sidebarItem = nextSidebarItem
-			}
-		}
-		nextSidebarItemWithUnreadArticles = sidebarItem
-
-		if let sidebarItem {
-			// No unread count — the sidebar, usually visible on Mac, already shows it.
-			let titleFormat = NSLocalizedString("Next: %@", comment: "Button after the last article: goes to the next feed or folder with unread articles")
-			nextUnreadFooterView.title = String(format: titleFormat, sidebarItem.nameForDisplay)
-		}
-		if sidebarItem == nil, nextUnreadFooterView.buttonHasKeyboardFocus {
-			focusTableView()
-		}
-		nextUnreadFooterView.isHidden = sidebarItem == nil
-		tableView.footerViewDidChange()
-	}
-
-	func selectNextSidebarItemWithUnreadArticles() {
-		guard let nextSidebarItemWithUnreadArticles else {
-			return
-		}
-		// Keyboard focus goes back to the timeline, which now shows the next feed or folder.
-		if nextUnreadFooterView.buttonHasKeyboardFocus {
-			focusTableView()
-		}
-		delegate?.timelineRequestedSidebarItemSelection(self, sidebarItem: nextSidebarItemWithUnreadArticles)
-	}
-
-	func focusTableView() {
-		tableView.window?.makeFirstResponder(tableView)
-	}
-}
-
 // MARK: - Private
 
 private extension TimelineViewController {
@@ -1854,7 +1770,6 @@ private extension TimelineViewController {
 			updateShowIcons()
 			tableView.reloadData()
 		}
-		updateNextUnreadFooterInstallation()
 		if tableView.selectedRow != -1 {
 			tableView.scrollRowToVisible(tableView.selectedRow)
 		}
@@ -2026,8 +1941,6 @@ private extension TimelineViewController {
 		let iconSize = AppDefaults.timelineIconSize
 		cellAppearance = TimelineCellAppearance(showIcon: false, textSize: textSize, iconSize: iconSize, numberOfLines: numberOfLines, showsFullTitles: showFullTitles, feedNameAndDateAboveTitle: feedNameAndDateAboveTitle, showsLargeThumbnails: thumbnailsDisplay == .large)
 		cellAppearanceWithIcon = TimelineCellAppearance(showIcon: true, textSize: textSize, iconSize: iconSize, numberOfLines: numberOfLines, showsFullTitles: showFullTitles, feedNameAndDateAboveTitle: feedNameAndDateAboveTitle, showsLargeThumbnails: thumbnailsDisplay == .large)
-		// The button’s leading edge lines up with the rows’ feed icons.
-		nextUnreadFooterView.setHorizontalInsets(leading: cellAppearance.boxLeftMargin, trailing: cellAppearance.cellPadding.right)
 	}
 
 	private func cellAppearanceSettingDidChange() {

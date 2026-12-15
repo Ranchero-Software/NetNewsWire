@@ -273,9 +273,6 @@
     "Automatic" : {
       "comment" : "Automatic"
     },
-    "Back to Articles" : {
-      "comment" : "Keyboard command: moves keyboard focus from the Next button back to the articles"
-    },
     "Behavior" : {
       "comment" : "Behavior"
     },
@@ -733,9 +730,6 @@
     "Go to Feed" : {
       "comment" : "Go to Feed"
     },
-    "Go to Next Feed or Folder" : {
-      "comment" : "Keyboard command: activates the Next button after the last article"
-    },
     "Go To Settings" : {
       "comment" : "Go To Settings"
     },
@@ -1041,9 +1035,6 @@
     },
     "Next Unread Article" : {
       "comment" : "Next Unread Article"
-    },
-    "Next: %@" : {
-      "comment" : "Button after the last article: goes to the next feed or folder with unread articles"
     },
     "No Activity Logged" : {
       "comment" : "Activity log empty state"

@@ -20,8 +20,7 @@ final class TimelineTableView: NSTableView {
 	weak var keyboardDelegate: KeyboardDelegate?
 	weak var rowHeightDelegate: TimelineTableViewRowHeightDelegate?
 
-	/// Adds a visible area’s height of space after the last row, so every row can scroll off the top.
-	/// The footer view, if any, is at the top of that space.
+	/// Adds a visible area’s height of empty space after the last row, so every row can scroll off the top.
 	var scrollsPastLastRow = false {
 		didSet {
 			if scrollsPastLastRow != oldValue {
@@ -30,21 +29,8 @@ final class TimelineTableView: NSTableView {
 		}
 	}
 
-	/// After the last row. Its height is its fitting height, or zero when hidden.
-	var footerView: NSView? {
-		didSet {
-			oldValue?.removeFromSuperview()
-			if let footerView {
-				addSubview(footerView)
-			}
-			footerViewDidChange()
-		}
-	}
-
 	/// True while the table itself handles a key, as with Page Down or arrow keys — not the keyboard delegate’s shortcuts.
 	private(set) var isHandlingKeyDown = false
-
-	private var footerHeight: CGFloat = 0
 
 	private var lastMouseDownClickCount = 0
 	private var lastMouseDownTimestamp: TimeInterval = 0
@@ -93,13 +79,14 @@ final class TimelineTableView: NSTableView {
 	}
 
 	override func setFrameSize(_ newSize: NSSize) {
-		var spaceAfterRows = footerHeight
-		if scrollsPastLastRow, let clipView = enclosingScrollView?.contentView {
-			let clipBottom = convert(clipView.bounds, from: clipView).maxY
-			spaceAfterRows = max(spaceAfterRows, clipBottom - unobscuredTop)
+		guard scrollsPastLastRow, let clipView = enclosingScrollView?.contentView else {
+			super.setFrameSize(newSize)
+			return
 		}
-		super.setFrameSize(NSSize(width: newSize.width, height: max(newSize.height, rowsHeight + spaceAfterRows)))
-		layoutFooterView()
+		let clipBottom = convert(clipView.bounds, from: clipView).maxY
+		let unobscuredHeight = clipBottom - unobscuredTop
+		let rowsHeight = numberOfRows > 0 ? rect(ofRow: numberOfRows - 1).maxY : 0
+		super.setFrameSize(NSSize(width: newSize.width, height: max(newSize.height, rowsHeight + unobscuredHeight)))
 	}
 
 	// MARK: - API
@@ -117,43 +104,13 @@ final class TimelineTableView: NSTableView {
 		return max(clipTop, toolbarBottom)
 	}
 
-	/// Call after changing the footer view’s contents or visibility.
-	func footerViewDidChange() {
-		var height: CGFloat = 0
-		if let footerView, !footerView.isHidden {
-			height = footerView.fittingSize.height
-		}
-		if height != footerHeight {
-			footerHeight = height
-			tile()
-		}
-		layoutFooterView()
-	}
-
 	override func layout() {
 		super.layout()
-		layoutFooterView()
 		rowHeightDelegate?.timelineTableViewDidLayout(self)
 	}
 
 	override func viewDidEndLiveResize() {
 		super.viewDidEndLiveResize()
 		rowHeightDelegate?.timelineTableViewDidEndLiveResize(self)
-	}
-}
-
-private extension TimelineTableView {
-
-	var rowsHeight: CGFloat {
-		numberOfRows > 0 ? rect(ofRow: numberOfRows - 1).maxY : 0
-	}
-
-	/// Spans the same width as the rows’ cells, so the footer can line up with their content.
-	func layoutFooterView() {
-		guard let footerView else {
-			return
-		}
-		let cellFrame = numberOfRows > 0 ? frameOfCell(atColumn: 0, row: 0) : rect(ofColumn: 0)
-		footerView.frame = NSRect(x: cellFrame.minX, y: rowsHeight, width: cellFrame.width, height: footerHeight)
 	}
 }

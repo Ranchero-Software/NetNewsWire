@@ -1448,14 +1448,6 @@ struct SidebarItemNode: Hashable, Sendable {
 		selectPrevUnreadArticleInTimeline()
 	}
 
-	/// The feed or folder that Next Unread would select after the current timeline, without selecting it.
-	func nextSidebarItemWithUnreadArticles() -> SidebarItem? {
-		guard let indexPath = indexPathOfNextUnreadFeed() else {
-			return nil
-		}
-		return nodeFor(indexPath)?.representedObject as? SidebarItem
-	}
-
 	func selectNextUnread() {
 
 		// Flush coalesced unread-count updates so folder counts are current.
