@@ -51,6 +51,8 @@ final class ArticleViewController: UIViewController {
 		return button
 	}()
 
+	private lazy var articleExtractorBarButtonItem = UIBarButtonItem(customView: articleExtractorButton)
+
 	private let fullScreenTapZone = UIView()
 	private var horizontalToolbarItems: [UIBarButtonItem]?
 	private var horizontalRightBarButtonItems: [UIBarButtonItem]?
@@ -156,8 +158,8 @@ final class ArticleViewController: UIViewController {
 		#endif
 
 		articleExtractorButton.addTarget(self, action: #selector(toggleArticleExtractor(_:)), for: .touchUpInside)
-		let articleExtractorBarButtonItem = UIBarButtonItem(customView: articleExtractorButton)
 		articleExtractorBarButtonItem.title = NSLocalizedString("Reader View", comment: "Reader View")
+		updateArticleExtractorMenuRepresentation()
 
 		if #available(iOS 26, *) {
 			#if compiler(>=6.4)
@@ -291,6 +293,7 @@ final class ArticleViewController: UIViewController {
 
 		guard let article = article else {
 			articleExtractorButton.isEnabled = false
+			updateArticleExtractorMenuRepresentation()
 			nextUnreadBarButtonItem.isEnabled = false
 			prevArticleBarButtonItem.isEnabled = false
 			nextArticleBarButtonItem.isEnabled = false
@@ -308,6 +311,7 @@ final class ArticleViewController: UIViewController {
 
 		let permalinkPresent = article.preferredLink != nil
 		articleExtractorButton.isEnabled = permalinkPresent && !AppDefaults.isDeveloperBuild
+		updateArticleExtractorMenuRepresentation()
 		actionBarButtonItem.isEnabled = permalinkPresent
 
 		if article.status.read {
@@ -656,6 +660,22 @@ private extension ArticleViewController {
 
 	func syncArticleExtractorButtonState() {
 		articleExtractorButton.buttonState = currentWebViewController?.articleExtractorButtonState ?? .off
+		updateArticleExtractorMenuRepresentation()
+	}
+
+	/// The menu representation is needed for the custom view item to appear in the toolbar overflow menu.
+	/// <https://github.com/Ranchero-Software/NetNewsWire/issues/5615>
+	private func updateArticleExtractorMenuRepresentation() {
+		let isOn = articleExtractorButton.buttonState == .on
+		let image = isOn ? Assets.Images.articleExtractorOn : Assets.Images.articleExtractorOff
+		let action = UIAction(title: NSLocalizedString("Reader View", comment: "Reader View"), image: image) { [weak self] _ in
+			self?.currentWebViewController?.toggleArticleExtractor()
+		}
+		action.state = isOn ? .on : .off
+		if !articleExtractorButton.isEnabled || articleExtractorButton.buttonState == .animated {
+			action.attributes = .disabled
+		}
+		articleExtractorBarButtonItem.menuRepresentation = action
 	}
 
 	func restoreOriginalPopGestureRecognizerDelegate() {
