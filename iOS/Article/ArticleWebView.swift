@@ -23,6 +23,10 @@ final class ArticleWebView: WKWebView {
 		isOpaque = false
 		backgroundColor = .clear
 		scrollView.backgroundColor = .clear
+		updateIndicatorStyle()
+		registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (self: Self, _) in
+			self.updateIndicatorStyle()
+		}
 		fullscreenStateObservation = observe(\.fullscreenState, options: []) { [weak self] _, _ in
 			Task { @MainActor in
 				guard let self else {
@@ -35,5 +39,13 @@ final class ArticleWebView: WKWebView {
 
 	required init?(coder: NSCoder) {
 		super.init(coder: coder)
+	}
+}
+
+private extension ArticleWebView {
+
+	// WebKit picks the black indicator for a transparent web view, and setting .default lets it override again.
+	func updateIndicatorStyle() {
+		scrollView.indicatorStyle = traitCollection.userInterfaceStyle == .dark ? .white : .black
 	}
 }
