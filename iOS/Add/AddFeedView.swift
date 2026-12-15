@@ -12,12 +12,16 @@ import Account
 /// Sheet for subscribing to a feed by URL, with an optional title and a choice of account or folder.
 struct AddFeedView: View {
 
+	private let initialURLString: String
+	private let initialFeedName: String?
+
 	@Environment(\.dismiss) private var dismiss
 	@State private var urlString = ""
 	@State private var name = ""
 	@State private var container: Container?
 	@State private var isAdding = false
 	@State private var errorMessage: String?
+	@State private var didLoadInitialValues = false
 	@FocusState private var isURLFieldFocused: Bool
 
 	/// When `initialFeed` is nil, a URL on the pasteboard is used if there is one.
@@ -26,8 +30,8 @@ struct AddFeedView: View {
 		if initialFeed == nil, let pasteboardString = UIPasteboard.general.string, pasteboardString.mayBeURL {
 			urlString = pasteboardString.normalizedURL
 		}
-		self._urlString = State(initialValue: urlString)
-		self._name = State(initialValue: initialFeedName ?? "")
+		self.initialURLString = urlString
+		self.initialFeedName = initialFeedName
 		self._container = State(initialValue: AddFeedDefaultContainer.defaultContainer)
 	}
 
@@ -78,6 +82,13 @@ struct AddFeedView: View {
 			.interactiveDismissDisabled(isAdding)
 			.errorAlert(message: $errorMessage)
 			.onAppear {
+				// Set the text after the fields exist: text set in init makes the cursor jump to the end on the first edit.
+				// <https://github.com/Ranchero-Software/NetNewsWire/issues/5612>
+				if !didLoadInitialValues {
+					didLoadInitialValues = true
+					urlString = initialURLString
+					name = initialFeedName ?? ""
+				}
 				if urlString.isEmpty {
 					isURLFieldFocused = true
 				}
