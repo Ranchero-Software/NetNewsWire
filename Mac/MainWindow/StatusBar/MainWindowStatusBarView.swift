@@ -16,8 +16,8 @@ import RSCore
 	func statusBarView(_ statusBarView: MainWindowStatusBarView, moveSidebarDividerTo position: CGFloat)
 }
 
-/// The bar along the bottom of the main window: gear menu, count, sidebar grip, article link, theme menu.
-/// The left section lines up with the sidebar, and the sidebar divider continues down through the bar. Dragging at the divider moves it.
+/// The bar along the bottom of the main window: gear menu, count, article link, theme menu.
+/// The left section lines up with the sidebar. Dragging at the sidebar’s edge moves the sidebar divider.
 /// Subviews are laid out manually in `layout()`.
 final class MainWindowStatusBarView: NSView {
 
@@ -32,19 +32,6 @@ final class MainWindowStatusBarView: NSView {
 		}
 	}
 
-	/// Where the split view draws the divider line, relative to `sidebarDividerPosition`, and how wide.
-	/// The line through the bar uses these so it lines up with the divider above it.
-	var sidebarDividerLineOffset: CGFloat = 0 {
-		didSet {
-			needsDisplay = true
-		}
-	}
-	var sidebarDividerLineWidth: CGFloat = 1 {
-		didSet {
-			needsDisplay = true
-		}
-	}
-
 	/// The sidebar divider’s x position in this view’s coordinates, or nil when the sidebar is collapsed.
 	var sidebarDividerPosition: CGFloat? {
 		didSet {
@@ -53,7 +40,6 @@ final class MainWindowStatusBarView: NSView {
 				splitHandleView.isHidden = sidebarDividerPosition == nil
 				countLabel.isHidden = sidebarDividerPosition == nil
 				needsLayout = true
-				needsDisplay = true
 			}
 		}
 	}
@@ -92,18 +78,11 @@ final class MainWindowStatusBarView: NSView {
 		let white = isDark ? darkBackgroundWhite : lightBackgroundWhite
 		return NSColor(srgbRed: white, green: white, blue: white, alpha: 1)
 	}
-	private static let lightBackgroundWhite: CGFloat = 226 / 255
+	private static let lightBackgroundWhite: CGFloat = 0.95
 	private static let darkBackgroundWhite: CGFloat = 0.18
 	private static let topLineColor = NSColor.separatorColor
-	private static let dividerColor = NSColor.separatorColor
-	private static let gripColor = NSColor.secondaryLabelColor
 
-	// The ||| grip: three hairlines, the last one 6.5 points before the divider.
-	private static let gripLineCount = 3
-	private static let gripLineInterval: CGFloat = 5
-	private static let gripLineHeight: CGFloat = 12
-	private static let gripTrailingInset: CGFloat = 6.5
-	// The drag area covers the grip and extends past the divider.
+	// The drag area straddles the sidebar’s edge.
 	private static let dragAreaReachBeforeDivider: CGFloat = 17
 	private static let dragAreaReachAfterDivider: CGFloat = 6
 	private static let textColor = NSColor.labelColor
@@ -137,7 +116,7 @@ final class MainWindowStatusBarView: NSView {
 			x = leftContentMaxX + Self.progressSpacing
 		}
 
-		// The count shows only with the sidebar. It fills the space up to the grip, so all of it is clickable.
+		// The count shows only with the sidebar. It fills the space up to the drag area, so all of it is clickable.
 		if let sidebarDividerPosition {
 			let countMaxX = sidebarDividerPosition - Self.countClickAreaTrailingInset
 			place(countLabel, x: x, width: countMaxX - x, contentHeight: contentHeight)
@@ -163,24 +142,6 @@ final class MainWindowStatusBarView: NSView {
 
 		Self.topLineColor.setFill()
 		NSRect(x: bounds.minX, y: bounds.maxY - Self.topLineThickness, width: bounds.width, height: Self.topLineThickness).fill()
-
-		// The sidebar divider continues through the bar as a hairline, with the ||| grip just before it.
-		guard let sidebarDividerPosition else {
-			return
-		}
-		Self.dividerColor.setFill()
-		let dividerX = sidebarDividerPosition + sidebarDividerLineOffset
-		let contentHeight = bounds.height - Self.topLineThickness
-		NSRect(x: dividerX, y: bounds.minY, width: sidebarDividerLineWidth, height: contentHeight).fill()
-
-		let hairline = 1 / (window?.backingScaleFactor ?? 1)
-		let gripY = floor((contentHeight - Self.gripLineHeight) / 2)
-		Self.gripColor.setFill()
-		for index in 0..<Self.gripLineCount {
-			let distanceFromLastLine = CGFloat(Self.gripLineCount - 1 - index) * Self.gripLineInterval
-			let x = dividerX - Self.gripTrailingInset - distanceFromLastLine
-			NSRect(x: x, y: gripY, width: hairline, height: Self.gripLineHeight).fill()
-		}
 	}
 
 	// MARK: - Notifications
