@@ -572,14 +572,17 @@ final class MainWindowController: NSWindowController, NSUserInterfaceValidations
 
 	@IBAction func gotoToday(_ sender: Any?) {
 		sidebarViewController?.gotoToday(sender)
+		focusTimelineIfSidebarIsCollapsed()
 	}
 
 	@IBAction func gotoAllUnread(_ sender: Any?) {
 		sidebarViewController?.gotoAllUnread(sender)
+		focusTimelineIfSidebarIsCollapsed()
 	}
 
 	@IBAction func gotoStarred(_ sender: Any?) {
 		sidebarViewController?.gotoStarred(sender)
+		focusTimelineIfSidebarIsCollapsed()
 	}
 
 	@IBAction func toolbarShowShareMenu(_ sender: Any?) {
@@ -1478,6 +1481,7 @@ private extension MainWindowController {
 		sidebarViewController?.restoreState(from: state.sidebarWindowState)
 
 		timelineContainerViewController?.restoreState(from: state.timelineWindowState)
+		focusTimelineIfSidebarIsCollapsed()
 		restoreArticleWindowScrollY = state.detailWindowState?.windowScrollY
 
 		let isShowingExtractedArticle = state.detailWindowState?.isShowingExtractedArticle ?? false
@@ -1748,6 +1752,14 @@ private extension MainWindowController {
 			return
 		}
 		window.makeFirstResponderUnlessDescendantIsFirstResponder(timelineViewController.tableView)
+	}
+
+	/// The sidebar can’t take focus while collapsed, so the timeline takes it instead.
+	func focusTimelineIfSidebarIsCollapsed() {
+		guard sidebarSplitViewItem?.isCollapsed == true else {
+			return
+		}
+		makeTimelineViewFirstResponder()
 	}
 
 	func updateWindowTitle() {
