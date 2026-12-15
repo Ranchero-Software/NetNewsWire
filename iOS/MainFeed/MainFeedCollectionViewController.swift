@@ -28,8 +28,10 @@ final class MainFeedCollectionViewController: UICollectionViewController, Undoab
 	@IBOutlet var filterButton: UIBarButtonItem!
 	@IBOutlet var addNewItemButton: UIBarButtonItem! {
 		didSet {
-			addNewItemButton.target = self
-			addNewItemButton.action = #selector(MainFeedCollectionViewController.add(_:))
+			let addMenuItems = UIDeferredMenuElement.uncached { [weak self] completion in
+				completion(self?.addMenuActions() ?? [])
+			}
+			addNewItemButton.menu = UIMenu(children: [addMenuItems])
 		}
 	}
 
@@ -683,8 +685,6 @@ final class MainFeedCollectionViewController: UICollectionViewController, Undoab
 			setFilterButtonToInactive()
 		}
 		addNewItemButton?.isEnabled = !AccountManager.shared.activeAccounts.isEmpty
-
-		configureContextMenu()
 	}
 
 	func updateFeedSelection(animations: Animations) {
@@ -886,6 +886,28 @@ final class MainFeedCollectionViewController: UICollectionViewController, Undoab
 		enqueueSidebarUpdate(.reload(items), completion: completion)
 	}
 
+	private func addMenuActions() -> [UIMenuElement] {
+		var actions = [UIMenuElement]()
+
+		let addFeedActionTitle = NSLocalizedString("Add Feed", comment: "Add Feed")
+		let addFeedAction = UIAction(title: addFeedActionTitle, image: Assets.Images.plus) { [weak self] _ in
+			self?.coordinator.showAddFeed()
+		}
+		actions.append(addFeedAction)
+
+		let anyActiveAccountSupportsFolders = AccountManager.shared.activeAccounts.contains { !$0.behaviors.contains(.disallowFolderManagement) }
+		if anyActiveAccountSupportsFolders {
+			let addFolderActionTitle = NSLocalizedString("Add Folder", comment: "Add Folder")
+			let addFolderAction = UIAction(title: addFolderActionTitle, image: Assets.Images.folderOutlinePlus) { [weak self] _ in
+				self?.coordinator.showAddFolder()
+			}
+			actions.append(addFolderAction)
+		}
+
+		// The menu opens upward from the bottom toolbar, putting the first item nearest the button.
+		return actions.reversed()
+	}
+
 	func setFilterButtonToActive() {
 		filterButton.tintColor = Assets.Colors.primaryAccent
 		filterButton?.accLabelText = NSLocalizedString("Selected - Filter Read Feeds", comment: "Selected - Filter Read Feeds")
@@ -966,33 +988,6 @@ final class MainFeedCollectionViewController: UICollectionViewController, Undoab
 
 	// MARK: - Actions
 
-	@objc func configureContextMenu(_: Any? = nil) {
-		/*
-			Context Menu Order:
-			1. Add Feed
-			2. Add Folder
-		*/
-
-		var menuItems: [UIAction] = []
-
-		let addFeedActionTitle = NSLocalizedString("Add Feed", comment: "Add Feed")
-		let addFeedAction = UIAction(title: addFeedActionTitle, image: Assets.Images.plus) { _ in
-			self.coordinator.showAddFeed()
-		}
-		menuItems.append(addFeedAction)
-
-		let addFolderActionTitle = NSLocalizedString("Add Folder", comment: "Add Folder")
-		let addFolderAction = UIAction(title: addFolderActionTitle, image: Assets.Images.folderOutlinePlus) { _ in
-			self.coordinator.showAddFolder()
-		}
-
-		menuItems.append(addFolderAction)
-
-		let contextMenu = UIMenu(title: "", image: nil, identifier: nil, options: [], children: menuItems.reversed())
-
-		self.addNewItemButton.menu = contextMenu
-	}
-
 	@objc func refreshAccounts(_ sender: Any) {
 		collectionView.refreshControl?.endRefreshing()
 
@@ -1001,42 +996,6 @@ final class MainFeedCollectionViewController: UICollectionViewController, Undoab
 		DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
 			appDelegate.manualRefresh(errorHandler: ErrorHandler.present(self))
 		}
-	}
-
-	@IBAction func add(_ sender: UIBarButtonItem) {
-		let alertController = UIAlertController(title: nil, message: nil, preferredStyle: .actionSheet)
-
-		let cancelTitle = NSLocalizedString("Cancel", comment: "Cancel button")
-		let cancelAction = UIAlertAction(title: cancelTitle, style: .cancel)
-
-		let addFeedActionTitle = NSLocalizedString("Add Feed", comment: "Add Feed")
-		let addFeedAction = UIAlertAction(title: addFeedActionTitle, style: .default) { _ in
-			self.coordinator.showAddFeed()
-		}
-
-		alertController.addAction(addFeedAction)
-
-		let anyActiveAccountSupportsFolders: Bool = {
-			for account in AccountManager.shared.activeAccounts {
-				if !account.behaviors.contains(.disallowFolderManagement) {
-					return true
-				}
-			}
-			return false
-		}()
-		if anyActiveAccountSupportsFolders {
-			let addFolderActionTitle = NSLocalizedString("Add Folder", comment: "Add Folder")
-			let addFolderAction = UIAlertAction(title: addFolderActionTitle, style: .default) { _ in
-				self.coordinator.showAddFolder()
-			}
-			alertController.addAction(addFolderAction)
-		}
-
-		alertController.addAction(cancelAction)
-
-		alertController.popoverPresentationController?.barButtonItem = sender
-
-		present(alertController, animated: true)
 	}
 
 	@IBAction func toggleFilter(_ sender: Any) {
