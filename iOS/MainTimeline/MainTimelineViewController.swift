@@ -29,6 +29,8 @@ final class MainTimelineViewController: UIViewController, UndoableCommandRunner 
 	private var markReadBehavior = AppDefaults.markReadBehavior {
 		didSet {
 			if markReadBehavior != oldValue {
+				updateVisibleScrollPastFooters()
+				invalidateScrollPastFooterSize()
 				noteRowsScrolledPast()
 			}
 		}
@@ -36,6 +38,8 @@ final class MainTimelineViewController: UIViewController, UndoableCommandRunner 
 	/// Rows under the navigation bar or above it at the last check. Rows past this count are newly scrolled past.
 	private var rowCountScrolledPast = 0
 	private var articlesPendingMarkReadOnScroll = [Article]()
+	/// When marking read on scroll, the footer after the last row is as tall as the area between the navigation bar and the toolbar, so every row can scroll under the navigation bar.
+	private var scrollPastFooterHeight: CGFloat = 0
 	/// The article whose row was just swiped to change its status.
 	private var swipedArticleID: String?
 	private lazy var feedTapGestureRecognizer = UITapGestureRecognizer(target: self, action: #selector(showFeedInspector(_:)))
@@ -186,8 +190,6 @@ final class MainTimelineViewController: UIViewController, UndoableCommandRunner 
 	private static let markReadOnScrollDelay: TimeInterval = 0.5
 	/// How much of a row must be under the navigation bar or above it to count as scrolled past.
 	private static let scrolledPastFraction: CGFloat = 0.75
-	/// How close to the end of the timeline counts as scrolled to the bottom.
-	private static let scrolledToBottomTolerance: CGFloat = 1.0
 
 	// MARK: Constants
 	private let updateQueue = CoalescingQueue(name: "Timeline Update Queue", interval: 0.5, maxInterval: 1.0)
@@ -244,6 +246,7 @@ final class MainTimelineViewController: UIViewController, UndoableCommandRunner 
 	override func viewDidLayoutSubviews() {
 		super.viewDidLayoutSubviews()
 		updateToolbarProgressView()
+		updateScrollPastFooterHeight()
 		coordinator?.timelineDidLayout()
 	}
 
@@ -608,6 +611,11 @@ extension MainTimelineViewController: UICollectionViewDelegate {
 		}
 	}
 
+	/// The navigation bar’s and toolbar’s heights can change.
+	func scrollViewDidChangeAdjustedContentInset(_ scrollView: UIScrollView) {
+		updateScrollPastFooterHeight()
+	}
+
 	func scrollViewDidScroll(_ scrollView: UIScrollView) {
 		guard markReadBehavior == .selectionAndScrolledPast else {
 			return
@@ -891,6 +899,7 @@ private extension MainTimelineViewController {
 	private func configureCollectionView(_ dataSource: UICollectionViewDiffableDataSource<Int, Article>) {
 		var config = UICollectionLayoutListConfiguration(appearance: .plain)
 		config.headerMode = .none
+		config.footerMode = .supplementary
 		// System separators between rows, none above the first row or below the last. Each cell lines its separator up with its text.
 		config.itemSeparatorHandler = { [weak self] indexPath, sectionSeparatorConfiguration in
 			var separatorConfiguration = sectionSeparatorConfiguration
@@ -1037,12 +1046,20 @@ private extension MainTimelineViewController {
 			let sidebarOverlapWidth = layoutEnvironment.container.contentInsets.leading
 			// container.contentSize includes the width under the sidebar.
 			let remainingWidth = layoutEnvironment.container.contentSize.width - sidebarOverlapWidth
+			let leadingInset = remainingWidth > 0 ? sidebarOverlapWidth : 0
 			section.contentInsets = NSDirectionalEdgeInsets(
 				top: 0,
-				leading: remainingWidth > 0 ? sidebarOverlapWidth : 0,
+				leading: leadingInset,
 				bottom: 0,
 				trailing: 0
 			)
+
+			for boundarySupplementaryItem in section.boundarySupplementaryItems {
+				// Plain lists pin footers to the visible area. The footer belongs after the last row.
+				boundarySupplementaryItem.pinToVisibleBounds = false
+				// The section’s inset doesn’t apply to the footer, so it gets its own, to keep it out from under the sidebar.
+				boundarySupplementaryItem.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: leadingInset, bottom: 0, trailing: 0)
+			}
 
 			return section
 		}
@@ -1062,6 +1079,13 @@ private extension MainTimelineViewController {
 				cell.cellData = self.configure(article: article)
 				return cell
 			})
+		// UIKit requires creating the registration before the provider runs, not inside it.
+		let scrollPastFooterRegistration = UICollectionView.SupplementaryRegistration<MainTimelineScrollPastFooterView>(elementKind: UICollectionView.elementKindSectionFooter) { [weak self] footerView, _, _ in
+			self?.configureScrollPastFooter(footerView)
+		}
+		dataSource.supplementaryViewProvider = { collectionView, _, indexPath in
+			collectionView.dequeueConfiguredReusableSupplementary(using: scrollPastFooterRegistration, for: indexPath)
+		}
 
 		return dataSource
 	}
@@ -1193,7 +1217,7 @@ private extension MainTimelineViewController {
 
 private extension MainTimelineViewController {
 
-	/// Rows at least `scrolledPastFraction` under the navigation bar or above it — or every row, once scrolled to the bottom.
+	/// Rows at least `scrolledPastFraction` under the navigation bar or above it.
 	func numberOfRowsScrolledPast() -> Int {
 		guard let collectionView else {
 			return 0
@@ -1203,12 +1227,8 @@ private extension MainTimelineViewController {
 			return 0
 		}
 		let numberOfItems = collectionView.numberOfSections > 0 ? collectionView.numberOfItems(inSection: 0) : 0
-		let bottomOffset = collectionView.contentSize.height + collectionView.adjustedContentInset.bottom - collectionView.bounds.height
-		if collectionView.contentOffset.y >= bottomOffset - Self.scrolledToBottomTolerance {
-			return numberOfItems
-		}
 		guard let indexPath = collectionView.indexPathForItem(at: CGPoint(x: collectionView.bounds.midX, y: visibleTop)), let attributes = collectionView.layoutAttributesForItem(at: indexPath) else {
-			// The top is past the last row.
+			// The top is past the last row, in the empty space after it.
 			return numberOfItems
 		}
 		let rowFrame = attributes.frame
@@ -1266,6 +1286,50 @@ private extension MainTimelineViewController {
 		let articlesToMark = articlesPendingMarkReadOnScroll
 		articlesPendingMarkReadOnScroll.removeAll()
 		coordinator?.markAllAsRead(articlesToMark)
+	}
+}
+
+// MARK: - Scroll Past Footer
+
+private extension MainTimelineViewController {
+
+	func configureScrollPastFooter(_ footerView: MainTimelineScrollPastFooterView) {
+		footerView.height = markReadBehavior == .selectionAndScrolledPast ? scrollPastFooterHeight : 0
+	}
+
+	func updateVisibleScrollPastFooters() {
+		guard isViewLoaded, let collectionView else {
+			return
+		}
+		for case let footerView as MainTimelineScrollPastFooterView in collectionView.visibleSupplementaryViews(ofKind: UICollectionView.elementKindSectionFooter) {
+			configureScrollPastFooter(footerView)
+		}
+	}
+
+	/// Resizes the footer when the space between the navigation bar and the toolbar changes, as on rotation.
+	func updateScrollPastFooterHeight() {
+		guard let collectionView else {
+			return
+		}
+		let height = max(0, collectionView.bounds.height - collectionView.adjustedContentInset.top - collectionView.adjustedContentInset.bottom)
+		guard height != scrollPastFooterHeight else {
+			return
+		}
+		scrollPastFooterHeight = height
+		guard markReadBehavior == .selectionAndScrolledPast else {
+			return
+		}
+		updateVisibleScrollPastFooters()
+		invalidateScrollPastFooterSize()
+	}
+
+	func invalidateScrollPastFooterSize() {
+		guard isViewLoaded, let collectionView, collectionView.numberOfSections > 0 else {
+			return
+		}
+		let context = UICollectionViewLayoutInvalidationContext()
+		context.invalidateSupplementaryElements(ofKind: UICollectionView.elementKindSectionFooter, at: [IndexPath(item: 0, section: 0)])
+		collectionView.collectionViewLayout.invalidateLayout(with: context)
 	}
 }
 
