@@ -1,5 +1,9 @@
 # iOS Release Notes
 
+### 7.4 build 7252 15 Dec 2026 - branch: main tag: iOS-7.4-7252
+
+Fixed bug where the article view toolbar didn’t show
+
 ### 7.4 build 7251 15 Dec 2026 - branch: main tag: iOS-7.4-7251
 
 Brought back the extra space after the last article in the timeline when marking read on scroll is on, so the last articles get marked read when scrolled past again, not when shown — the change in the previous beta was not an improvement
