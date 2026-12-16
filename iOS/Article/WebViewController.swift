@@ -41,9 +41,8 @@ final class WebViewController: UIViewController {
 		return view.subviews[0] as? ArticleWebView
 	}
 
-	/// The navigation controller whose bars are on screen. On iPhone the collapsed split view
-	/// nests each column’s navigation controller inside the sidebar’s. Making a nested bar
-	/// visible triggers a UINavigationBar assertion that crashes on iOS 27.
+	/// The navigation controller whose navigation bar is on screen. On iPhone the collapsed split view
+	/// nests each column’s navigation controller inside the sidebar’s.
 	private var outermostNavigationController: UINavigationController? {
 		var result = navigationController
 		while let parentNavigationController = result?.navigationController {
@@ -342,13 +341,10 @@ final class WebViewController: UIViewController {
 
 	/// Skips calls that wouldn’t change anything.
 	private func setBarsHidden(_ hidden: Bool, animated: Bool) {
-		guard let navigationController = outermostNavigationController else {
-			return
+		if let outermostNavigationController, outermostNavigationController.isNavigationBarHidden != hidden {
+			outermostNavigationController.setNavigationBarHidden(hidden, animated: animated)
 		}
-		if navigationController.isNavigationBarHidden != hidden {
-			navigationController.setNavigationBarHidden(hidden, animated: animated)
-		}
-		if navigationController.isToolbarHidden != hidden {
+		if let navigationController, navigationController.isToolbarHidden != hidden {
 			navigationController.setToolbarHidden(hidden, animated: animated)
 		}
 	}
