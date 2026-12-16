@@ -1,5 +1,11 @@
 # iOS Release Notes
 
+### 7.4 build 7251 15 Dec 2026 - branch: main tag: iOS-7.4-7251
+
+Brought back the extra space after the last article in the timeline when marking read on scroll is on, so the last articles get marked read when scrolled past again, not when shown — the change in the previous beta was not an improvement
+Fixed bug where some WordPress lazy-loaded images were stretched in the article view
+Fixed (we think, we hope) a crash on iPhone on iOS 27 when the article view hides or shows the navigation bar and toolbar
+
 ### 7.4 build 7250 14 Dec 2026 - branch: main tag: iOS-7.4-7250
 
 Made the last articles in the timeline get marked read when they’re shown, rather than scrolled past, when marking read on scroll is on — and removed the extra space after the last article
