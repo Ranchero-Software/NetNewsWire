@@ -6,6 +6,19 @@
     <description>Most recent NetNewsWire changes with links to updates.</description>
     <language>en</language>
 
+<item>
+	<title>NetNewsWire 7.4b6</title>
+	<description><![CDATA[
+<ul>
+<li>Lightened the status bar and removed grip and divider
+<li>Made the timeline take focus when the sidebar is collapsed — at launch, and after Go to Today, All Unread, or Starred
+<li>Fixed bug where some WordPress lazy-loaded images were stretched in the article view
+</ul>
+	]]></description>
+	<pubDate>Tue, 15 Dec 2026 17:00:00 -0800</pubDate>
+	<enclosure url="https://github.com/Ranchero-Software/NetNewsWire/releases/download/mac-7.4b6/NetNewsWire7.4b6.zip" sparkle:version="7251" sparkle:shortVersionString="7.4b6" length="10798837" type="application/zip" />
+	<sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
+</item>
 
 <item>
 	<title>NetNewsWire 7.4b5</title>
