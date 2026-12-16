@@ -1,5 +1,11 @@
 # Mac Release Notes
 
+### 7.4b6 7251 15 Dec 2026 - branch: main tag: mac-7.4b6
+
+Lightened the status bar and removed grip and divider
+Made the timeline take focus when the sidebar is collapsed — at launch, and after Go to Today, All Unread, or Starred
+Fixed bug where some WordPress lazy-loaded images were stretched in the article view
+
 ### 7.4b5 7249 14 Dec 2026 - branch: main tag: mac-7.4b5
 
 Stopped showing the feed’s image in Reader View when the web page has its own images, which avoids one of the major causes of showing the same image twice
