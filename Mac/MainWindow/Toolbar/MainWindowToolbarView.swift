@@ -1,0 +1,773 @@
+//
+//  MainWindowToolbarView.swift
+//  NetNewsWire
+//
+//  Created by Brent Simmons on 12/8/26.
+//
+
+import AppKit
+
+/// The bar across the top of the main window, from edge to edge: one row with the traffic lights, buttons, window title, and search field.
+/// Dragging it moves the window.
+/// The sidebar group ends just before the sidebar’s edge, or, with the sidebar collapsed, starts just past the timeline’s edge. The window title lines up with the timeline cells’ content,
+/// the timeline group ends at the timeline’s trailing edge, and the article group ends at the search field.
+/// Buttons send their actions through the responder chain.
+/// Subviews are laid out manually in `layout()`.
+final class MainWindowToolbarView: NSView {
+
+	// Including the bottom line.
+	static let height: CGFloat = 52
+
+	let searchField = NSSearchField()
+
+	/// The sidebar divider’s x position in this view’s coordinates, or nil when the sidebar is collapsed.
+	var sidebarDividerPosition: CGFloat? {
+		didSet {
+			if sidebarDividerPosition != oldValue {
+				needsLayout = true
+			}
+		}
+	}
+
+	/// The x position of the divider between the timeline and the article view, in this view’s coordinates.
+	/// Nil when there is no such divider, as in column layout.
+	var timelineDividerPosition: CGFloat? {
+		didSet {
+			if timelineDividerPosition != oldValue {
+				needsLayout = true
+			}
+		}
+	}
+
+	/// The x position of the timeline cells’ unread indicator’s leading edge, in this view’s coordinates.
+	/// The window title lines up with it. Nil when not yet known.
+	var timelineUnreadIndicatorPosition: CGFloat? {
+		didSet {
+			if timelineUnreadIndicatorPosition != oldValue {
+				needsLayout = true
+			}
+		}
+	}
+
+	/// The split view controller whose sidebar the Toggle Sidebar button shows and hides.
+	/// The button isn’t validated like the others: `NSSplitViewController` sets a validated item’s title, which the button would draw.
+	var sidebarToggleTarget: NSSplitViewController? {
+		get {
+			toggleSidebarButton.target as? NSSplitViewController
+		}
+		set {
+			toggleSidebarButton.target = newValue
+			toggleSidebarButton.isEnabled = newValue != nil
+		}
+	}
+
+	var newSidebarItemMenu: NSMenu? {
+		didSet {
+			addMenuButton.pullDownMenu = newSidebarItemMenu
+		}
+	}
+
+	var articleThemeMenu: NSMenu? {
+		didSet {
+			articleThemeMenuButton.pullDownMenu = articleThemeMenu
+		}
+	}
+
+	private let titleLabel = NSTextField(labelWithString: "")
+	private let subtitleLabel = NSTextField(labelWithString: "")
+	private let translucentMaterialView = makeTranslucentMaterialView()
+	// With glass buttons, each group of buttons sits on one glass capsule.
+	private let sidebarGroupGlassView = makeGroupGlassView()
+	private let timelineGroupGlassView = makeGroupGlassView()
+	private let articleGroupGlassView = makeGroupGlassView()
+	private let searchFieldGlassView = makeGroupGlassView()
+	private var titleObservation: NSKeyValueObservation?
+	private var subtitleObservation: NSKeyValueObservation?
+
+	private let toggleSidebarButton = makeButton(Assets.Images.toggleSidebar, #selector(NSSplitViewController.toggleSidebar(_:)), NSLocalizedString("Toggle Sidebar", comment: "Toggle Sidebar"))
+	private let refreshButton = makeButton(Assets.Images.refresh, #selector(AppDelegate.refreshAll(_:)), NSLocalizedString("Refresh", comment: "Refresh"))
+	private let addMenuButton = makeMenuButton(Assets.Images.addNewSidebarItem, NSLocalizedString("Add Item", comment: "Add Item"))
+	private let markAllAsReadButton = makeButton(Assets.Images.markAllAsRead, #selector(MainWindowController.markAllAsRead(_:)), NSLocalizedString("Mark All as Read", comment: "Command"))
+	private let readArticlesFilterButton = makeButton(Assets.Images.filterInactive, #selector(MainWindowController.toggleReadArticlesFilter(_:)), NSLocalizedString("Read Articles Filter", comment: "Read Articles Filter"))
+	private let cleanUpButton = makeButton(Assets.Images.cleanUp, #selector(MainWindowController.cleanUp(_:)), NSLocalizedString("Clean Up", comment: "Clean Up button"))
+	private let markReadButton = makeButton(Assets.Images.readClosed, #selector(MainWindowController.toggleRead(_:)), NSLocalizedString("Mark Read", comment: "command"))
+	private let starButton = makeButton(Assets.Images.starOpen, #selector(MainWindowController.toggleStarred(_:)), NSLocalizedString("Star", comment: "Star"))
+	private let nextUnreadButton = makeButton(Assets.Images.nextUnread, #selector(MainWindowController.nextUnread(_:)), NSLocalizedString("Next Unread", comment: "Next Unread"))
+	private let readerViewButton = makeReaderViewButton()
+	private let shareButton = makeShareButton()
+	private let openInBrowserButton = makeButton(Assets.Images.openInBrowser, #selector(MainWindowController.openArticleInBrowser(_:)), NSLocalizedString("Open in Browser", comment: "Command"))
+	private let articleThemeMenuButton = makeMenuButton(Assets.Images.articleTheme, NSLocalizedString("Article Theme", comment: "Article Theme"))
+
+	private static let bottomLineThickness: CGFloat = 1
+
+	// The title, with the subtitle (such as the unread count) below it in smaller, lighter text.
+	private static let titleFont = NSFont.systemFont(ofSize: 13, weight: .semibold)
+	// A title too long for one line takes the subtitle’s place and wraps to this many lines.
+	private static let maximumTitleLineCount = 2
+	private static let subtitleFont = NSFont.systemFont(ofSize: 11)
+
+	// The vertical center of the row — buttons, title, search field, and traffic lights — measured down from the top.
+	private static let rowCenterYFromTop: CGFloat = 26
+	private static let buttonSize = MainWindowToolbarButton.imageCanvasSize.width
+	// A menu button’s symbol, then a small chevron, like a pull-down menu.
+	private static let chevronCanvasWidth: CGFloat = 12
+	private static let menuButtonWidth = buttonSize + chevronCanvasWidth
+	private static let chevronSymbolName = "chevron.down"
+	private static let chevronConfiguration = NSImage.SymbolConfiguration(pointSize: 9, weight: .semibold)
+	private static let glassGroupHeight: CGFloat = 36
+	private static let glassGroupHorizontalPadding: CGFloat = 6
+	private static let buttonSpacing: CGFloat = 12
+
+	private static let leadingMargin: CGFloat = 12
+	private static let trailingMargin: CGFloat = 12
+	private static let spaceAfterTrafficLights: CGFloat = 20
+	private static let spaceBeforeSidebarDivider: CGFloat = 8
+	// Plain buttons have no capsule to pad them, so they need more room.
+	private static let spaceBeforeSidebarDividerWithPlainButtons: CGFloat = 16
+	private static let spaceAfterSidebarDivider: CGFloat = 12
+	private static let spaceBeforeTimelineDivider: CGFloat = 8
+	private static let spaceAfterTimelineDivider: CGFloat = 8
+	private static let spaceBeforeSearchField: CGFloat = 12
+	private static let spaceBeforeGlassSearchField: CGFloat = 20
+	// With the sidebar collapsed, the timeline group moves right, past the timeline’s edge if need be, to leave the title
+	// the width it uses, up to this much.
+	private static let titleMaximumReservedWidthWithoutSidebar: CGFloat = 128
+	private static let spaceBetweenGroups: CGFloat = 12
+	// In column layout, so the timeline and article groups read as two groups.
+	private static let spaceBeforeArticleGroupWithoutTimelineDivider: CGFloat = 24
+	private static let trafficLightButtonTypes: [NSWindow.ButtonType] = [.closeButton, .miniaturizeButton, .zoomButton]
+	// Where the shipping app, with a standard toolbar, centers the close button.
+	private static let closeButtonCenterXFromLeadingEdge: CGFloat = 26
+	private static let searchFieldMaximumWidth: CGFloat = 256
+	private static let searchFieldMinimumWidth: CGFloat = 100
+	/// On glass, the search field sits inside its capsule with this much room at each end.
+	private static let glassSearchFieldHorizontalPadding: CGFloat = 8
+
+	// The system setting for what double-clicking a title bar does.
+	private static let doubleClickActionKey = "AppleActionOnDoubleClick"
+	private static let doubleClickActionMinimize = "Minimize"
+	private static let doubleClickActionNone = "None"
+
+	override init(frame frameRect: NSRect) {
+		super.init(frame: frameRect)
+		commonInit()
+	}
+
+	required init?(coder: NSCoder) {
+		super.init(coder: coder)
+		commonInit()
+	}
+
+	override var mouseDownCanMoveWindow: Bool {
+		true
+	}
+
+	override func acceptsFirstMouse(for event: NSEvent?) -> Bool {
+		true
+	}
+
+	override func viewDidMoveToWindow() {
+		super.viewDidMoveToWindow()
+		observeWindow()
+	}
+
+	override func layout() {
+		super.layout()
+		layoutTranslucentMaterialView()
+		// The traffic lights first, since the row starts after them.
+		positionTrafficLights()
+		layoutRow()
+	}
+
+	override func draw(_ dirtyRect: NSRect) {
+		ToolbarColors.border.setFill()
+		NSRect(x: bounds.minX, y: bounds.minY, width: bounds.width, height: Self.bottomLineThickness).fill()
+	}
+
+	override func mouseDown(with event: NSEvent) {
+		guard let window else {
+			return
+		}
+		if event.clickCount == 2 {
+			performDoubleClickAction(window)
+		} else {
+			window.performDrag(with: event)
+		}
+	}
+
+	/// Enables each button, and lets the validator update its image and tooltip, using the responder that would handle its action.
+	func validateButtons() {
+		for button in validatedButtons where !button.isHidden {
+			guard let action = button.action, let target = NSApp.target(forAction: action, to: button.target, from: button) else {
+				button.isEnabled = false
+				continue
+			}
+			if let validator = target as? NSUserInterfaceValidations {
+				button.isEnabled = validator.validateUserInterfaceItem(button)
+			} else {
+				button.isEnabled = true
+			}
+		}
+	}
+
+	// MARK: - Notifications
+
+	@objc func handleToolbarVisibleItemsDidChange(_ notification: Notification) {
+		updateButtonVisibility()
+	}
+
+	@objc func handleToolbarButtonColorsDidChange(_ notification: Notification) {
+		updateButtonColors()
+	}
+
+	@objc func handleToolbarButtonStyleDidChange(_ notification: Notification) {
+		updateButtonStyle()
+	}
+
+	@objc func handleWindowDidBecomeMain(_ notification: Notification) {
+		updateTitleColor()
+	}
+
+	@objc func handleWindowDidResignMain(_ notification: Notification) {
+		updateTitleColor()
+	}
+
+	@objc func handleWindowDidUpdate(_ notification: Notification) {
+		validateButtons()
+	}
+
+	@objc func handleWindowDidEnterFullScreen(_ notification: Notification) {
+		// The traffic lights leave the toolbar in full screen.
+		needsLayout = true
+	}
+
+	@objc func handleWindowDidExitFullScreen(_ notification: Notification) {
+		needsLayout = true
+	}
+
+	@objc func handleTitlebarFrameDidChange(_ notification: Notification) {
+		// AppKit posts these late and out of order while it lays out the title bar, so the traffic lights move in the next layout pass, before drawing.
+		needsLayout = true
+	}
+}
+
+// MARK: - Colors
+
+private struct ToolbarColors {
+
+	/// Light #E0E0E0, dark #0A0A0A.
+	@MainActor static let border: NSColor = {
+		let lightColor = NSColor(srgbRed: 224.0 / 255.0, green: 224.0 / 255.0, blue: 224.0 / 255.0, alpha: 1)
+		let darkColor = NSColor(srgbRed: 10.0 / 255.0, green: 10.0 / 255.0, blue: 10.0 / 255.0, alpha: 1)
+		return NSColor(name: nil) { appearance in
+			appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? darkColor : lightColor
+		}
+	}()
+}
+
+// MARK: - Private
+
+private extension MainWindowToolbarView {
+
+	/// Every button, in toolbar order, with its item.
+	var buttonsByItem: [(MainWindowToolbarItem, MainWindowToolbarButton)] {
+		[(.toggleSidebar, toggleSidebarButton), (.refresh, refreshButton), (.add, addMenuButton), (.markAllAsRead, markAllAsReadButton), (.readArticlesFilter, readArticlesFilterButton), (.cleanUp, cleanUpButton), (.markRead, markReadButton), (.star, starButton), (.nextUnread, nextUnreadButton), (.readerView, readerViewButton), (.share, shareButton), (.openInBrowser, openInBrowserButton), (.articleThemeMenu, articleThemeMenuButton)]
+	}
+
+	// The groups’ visible buttons.
+
+	var sidebarGroup: [NSView] {
+		visible([refreshButton, addMenuButton])
+	}
+
+	var timelineGroup: [NSView] {
+		visible([markAllAsReadButton, readArticlesFilterButton, cleanUpButton])
+	}
+
+	var articleGroup: [NSView] {
+		visible([markReadButton, starButton, nextUnreadButton, readerViewButton, shareButton, openInBrowserButton, articleThemeMenuButton])
+	}
+
+	var validatedButtons: [MainWindowToolbarButton] {
+		[refreshButton, markAllAsReadButton, readArticlesFilterButton, cleanUpButton, markReadButton, starButton, nextUnreadButton, readerViewButton, shareButton, openInBrowserButton]
+	}
+
+	var groupGlassViews: [NSView] {
+		[sidebarGroupGlassView, timelineGroupGlassView, articleGroupGlassView, searchFieldGlassView]
+	}
+
+	/// Glass needs macOS 26 or later. Earlier systems draw plain.
+	var usesGlassButtons: Bool {
+		guard #available(macOS 26, *) else {
+			return false
+		}
+		return AppDefaults.toolbarButtonStyle == .glass
+	}
+
+	/// The title bar material a standard toolbar uses, blending with the content that scrolls under it.
+	static func makeTranslucentMaterialView() -> NSVisualEffectView {
+		let materialView = NSVisualEffectView()
+		materialView.material = .titlebar
+		materialView.blendingMode = .withinWindow
+		materialView.state = .followsWindowActiveState
+		return materialView
+	}
+
+	static func makeGroupGlassView() -> NSView {
+		guard #available(macOS 26, *) else {
+			return NSView()
+		}
+		let glassView = NSGlassEffectView()
+		glassView.cornerRadius = glassGroupHeight / 2
+		return glassView
+	}
+
+	static func makeButton(_ image: NSImage, _ action: Selector, _ title: String) -> MainWindowToolbarButton {
+		let button = MainWindowToolbarButton(image: image, target: nil, action: action)
+		configureButton(button, title: title)
+		return button
+	}
+
+	static func makeReaderViewButton() -> ArticleExtractorButton {
+		let button = ArticleExtractorButton()
+		button.action = #selector(MainWindowController.toggleArticleExtractor(_:))
+		configureButton(button, title: NSLocalizedString("Reader View", comment: "Reader View"))
+		return button
+	}
+
+	static func makeShareButton() -> MainWindowToolbarButton {
+		let button = makeButton(Assets.Images.share, #selector(MainWindowController.toolbarShowShareMenu(_:)), NSLocalizedString("Share", comment: "Share button"))
+		// The share picker appears on mouse down, like a menu.
+		button.sendAction(on: .leftMouseDown)
+		return button
+	}
+
+	static func makeMenuButton(_ image: NSImage, _ title: String) -> MainWindowToolbarMenuButton {
+		let button = MainWindowToolbarMenuButton(image: makeMenuImage(image), target: nil, action: nil)
+		configureButton(button, title: title)
+		return button
+	}
+
+	/// The image, then a small chevron.
+	static func makeMenuImage(_ image: NSImage) -> NSImage {
+		let alignedImage = MainWindowToolbarButton.alignedImage(image)
+		let canvasHeight = MainWindowToolbarButton.imageCanvasSize.height
+		let chevronCanvasSize = NSSize(width: chevronCanvasWidth, height: canvasHeight)
+		guard let chevronSymbol = NSImage(systemSymbolName: chevronSymbolName, accessibilityDescription: nil) else {
+			return alignedImage
+		}
+		let chevronImage = MainWindowToolbarButton.alignedImage(chevronSymbol, configuration: chevronConfiguration, canvasSize: chevronCanvasSize)
+		let menuImage = NSImage(size: NSSize(width: menuButtonWidth, height: canvasHeight), flipped: false) { _ in
+			alignedImage.draw(in: NSRect(origin: .zero, size: alignedImage.size))
+			chevronImage.draw(in: NSRect(origin: NSPoint(x: alignedImage.size.width, y: 0), size: chevronCanvasSize))
+			return true
+		}
+		menuImage.isTemplate = true
+		return menuImage
+	}
+
+	static func configureButton(_ button: NSButton, title: String) {
+		button.isBordered = false
+		button.imagePosition = .imageOnly
+		button.imageScaling = .scaleNone
+		button.toolTip = title
+		button.setAccessibilityLabel(title)
+	}
+
+	func commonInit() {
+		setAccessibilityRole(.toolbar)
+
+		addSubview(translucentMaterialView)
+
+		titleLabel.font = Self.titleFont
+		titleLabel.lineBreakMode = .byWordWrapping
+		titleLabel.maximumNumberOfLines = Self.maximumTitleLineCount
+		titleLabel.cell?.wraps = true
+		titleLabel.cell?.truncatesLastVisibleLine = true
+		addSubview(titleLabel)
+
+		subtitleLabel.font = Self.subtitleFont
+		subtitleLabel.lineBreakMode = .byTruncatingTail
+		addSubview(subtitleLabel)
+
+		for glassView in groupGlassViews {
+			glassView.isHidden = true
+			addSubview(glassView)
+		}
+
+		for (_, button) in buttonsByItem {
+			addSubview(button)
+		}
+
+		let searchDescription = NSLocalizedString("Search", comment: "Search")
+		searchField.toolTip = searchDescription
+		searchField.setAccessibilityLabel(searchDescription)
+		addSubview(searchField)
+
+		updateButtonVisibility()
+		updateButtonColors()
+		updateButtonStyle()
+		updateTitleColor()
+
+		NotificationCenter.default.addObserver(self, selector: #selector(handleToolbarVisibleItemsDidChange(_:)), name: .toolbarVisibleItemsDidChange, object: nil)
+		NotificationCenter.default.addObserver(self, selector: #selector(handleToolbarButtonColorsDidChange(_:)), name: .toolbarButtonColorsDidChange, object: nil)
+		NotificationCenter.default.addObserver(self, selector: #selector(handleToolbarButtonStyleDidChange(_:)), name: .toolbarButtonStyleDidChange, object: nil)
+	}
+
+	func visible(_ views: [NSView]) -> [NSView] {
+		views.filter { !$0.isHidden }
+	}
+
+	func updateButtonVisibility() {
+		let visibleItems = AppDefaults.toolbarVisibleItems
+		for (item, button) in buttonsByItem {
+			button.isHidden = !visibleItems.contains(item)
+		}
+		validateButtons()
+		needsLayout = true
+	}
+
+	func updateButtonColors() {
+		let colors = AppDefaults.toolbarButtonColors
+		for (item, button) in buttonsByItem {
+			if let colorPair = colors[item] {
+				button.colorPair = colorPair
+			}
+		}
+	}
+
+	func updateButtonStyle() {
+		updateSearchFieldStyle()
+		needsLayout = true
+	}
+
+	/// With glass buttons, the search field is unbezeled, larger, and on a glass capsule as tall as the button groups.
+	func updateSearchFieldStyle() {
+		let isOnGlass = usesGlassButtons
+		searchField.isBezeled = !isOnGlass
+		searchField.focusRingType = isOnGlass ? .none : .default
+		searchField.controlSize = isOnGlass ? .large : .regular
+		searchField.font = NSFont.systemFont(ofSize: NSFont.systemFontSize(for: searchField.controlSize))
+	}
+
+	/// Frames the search field, or its glass capsule with the field inside, to end at maxX.
+	func layoutSearchField(maxX: CGFloat, width: CGFloat, midY: CGFloat) {
+		let searchFieldHeight = searchField.intrinsicContentSize.height
+		searchFieldGlassView.isHidden = !usesGlassButtons
+		guard usesGlassButtons else {
+			searchField.frame = NSRect(x: maxX - width, y: midY - (searchFieldHeight / 2), width: width, height: searchFieldHeight)
+			return
+		}
+		searchFieldGlassView.frame = NSRect(x: maxX - width, y: (midY - (Self.glassGroupHeight / 2)).rounded(), width: width, height: Self.glassGroupHeight)
+		searchField.frame = NSRect(x: maxX - width + Self.glassSearchFieldHorizontalPadding, y: (midY - (searchFieldHeight / 2)).rounded(), width: width - (Self.glassSearchFieldHorizontalPadding * 2), height: searchFieldHeight)
+	}
+
+	/// Covers the toolbar, stopping above the bottom line, which the material would otherwise cover.
+	func layoutTranslucentMaterialView() {
+		translucentMaterialView.frame = NSRect(x: bounds.minX, y: bounds.minY + Self.bottomLineThickness, width: bounds.width, height: bounds.height - Self.bottomLineThickness)
+	}
+
+	func layoutRow() {
+		let rowMidY = bounds.maxY - Self.rowCenterYFromTop
+		let leadingEdge = leadingEdgeAfterTrafficLights()
+		let sidebarGroup = self.sidebarGroup
+		let timelineGroup = self.timelineGroup
+		let articleGroup = self.articleGroup
+
+		// The Toggle Sidebar button is always plain, since a capsule beside the traffic lights looks crowded.
+		var leadingMaxX: CGFloat?
+		if !toggleSidebarButton.isHidden {
+			leadingMaxX = place([toggleSidebarButton], x: leadingEdge, midY: rowMidY)
+		}
+
+		// The sidebar group ends just before the sidebar’s edge, but never overlaps the Toggle Sidebar button.
+		// With the sidebar collapsed, it moves just past the timeline divider, placed below. Without a timeline divider,
+		// as in column layout, it follows the Toggle Sidebar button instead.
+		let movesSidebarGroup = sidebarDividerPosition == nil && timelineDividerPosition != nil
+		if !movesSidebarGroup && !sidebarGroup.isEmpty {
+			let minimumSidebarGroupX = position(after: leadingMaxX, spacing: Self.buttonSpacing, leadingEdge: leadingEdge)
+			var sidebarGroupX = minimumSidebarGroupX
+			if let sidebarDividerPosition {
+				let spaceBeforeSidebarDivider = usesGlassButtons ? Self.spaceBeforeSidebarDivider : Self.spaceBeforeSidebarDividerWithPlainButtons
+				sidebarGroupX = max(minimumSidebarGroupX, sidebarDividerPosition - spaceBeforeSidebarDivider - groupWidth(sidebarGroup))
+			}
+			leadingMaxX = place(sidebarGroup, x: sidebarGroupX, midY: rowMidY, glassView: sidebarGroupGlassView)
+		}
+		if movesSidebarGroup || sidebarGroup.isEmpty {
+			sidebarGroupGlassView.isHidden = true
+		}
+
+		// The title lines up with the timeline cells’ unread indicator, but stays clear of the buttons before it.
+		let contentX = position(after: leadingMaxX, spacing: Self.spaceBetweenGroups, leadingEdge: leadingEdge)
+		var titleX = contentX
+		if let timelineUnreadIndicatorPosition {
+			titleX = max(titleX, timelineUnreadIndicatorPosition)
+		} else if let sidebarDividerPosition {
+			titleX = max(titleX, sidebarDividerPosition + Self.spaceAfterSidebarDivider)
+		}
+
+		// The timeline group ends at the timeline’s trailing edge. Without a timeline divider, as in column layout,
+		// it sits just before the article group instead.
+		let timelineGroupWidth = groupWidth(timelineGroup)
+		var minimumTimelineGroupX = contentX
+		if sidebarDividerPosition == nil {
+			let reservedTitleWidth = min(titleUsedWidth(), Self.titleMaximumReservedWidthWithoutSidebar)
+			minimumTimelineGroupX = max(minimumTimelineGroupX, titleX + reservedTitleWidth + Self.spaceBetweenGroups)
+		}
+		var timelineGroupXAtDivider: CGFloat?
+		var sidebarGroupXPastDivider: CGFloat?
+		if let timelineDividerPosition {
+			let timelineGroupX = max(minimumTimelineGroupX, timelineDividerPosition - Self.spaceBeforeTimelineDivider - timelineGroupWidth)
+			timelineGroupXAtDivider = timelineGroupX
+			// The moved sidebar group never overlaps the timeline group, which may itself be past the divider.
+			if movesSidebarGroup && !sidebarGroup.isEmpty {
+				var sidebarGroupX = timelineDividerPosition + Self.spaceAfterTimelineDivider
+				if !timelineGroup.isEmpty {
+					sidebarGroupX = max(sidebarGroupX, timelineGroupX + timelineGroupWidth + Self.spaceBetweenGroups)
+				}
+				sidebarGroupXPastDivider = sidebarGroupX
+			}
+		}
+
+		// The search field shrinks before the article group would overlap the timeline group or the moved sidebar group.
+		let spaceBeforeArticleGroup = timelineGroupXAtDivider == nil ? Self.spaceBeforeArticleGroupWithoutTimelineDivider : Self.spaceBetweenGroups
+		var minimumArticleGroupX = timelineGroupXAtDivider ?? minimumTimelineGroupX
+		if !timelineGroup.isEmpty {
+			minimumArticleGroupX += timelineGroupWidth + spaceBeforeArticleGroup
+		}
+		if let sidebarGroupXPastDivider {
+			minimumArticleGroupX = sidebarGroupXPastDivider + groupWidth(sidebarGroup) + Self.spaceBetweenGroups
+		}
+		let articleGroupWidth = groupWidth(articleGroup)
+		let searchFieldMaxX = bounds.maxX - Self.trailingMargin
+		let spaceBeforeSearchField = usesGlassButtons ? Self.spaceBeforeGlassSearchField : Self.spaceBeforeSearchField
+		let availableSearchFieldWidth = searchFieldMaxX - (minimumArticleGroupX + articleGroupWidth + spaceBeforeSearchField)
+		let searchFieldWidth = min(Self.searchFieldMaximumWidth, max(Self.searchFieldMinimumWidth, availableSearchFieldWidth))
+		layoutSearchField(maxX: searchFieldMaxX, width: searchFieldWidth, midY: rowMidY)
+		let searchFieldMinX = searchFieldMaxX - searchFieldWidth
+
+		// The article group ends at the search field, or at its glass capsule.
+		let articleGroupX = max(minimumArticleGroupX, searchFieldMinX - spaceBeforeSearchField - articleGroupWidth)
+		place(articleGroup, x: articleGroupX, midY: rowMidY, glassView: articleGroupGlassView)
+
+		let timelineGroupX = timelineGroupXAtDivider ?? articleGroupX - spaceBeforeArticleGroup - timelineGroupWidth
+		place(timelineGroup, x: timelineGroupX, midY: rowMidY, glassView: timelineGroupGlassView)
+		if let sidebarGroupXPastDivider {
+			place(sidebarGroup, x: sidebarGroupXPastDivider, midY: rowMidY, glassView: sidebarGroupGlassView)
+		}
+
+		// The title ends before whatever comes next.
+		var nextX = searchFieldMinX
+		if !articleGroup.isEmpty {
+			nextX = articleGroupX
+		}
+		if let sidebarGroupXPastDivider {
+			nextX = min(nextX, sidebarGroupXPastDivider)
+		}
+		if !timelineGroup.isEmpty {
+			nextX = min(nextX, timelineGroupX)
+		}
+		layoutTitle(x: titleX, maxX: nextX - Self.spaceBetweenGroups, midY: rowMidY)
+	}
+
+	/// Just past `maxX` by `spacing`, or `leadingEdge` when nothing comes before.
+	func position(after maxX: CGFloat?, spacing: CGFloat, leadingEdge: CGFloat) -> CGFloat {
+		guard let maxX else {
+			return leadingEdge
+		}
+		return maxX + spacing
+	}
+
+	/// Centers the title on `midY`, with the subtitle, when there is one, below it.
+	/// A title too long for one line hides the subtitle and wraps to two lines, truncating the second.
+	func layoutTitle(x: CGFloat, maxX: CGFloat, midY: CGFloat) {
+		let titleWidth = max(0, maxX - x)
+		let oneLineSize = titleSize(boundedByWidth: .greatestFiniteMagnitude)
+		let titleFitsOnOneLine = oneLineSize.width <= titleWidth
+		subtitleLabel.isHidden = subtitleLabel.stringValue.isEmpty || !titleFitsOnOneLine
+		guard !subtitleLabel.isHidden else {
+			var titleHeight = oneLineSize.height
+			if !titleFitsOnOneLine {
+				let maximumHeight = oneLineSize.height * CGFloat(Self.maximumTitleLineCount)
+				titleHeight = min(titleSize(boundedByWidth: titleWidth).height, maximumHeight).rounded(.up)
+			}
+			titleLabel.frame = NSRect(x: x, y: midY - (titleHeight / 2), width: titleWidth, height: titleHeight)
+			return
+		}
+		let titleHeight = oneLineSize.height
+		let subtitleHeight = subtitleLabel.intrinsicContentSize.height
+		let bottomY = midY - ((titleHeight + subtitleHeight) / 2)
+		subtitleLabel.frame = NSRect(x: x, y: bottomY, width: titleWidth, height: subtitleHeight)
+		titleLabel.frame = NSRect(x: x, y: bottomY + subtitleHeight, width: titleWidth, height: titleHeight)
+	}
+
+	/// The width the title and subtitle need, each on one line.
+	func titleUsedWidth() -> CGFloat {
+		let titleWidth = titleSize(boundedByWidth: .greatestFiniteMagnitude).width
+		guard !subtitleLabel.stringValue.isEmpty else {
+			return titleWidth.rounded(.up)
+		}
+		return max(titleWidth, subtitleLabel.intrinsicContentSize.width).rounded(.up)
+	}
+
+	/// The size the title needs, wrapping at `width`.
+	func titleSize(boundedByWidth width: CGFloat) -> NSSize {
+		guard let cell = titleLabel.cell else {
+			return titleLabel.intrinsicContentSize
+		}
+		return cell.cellSize(forBounds: NSRect(x: 0, y: 0, width: width, height: .greatestFiniteMagnitude))
+	}
+
+	/// Places `views` left to right starting at `x`, centered on `midY`, and returns the last one’s maxX, or `x` when there are none.
+	/// With glass buttons, `glassView` is framed behind the views, and the views are inset within it.
+	@discardableResult
+	func place(_ views: [NSView], x: CGFloat, midY: CGFloat, glassView: NSView? = nil) -> CGFloat {
+		let isOnGlass = glassView != nil && usesGlassButtons && !views.isEmpty
+		glassView?.isHidden = !isOnGlass
+		guard !views.isEmpty else {
+			return x
+		}
+		var x = x
+		if let glassView, isOnGlass {
+			glassView.frame = NSRect(x: x, y: (midY - (Self.glassGroupHeight / 2)).rounded(), width: groupWidth(views), height: Self.glassGroupHeight)
+			x += Self.glassGroupHorizontalPadding
+		}
+		for (index, view) in views.enumerated() {
+			if index > 0 {
+				x += Self.buttonSpacing
+			}
+			let viewWidth = width(of: view)
+			view.frame = NSRect(x: x, y: (midY - (Self.buttonSize / 2)).rounded(), width: viewWidth, height: Self.buttonSize)
+			x += viewWidth
+		}
+		return isOnGlass ? x + Self.glassGroupHorizontalPadding : x
+	}
+
+	/// The width of a group of buttons, including its glass capsule’s padding when it’s on glass. Zero for no buttons.
+	func groupWidth(_ views: [NSView]) -> CGFloat {
+		guard !views.isEmpty else {
+			return 0
+		}
+		let spacing = Self.buttonSpacing * CGFloat(views.count - 1)
+		let viewsWidth = views.reduce(spacing) { $0 + width(of: $1) }
+		return usesGlassButtons ? viewsWidth + (Self.glassGroupHorizontalPadding * 2) : viewsWidth
+	}
+
+	func width(of view: NSView) -> CGFloat {
+		view is MainWindowToolbarMenuButton ? Self.menuButtonWidth : Self.buttonSize
+	}
+
+	/// Where buttons may start: past the traffic lights, or at the leading margin in full screen.
+	func leadingEdgeAfterTrafficLights() -> CGFloat {
+		guard let window, !window.styleMask.contains(.fullScreen), let zoomButton = window.standardWindowButton(.zoomButton) else {
+			return Self.leadingMargin
+		}
+		let zoomButtonFrameInWindow = zoomButton.convert(zoomButton.bounds, to: nil)
+		return convert(zoomButtonFrameInWindow, from: nil).maxX + Self.spaceAfterTrafficLights
+	}
+
+	/// Centers the traffic lights on the row, in a title bar container as tall as this view. Clicks outside them still reach this view.
+	/// AppKit lays out the title bar again on title changes and resizes, so this runs in the next layout pass whenever the container or a traffic light moves.
+	func positionTrafficLights() {
+		guard let window, !window.styleMask.contains(.fullScreen), let closeButton = window.standardWindowButton(.closeButton), let titlebarView = closeButton.superview, let titlebarContainer = titlebarView.superview, let themeFrame = titlebarContainer.superview else {
+			return
+		}
+
+		let themeBounds = themeFrame.bounds
+		let containerY = themeFrame.isFlipped ? themeBounds.minY : themeBounds.maxY - Self.height
+		let containerFrame = NSRect(x: themeBounds.minX, y: containerY, width: themeBounds.width, height: Self.height)
+		if titlebarContainer.frame != containerFrame {
+			titlebarContainer.frame = containerFrame
+		}
+
+		// Every traffic light moves right by the same amount, which keeps AppKit’s spacing between them.
+		let rowCenterY = themeFrame.isFlipped ? themeBounds.minY + Self.rowCenterYFromTop : themeBounds.maxY - Self.rowCenterYFromTop
+		let closeButtonCenterX = titlebarView.convert(NSPoint(x: themeBounds.minX + Self.closeButtonCenterXFromLeadingEdge, y: 0), from: themeFrame).x
+		let offsetX = closeButtonCenterX - closeButton.frame.midX
+		for buttonType in Self.trafficLightButtonTypes {
+			guard let button = window.standardWindowButton(buttonType), let buttonSuperview = button.superview else {
+				continue
+			}
+			let rowCenter = buttonSuperview.convert(NSPoint(x: 0, y: rowCenterY), from: themeFrame)
+			let origin = NSPoint(x: button.frame.minX + offsetX, y: rowCenter.y - (button.frame.height / 2))
+			if button.frame.origin != origin {
+				button.setFrameOrigin(origin)
+			}
+		}
+	}
+
+	/// The title bar container and the traffic lights, whose frames AppKit resets.
+	func titlebarViews(_ window: NSWindow) -> [NSView] {
+		let trafficLights = Self.trafficLightButtonTypes.compactMap { window.standardWindowButton($0) }
+		guard let titlebarContainer = trafficLights.first?.superview?.superview else {
+			return trafficLights
+		}
+		return [titlebarContainer] + trafficLights
+	}
+
+	func observeWindow() {
+		let windowNotificationNames: [NSNotification.Name] = [NSWindow.didBecomeMainNotification, NSWindow.didResignMainNotification, NSWindow.didUpdateNotification, NSWindow.didEnterFullScreenNotification, NSWindow.didExitFullScreenNotification]
+		for name in windowNotificationNames {
+			NotificationCenter.default.removeObserver(self, name: name, object: nil)
+		}
+		NotificationCenter.default.removeObserver(self, name: NSView.frameDidChangeNotification, object: nil)
+		titleObservation = nil
+		subtitleObservation = nil
+
+		guard let window else {
+			return
+		}
+
+		NotificationCenter.default.addObserver(self, selector: #selector(handleWindowDidBecomeMain(_:)), name: NSWindow.didBecomeMainNotification, object: window)
+		NotificationCenter.default.addObserver(self, selector: #selector(handleWindowDidResignMain(_:)), name: NSWindow.didResignMainNotification, object: window)
+		NotificationCenter.default.addObserver(self, selector: #selector(handleWindowDidUpdate(_:)), name: NSWindow.didUpdateNotification, object: window)
+		NotificationCenter.default.addObserver(self, selector: #selector(handleWindowDidEnterFullScreen(_:)), name: NSWindow.didEnterFullScreenNotification, object: window)
+		NotificationCenter.default.addObserver(self, selector: #selector(handleWindowDidExitFullScreen(_:)), name: NSWindow.didExitFullScreenNotification, object: window)
+		for titlebarView in titlebarViews(window) {
+			NotificationCenter.default.addObserver(self, selector: #selector(handleTitlebarFrameDidChange(_:)), name: NSView.frameDidChangeNotification, object: titlebarView)
+		}
+
+		titleObservation = window.observe(\.title) { [weak self] _, _ in
+			Task { @MainActor in
+				self?.updateTitle()
+			}
+		}
+		subtitleObservation = window.observe(\.subtitle) { [weak self] _, _ in
+			Task { @MainActor in
+				self?.updateTitle()
+			}
+		}
+
+		updateTitle()
+		updateTitleColor()
+		needsLayout = true
+	}
+
+	func updateTitle() {
+		titleLabel.stringValue = window?.title ?? ""
+		subtitleLabel.stringValue = window?.subtitle ?? ""
+		needsLayout = true
+	}
+
+	/// The system label colors, dimmed when the window isn’t main.
+	func updateTitleColor() {
+		guard window?.isMainWindow ?? false else {
+			titleLabel.textColor = .tertiaryLabelColor
+			subtitleLabel.textColor = .tertiaryLabelColor
+			return
+		}
+		titleLabel.textColor = .labelColor
+		subtitleLabel.textColor = .secondaryLabelColor
+	}
+
+	func performDoubleClickAction(_ window: NSWindow) {
+		switch UserDefaults.standard.string(forKey: Self.doubleClickActionKey) {
+		case Self.doubleClickActionMinimize:
+			window.performMiniaturize(nil)
+		case Self.doubleClickActionNone:
+			break
+		default:
+			window.performZoom(nil)
+		}
+	}
+}

@@ -39,10 +39,6 @@ final class MainWindowController: NSWindowController, NSUserInterfaceValidations
 		return selectedObjects.first
 	}
 
-	private var shareToolbarItem: NSToolbarItem? {
-		return window?.toolbar?.existingItem(withIdentifier: .share)
-	}
-
 	private static let detailViewMinimumWidth = 384
 	private static let detailViewMinimumHeight: CGFloat = 200
 	private static let timelineMinimumHeight: CGFloat = 120
@@ -51,7 +47,6 @@ final class MainWindowController: NSWindowController, NSUserInterfaceValidations
 	private static let defaultColumnLayoutTimelineHeightFraction: CGFloat = 0.4
 	private static let sidebarHoldingPriority: Float = 260
 	private static let timelineHoldingPriority: Float = 255
-	private static let toolbarIdentifier = "MainWindowToolbar"
 	private var splitViewController: NSSplitViewController?
 	// Column layout only: the vertical split holding the timeline above the article view.
 	private var contentSplitViewController: NSSplitViewController?
@@ -59,6 +54,8 @@ final class MainWindowController: NSWindowController, NSUserInterfaceValidations
 	// Geometry for the layout that isn’t showing, so a round trip through the other layout keeps it.
 	private var rememberedStandardLayoutWidths = [Int]()
 	private var rememberedColumnLayoutTimelineHeight = 0
+	// Where the timeline cells’ unread indicator starts, measured from the timeline’s visible leading edge. Nil until the timeline has had rows.
+	private var timelineUnreadIndicatorOffset: CGFloat?
 	private var sidebarViewController: SidebarViewController?
 	private var timelineContainerViewController: TimelineContainerViewController?
 	private var detailViewController: DetailViewController?
@@ -96,6 +93,11 @@ final class MainWindowController: NSWindowController, NSUserInterfaceValidations
 			let size = NSSize(width: 1345, height: 900)
 			let minSize = NSSize(width: 600, height: 600)
 			window.setPointAndSizeAdjustingForScreen(point: point, size: size, minimumSize: minSize)
+
+			// The custom toolbar draws the title and fills the title bar area.
+			window.titleVisibility = .hidden
+			window.titlebarAppearsTransparent = true
+			window.titlebarSeparatorStyle = .none
 		}
 
 		// The three panes live for the window’s life. Switching layout rebuilds only the split views around them.
@@ -115,6 +117,7 @@ final class MainWindowController: NSWindowController, NSUserInterfaceValidations
 
 		mainWindowContentViewController.statusBarView.delegate = self
 		updateStatusBarVisibility()
+		configureToolbarView()
 
 		installSplitViewController(for: timelineLayout)
 
@@ -262,7 +265,7 @@ final class MainWindowController: NSWindowController, NSUserInterfaceValidations
 
 	@objc func makeToolbarValidate() {
 
-		window?.toolbar?.validateVisibleItems()
+		mainWindowContentViewController.toolbarView.validateButtons()
 	}
 
 	// MARK: - NSUserInterfaceValidations
@@ -590,14 +593,10 @@ final class MainWindowController: NSWindowController, NSUserInterfaceValidations
 			assertionFailure("Expected toolbarShowShareMenu to be called only when there are selected articles.")
 			return
 		}
-		guard let shareToolbarItem = shareToolbarItem else {
-			assertionFailure("Expected toolbarShowShareMenu to be called only by the Share item in the toolbar.")
-			return
-		}
-		// In the toolbar's Text Only mode or overflow menu the item's view isn't on-window, so anchor the picker to the window instead.
+		// Anchor the picker to the Share button. Without one on-window, anchor it to the window instead.
 		let anchorView: NSView
 		let anchorRect: NSRect
-		if let view = shareToolbarItem.view, view.window != nil {
+		if let view = sender as? NSView, view.window != nil {
 			anchorView = view
 			anchorRect = view.bounds
 		} else if let contentView = window?.contentView {
@@ -651,11 +650,6 @@ final class MainWindowController: NSWindowController, NSUserInterfaceValidations
 	}
 
 	@IBAction func moveFocusToSearchField(_ sender: Any?) {
-		// The search field lives in the toolbar — show it if hidden.
-		// <https://github.com/Ranchero-Software/NetNewsWire/issues/4896>
-		if let toolbar = window?.toolbar, !toolbar.isVisible {
-			toolbar.isVisible = true
-		}
 		guard let searchField = currentSearchField else {
 			return
 		}
@@ -733,6 +727,7 @@ extension MainWindowController: SidebarDelegate {
 			forceSearchToEnd()
 		}
 		updateWindowTitle()
+		updateToolbarDividers()
 		NotificationCenter.default.post(name: .InspectableObjectsDidChange, object: nil)
 	}
 
@@ -788,6 +783,7 @@ extension MainWindowController: TimelineContainerViewControllerDelegate {
 
 		detailViewController?.setState(detailState, mode: mode)
 		updateStatusBarLink()
+		updateToolbarDividers()
 	}
 
 	func timelineRequestedFeedSelection(_: TimelineContainerViewController, feed: Feed) {
@@ -960,7 +956,7 @@ extension MainWindowController: MainWindowStatusBarViewDelegate {
 	}
 }
 
-// MARK: - NSToolbarDelegate
+// MARK: - SharingServiceMenuItemInfo
 
 private final class SharingServiceMenuItemInfo {
 	let service: NSSharingService
@@ -969,203 +965,6 @@ private final class SharingServiceMenuItemInfo {
 	init(service: NSSharingService, items: [Any]) {
 		self.service = service
 		self.items = items
-	}
-}
-
-extension NSToolbarItem.Identifier {
-	static let newFeed = NSToolbarItem.Identifier("newFeed")
-	static let newFolder = NSToolbarItem.Identifier("newFolder")
-	static let refresh = NSToolbarItem.Identifier("refresh")
-	static let newSidebarItemMenu = NSToolbarItem.Identifier("newSidebarItemMenu")
-	static let timelineTrackingSeparator = NSToolbarItem.Identifier("timelineTrackingSeparator")
-	static let search = NSToolbarItem.Identifier("search")
-	static let markAllAsRead = NSToolbarItem.Identifier("markAllAsRead")
-	static let toggleReadArticlesFilter = NSToolbarItem.Identifier("toggleReadArticlesFilter")
-	static let nextUnread = NSToolbarItem.Identifier("nextUnread")
-	static let markRead = NSToolbarItem.Identifier("markRead")
-	static let markStar = NSToolbarItem.Identifier("markStar")
-	static let readerView = NSToolbarItem.Identifier("readerView")
-	static let openInBrowser = NSToolbarItem.Identifier("openInBrowser")
-	static let share = NSToolbarItem.Identifier("share")
-	static let articleThemeMenu = NSToolbarItem.Identifier("articleThemeMenu")
-	static let cleanUp = NSToolbarItem.Identifier("cleanUp")
-}
-
-extension MainWindowController: NSToolbarDelegate {
-
-	func toolbar(_ toolbar: NSToolbar, itemForItemIdentifier itemIdentifier: NSToolbarItem.Identifier, willBeInsertedIntoToolbar flag: Bool) -> NSToolbarItem? {
-
-		switch itemIdentifier {
-
-		case .refresh:
-			let title = NSLocalizedString("Refresh", comment: "Refresh")
-			return buildToolbarButton(.refresh, title, Assets.Images.refresh, "refreshAll:")
-
-		case .newSidebarItemMenu:
-			let toolbarItem = NSMenuToolbarItem(itemIdentifier: .newSidebarItemMenu)
-			toolbarItem.image = Assets.Images.addNewSidebarItem
-			let description = NSLocalizedString("Add Item", comment: "Add Item")
-			toolbarItem.toolTip = description
-			toolbarItem.label = description
-			toolbarItem.menu = buildNewSidebarItemMenu()
-			return toolbarItem
-
-		case .markAllAsRead:
-			let title = NSLocalizedString("Mark All as Read", comment: "Command")
-			return buildToolbarButton(.markAllAsRead, title, Assets.Images.markAllAsRead, "markAllAsRead:")
-
-		case .toggleReadArticlesFilter:
-			let title = NSLocalizedString("Read Articles Filter", comment: "Read Articles Filter")
-			return buildToolbarButton(.toggleReadArticlesFilter, title, Assets.Images.filterInactive, "toggleReadArticlesFilter:")
-
-		case .timelineTrackingSeparator:
-			// Only the standard layout has a vertical divider between the timeline and the article view.
-			// Column layout gets a hidden placeholder so the identifier stays in the saved configuration
-			// and the separator returns when the layout does — one toolbar, one customization.
-			guard timelineLayout == .standard, let splitView = splitViewController?.splitView else {
-				let placeholder = NSToolbarItem(itemIdentifier: .timelineTrackingSeparator)
-				placeholder.isHidden = true
-				// Hidden in the toolbar, but the customization palette still lists it, so it needs a name and an image there.
-				let description = NSLocalizedString("Timeline Separator", comment: "Toolbar item")
-				placeholder.label = description
-				placeholder.paletteLabel = description
-				placeholder.image = NSImage(systemSymbolName: "rectangle.split.2x1", accessibilityDescription: description)
-				return placeholder
-			}
-			return NSTrackingSeparatorToolbarItem(identifier: .timelineTrackingSeparator, splitView: splitView, dividerIndex: 1)
-
-		case .markRead:
-			let title = NSLocalizedString("Mark Read", comment: "command")
-			return buildToolbarButton(.markRead, title, Assets.Images.readClosed, "toggleRead:")
-
-		case .markStar:
-			let title = NSLocalizedString("Star", comment: "Star")
-			return buildToolbarButton(.markStar, title, Assets.Images.starOpen, "toggleStarred:")
-
-		case .nextUnread:
-			let title = NSLocalizedString("Next Unread", comment: "Next Unread")
-			return buildToolbarButton(.nextUnread, title, Assets.Images.nextUnread, "nextUnread:")
-
-		case .readerView:
-			let toolbarItem = RSToolbarItem(itemIdentifier: .readerView)
-			toolbarItem.autovalidates = true
-			let description = NSLocalizedString("Reader View", comment: "Reader View")
-			toolbarItem.toolTip = description
-			toolbarItem.label = description
-			let button = ArticleExtractorButton()
-			button.action = #selector(toggleArticleExtractor(_:))
-			toolbarItem.view = button
-			toolbarItem.menuFormRepresentation = NSMenuItem(title: description, action: #selector(toggleArticleExtractor(_:)), keyEquivalent: "")
-			return toolbarItem
-
-		case .share:
-			let title = NSLocalizedString("Share", comment: "Share button")
-			return buildToolbarButton(.share, title, Assets.Images.share, "toolbarShowShareMenu:")
-
-		case .openInBrowser:
-			let title = NSLocalizedString("Open in Browser", comment: "Command")
-			return buildToolbarButton(.openInBrowser, title, Assets.Images.openInBrowser, "openArticleInBrowser:")
-
-		case .articleThemeMenu:
-			// Built per toolbar: a toolbar item belongs to one toolbar, and the toolbar is rebuilt on a layout switch.
-			let toolbarItem = NSMenuToolbarItem(itemIdentifier: .articleThemeMenu)
-			toolbarItem.image = Assets.Images.articleTheme
-			let description = NSLocalizedString("Article Theme", comment: "Article Theme")
-			toolbarItem.toolTip = description
-			toolbarItem.label = description
-			toolbarItem.menu = ArticleThemesManager.shared.makeArticleThemeMenu()
-			return toolbarItem
-
-		case .search:
-			let toolbarItem = NSSearchToolbarItem(itemIdentifier: .search)
-			let description = NSLocalizedString("Search", comment: "Search")
-			toolbarItem.toolTip = description
-			toolbarItem.label = description
-			return toolbarItem
-
-		case .cleanUp:
-			let title = NSLocalizedString("Clean Up", comment: "Clean Up button")
-			return buildToolbarButton(.cleanUp, title, Assets.Images.cleanUp, "cleanUp:")
-
-		default:
-			break
-		}
-
-		return nil
-	}
-
-	func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
-		[
-			NSToolbarItem.Identifier.toggleSidebar,
-			.refresh,
-			.newSidebarItemMenu,
-			.sidebarTrackingSeparator,
-			.markAllAsRead,
-			.toggleReadArticlesFilter,
-			.timelineTrackingSeparator,
-			.flexibleSpace,
-			.nextUnread,
-			.markRead,
-			.markStar,
-			.readerView,
-			.openInBrowser,
-			.share,
-			.articleThemeMenu,
-			.search,
-			.cleanUp
-		]
-	}
-
-	func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
-		[
-			NSToolbarItem.Identifier.toggleSidebar,
-			.flexibleSpace,
-			.refresh,
-			.newSidebarItemMenu,
-			.sidebarTrackingSeparator,
-			.markAllAsRead,
-			.toggleReadArticlesFilter,
-			.timelineTrackingSeparator,
-			.markRead,
-			.markStar,
-			.nextUnread,
-			.readerView,
-			.share,
-			.openInBrowser,
-			.flexibleSpace,
-			.search
-		]
-	}
-
-	func toolbarWillAddItem(_ notification: Notification) {
-		guard let item = notification.userInfo?["item"] as? NSToolbarItem else {
-			return
-		}
-
-		if item.itemIdentifier == .share, let button = item.view as? NSButton {
-			// The share button should send its action on mouse down, not mouse up.
-			button.sendAction(on: .leftMouseDown)
-		}
-
-		if item.itemIdentifier == .search, let searchItem = item as? NSSearchToolbarItem {
-			searchItem.searchField.delegate = self
-			searchItem.searchField.target = self
-			searchItem.searchField.action = #selector(runSearch(_:))
-			currentSearchField = searchItem.searchField
-		}
-	}
-
-	func toolbarDidRemoveItem(_ notification: Notification) {
-		guard let item = notification.userInfo?["item"] as? NSToolbarItem else {
-			return
-		}
-
-		if item.itemIdentifier == .search, let searchItem = item as? NSSearchToolbarItem {
-			searchItem.searchField.delegate = nil
-			searchItem.searchField.target = nil
-			searchItem.searchField.action = nil
-			currentSearchField = nil
-		}
 	}
 }
 
@@ -1186,14 +985,6 @@ private extension MainWindowController {
 		let savedFrame = window.frame
 		let isSidebarHidden = sidebarSplitViewItem?.isCollapsed ?? false
 		let firstResponderView = window.firstResponder as? NSView
-
-		// The toolbar lives for the window’s life so the user’s customization is one thing. Only its tracking separators
-		// depend on the split views: they come out before the swap and go back in the same positions after,
-		// which also lets the timeline separator change kind for the new layout. The toolbar is hidden meanwhile —
-		// AppKit lays out its title area during the swap and reports conflicting constraints without the separators.
-		let trackingSeparators = removeTrackingSeparatorsFromToolbar()
-		let isToolbarVisible = window.toolbar?.isVisible ?? true
-		window.toolbar?.isVisible = false
 
 		detachSplitViewControllers()
 
@@ -1216,15 +1007,6 @@ private extension MainWindowController {
 			window.setFrame(savedFrame, display: false)
 		}
 
-		if let toolbar = window.toolbar {
-			for (identifier, index) in trackingSeparators {
-				toolbar.insertItem(withItemIdentifier: identifier, at: index)
-			}
-			toolbar.isVisible = isToolbarVisible
-		} else {
-			window.toolbar = makeToolbar()
-		}
-
 		window.contentView?.layoutSubtreeIfNeeded()
 		applyRememberedGeometry()
 		sidebarSplitViewItem?.isCollapsed = isSidebarHidden
@@ -1237,19 +1019,6 @@ private extension MainWindowController {
 		window.recalculateKeyViewLoop()
 		observeSplitViewForStatusBar()
 		invalidateRestorableState()
-	}
-
-	/// Removes the sidebar and timeline tracking separators, returning their identifiers and positions in ascending order.
-	func removeTrackingSeparatorsFromToolbar() -> [(NSToolbarItem.Identifier, Int)] {
-		guard let toolbar = window?.toolbar else {
-			return []
-		}
-		let separatorIdentifiers: Set<NSToolbarItem.Identifier> = [.sidebarTrackingSeparator, .timelineTrackingSeparator]
-		let separators = toolbar.items.enumerated().filter { separatorIdentifiers.contains($0.element.itemIdentifier) }.map { ($0.element.itemIdentifier, $0.offset) }
-		for (_, index) in separators.reversed() {
-			toolbar.removeItem(at: index)
-		}
-		return separators
 	}
 
 	func detachSplitViewControllers() {
@@ -1276,9 +1045,6 @@ private extension MainWindowController {
 
 		let timelineItem = NSSplitViewItem(contentListWithViewController: timeline)
 		timelineItem.holdingPriority = NSLayoutConstraint.Priority(Self.timelineHoldingPriority)
-		if #available(macOS 26.0, *) {
-			timelineItem.automaticallyAdjustsSafeAreaInsets = true
-		}
 
 		let detailItem = NSSplitViewItem(viewController: detail)
 		detailItem.minimumThickness = CGFloat(Self.detailViewMinimumWidth)
@@ -1313,9 +1079,7 @@ private extension MainWindowController {
 		sidebarItem.holdingPriority = NSLayoutConstraint.Priority(Self.sidebarHoldingPriority)
 
 		let contentItem = NSSplitViewItem(viewController: contentSplitViewController)
-		if #available(macOS 26.0, *) {
-			contentItem.automaticallyAdjustsSafeAreaInsets = true
-		} else {
+		if #unavailable(macOS 26.0) {
 			contentItem.titlebarSeparatorStyle = .line
 		}
 
@@ -1331,15 +1095,6 @@ private extension MainWindowController {
 		splitViewController.splitView.dividerStyle = .thin
 		splitViewController.splitView.wantsLayer = true
 		return splitViewController
-	}
-
-	func makeToolbar() -> NSToolbar {
-		let toolbar = NSToolbar(identifier: Self.toolbarIdentifier)
-		toolbar.allowsUserCustomization = true
-		toolbar.autosavesConfiguration = true
-		toolbar.displayMode = .iconOnly
-		toolbar.delegate = self
-		return toolbar
 	}
 
 	var currentTimelineViewController: TimelineViewController? {
@@ -1560,20 +1315,13 @@ private extension MainWindowController {
 
 		let commandName = markingRead ? NSLocalizedString("Mark as Read", comment: "Command") : NSLocalizedString("Mark as Unread", comment: "Command")
 
-		if let toolbarItem = item as? NSToolbarItem {
-			toolbarItem.toolTip = commandName
-			// Text Only toolbar mode shows the label and menu form representation, so they need to track state too.
-			let shortName = markingRead ? NSLocalizedString("Mark Read", comment: "command") : NSLocalizedString("Mark Unread", comment: "command")
-			toolbarItem.label = shortName
-			toolbarItem.menuFormRepresentation?.title = shortName
-		}
-
 		if let menuItem = item as? NSMenuItem {
 			menuItem.title = commandName
 		}
 
-		if let toolbarItem = item as? NSToolbarItem, let button = toolbarItem.view as? NSButton {
+		if let button = item as? MainWindowToolbarButton {
 			button.image = markingRead ? Assets.Images.readClosed : Assets.Images.readOpen
+			button.toolTip = commandName
 		}
 
 		return result
@@ -1584,7 +1332,7 @@ private extension MainWindowController {
 			return false
 		}
 
-		guard let toolbarItem = item as? NSToolbarItem, let toolbarButton = toolbarItem.view as? ArticleExtractorButton else {
+		guard let toolbarButton = item as? ArticleExtractorButton else {
 			if let menuItem = item as? NSMenuItem {
 				menuItem.state = isShowingExtractedArticle ? .on : .off
 			}
@@ -1652,20 +1400,13 @@ private extension MainWindowController {
 
 		let commandName = starring ? NSLocalizedString("Mark as Starred", comment: "Command") : NSLocalizedString("Mark as Unstarred", comment: "Command")
 
-		if let toolbarItem = item as? NSToolbarItem {
-			toolbarItem.toolTip = commandName
-			// Text Only toolbar mode shows the label and menu form representation, so they need to track state too.
-			let shortName = starring ? NSLocalizedString("Star", comment: "Star") : NSLocalizedString("Unstar", comment: "Unstar")
-			toolbarItem.label = shortName
-			toolbarItem.menuFormRepresentation?.title = shortName
-		}
-
 		if let menuItem = item as? NSMenuItem {
 			menuItem.title = commandName
 		}
 
-		if let toolbarItem = item as? NSToolbarItem, let button = toolbarItem.view as? NSButton {
+		if let button = item as? MainWindowToolbarButton {
 			button.image = starring ? Assets.Images.starOpen : Assets.Images.starClosed
+			button.toolTip = commandName
 		}
 
 		return result
@@ -1708,8 +1449,8 @@ private extension MainWindowController {
 
 		guard let isReadFiltered = timelineContainerViewController?.isReadFiltered else {
 			(item as? NSMenuItem)?.title = hideCommand
-			if let toolbarItem = item as? NSToolbarItem, let button = toolbarItem.view as? NSButton {
-				toolbarItem.toolTip = hideCommand
+			if let button = item as? MainWindowToolbarButton {
+				button.toolTip = hideCommand
 				button.image = Assets.Images.filterInactive
 			}
 			return false
@@ -1717,14 +1458,14 @@ private extension MainWindowController {
 
 		if isReadFiltered {
 			(item as? NSMenuItem)?.title = showCommand
-			if let toolbarItem = item as? NSToolbarItem, let button = toolbarItem.view as? NSButton {
-				toolbarItem.toolTip = showCommand
+			if let button = item as? MainWindowToolbarButton {
+				button.toolTip = showCommand
 				button.image = Assets.Images.filterActive
 			}
 		} else {
 			(item as? NSMenuItem)?.title = hideCommand
-			if let toolbarItem = item as? NSToolbarItem, let button = toolbarItem.view as? NSButton {
-				toolbarItem.toolTip = hideCommand
+			if let button = item as? MainWindowToolbarButton {
+				button.toolTip = hideCommand
 				button.image = Assets.Images.filterInactive
 			}
 		}
@@ -1825,22 +1566,14 @@ private extension MainWindowController {
 		sidebarSplitViewItem?.isCollapsed = state.isSidebarHidden
 	}
 
-	func buildToolbarButton(_ itemIdentifier: NSToolbarItem.Identifier, _ title: String, _ image: NSImage, _ selector: String) -> NSToolbarItem {
-		let toolbarItem = RSToolbarItem(itemIdentifier: itemIdentifier)
-		toolbarItem.autovalidates = true
-
-		let button = NSButton()
-		button.bezelStyle = .texturedRounded
-		button.image = image
-		button.imageScaling = .scaleProportionallyDown
-		button.action = Selector((selector))
-
-		toolbarItem.view = button
-		toolbarItem.toolTip = title
-		toolbarItem.label = title
-		// A menu form representation keeps view-based items working in the toolbar's Text Only mode and overflow menu.
-		toolbarItem.menuFormRepresentation = NSMenuItem(title: title, action: Selector((selector)), keyEquivalent: "")
-		return toolbarItem
+	func configureToolbarView() {
+		let toolbarView = mainWindowContentViewController.toolbarView
+		toolbarView.newSidebarItemMenu = buildNewSidebarItemMenu()
+		toolbarView.articleThemeMenu = ArticleThemesManager.shared.makeArticleThemeMenu()
+		toolbarView.searchField.delegate = self
+		toolbarView.searchField.target = self
+		toolbarView.searchField.action = #selector(runSearch(_:))
+		currentSearchField = toolbarView.searchField
 	}
 
 	func buildNewSidebarItemMenu() -> NSMenu {
@@ -1860,10 +1593,7 @@ private extension MainWindowController {
 	}
 
 	func updateArticleThemeMenu() {
-		guard let toolbarItem = window?.toolbar?.existingItem(withIdentifier: .articleThemeMenu) as? NSMenuToolbarItem else {
-			return
-		}
-		toolbarItem.menu = ArticleThemesManager.shared.makeArticleThemeMenu()
+		mainWindowContentViewController.toolbarView.articleThemeMenu = ArticleThemesManager.shared.makeArticleThemeMenu()
 	}
 
 	// MARK: - Status Bar
@@ -1887,10 +1617,12 @@ private extension MainWindowController {
 			NotificationCenter.default.addObserver(self, selector: #selector(handleSplitViewDidResizeSubviews(_:)), name: NSSplitView.didResizeSubviewsNotification, object: splitView)
 		}
 		updateStatusBarSidebarDivider()
+		updateToolbarDividers()
 	}
 
 	@objc func handleSplitViewDidResizeSubviews(_ notification: Notification) {
 		updateStatusBarSidebarDivider()
+		updateToolbarDividers()
 	}
 
 	func updateStatusBarSidebarDivider() {
@@ -1903,5 +1635,40 @@ private extension MainWindowController {
 		// the sidebar view’s position lags a step behind the pane and isn’t updated after the last resize.
 		let dividerPositionInStatusBar = statusBarView.convert(NSPoint(x: sidebarPane.frame.maxX, y: 0), from: splitView)
 		statusBarView.sidebarDividerPosition = dividerPositionInStatusBar.x
+	}
+
+	func updateToolbarDividers() {
+		let toolbarView = mainWindowContentViewController.toolbarView
+		guard let splitView = splitViewController?.splitView else {
+			toolbarView.sidebarDividerPosition = nil
+			toolbarView.timelineDividerPosition = nil
+			return
+		}
+		let arrangedSubviews = splitView.arrangedSubviews
+
+		// The split view’s sidebar pane, not the sidebar view, for the same reason as in the status bar.
+		if let sidebarSplitViewItem, !sidebarSplitViewItem.isCollapsed, let sidebarPane = arrangedSubviews.first {
+			toolbarView.sidebarDividerPosition = toolbarView.convert(NSPoint(x: sidebarPane.frame.maxX, y: 0), from: splitView).x
+		} else {
+			toolbarView.sidebarDividerPosition = nil
+		}
+
+		// Only the standard layout has the timeline beside the article view.
+		if timelineLayout == .standard, arrangedSubviews.count == 3 {
+			toolbarView.timelineDividerPosition = toolbarView.convert(NSPoint(x: arrangedSubviews[1].frame.maxX, y: 0), from: splitView).x
+		} else {
+			toolbarView.timelineDividerPosition = nil
+		}
+
+		// The offset from the timeline’s visible leading edge stays the same from feed to feed, so it’s kept for when the timeline is empty.
+		let timelineLeadingEdge = toolbarView.sidebarDividerPosition ?? 0
+		if let unreadIndicatorLeadingEdge = currentTimelineViewController?.unreadIndicatorLeadingEdge(in: toolbarView) {
+			timelineUnreadIndicatorOffset = unreadIndicatorLeadingEdge - timelineLeadingEdge
+		}
+		if let timelineUnreadIndicatorOffset {
+			toolbarView.timelineUnreadIndicatorPosition = timelineLeadingEdge + timelineUnreadIndicatorOffset
+		} else {
+			toolbarView.timelineUnreadIndicatorPosition = nil
+		}
 	}
 }

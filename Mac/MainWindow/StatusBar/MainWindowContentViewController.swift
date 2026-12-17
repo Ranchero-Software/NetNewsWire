@@ -8,15 +8,17 @@
 
 import AppKit
 
-/// The main window’s content where the status bar is available: the split view controller above the status bar.
+/// The main window’s content: the toolbar, then the split view controller, then the status bar.
 /// The split view controller is swapped when the timeline layout changes. The status bar stays.
 final class MainWindowContentViewController: NSViewController {
 
+	let toolbarView = MainWindowToolbarView()
 	let statusBarView = MainWindowStatusBarView()
 
 	var splitViewController: NSSplitViewController? {
 		didSet {
 			if splitViewController !== oldValue {
+				toolbarView.sidebarToggleTarget = splitViewController
 				replaceSplitViewController(oldValue)
 			}
 		}
@@ -35,6 +37,15 @@ final class MainWindowContentViewController: NSViewController {
 
 	override func loadView() {
 		view = NSView()
+
+		toolbarView.translatesAutoresizingMaskIntoConstraints = false
+		view.addSubview(toolbarView)
+		NSLayoutConstraint.activate([
+			toolbarView.topAnchor.constraint(equalTo: view.topAnchor),
+			toolbarView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+			toolbarView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+			toolbarView.heightAnchor.constraint(equalToConstant: MainWindowToolbarView.height)
+		])
 
 		statusBarView.translatesAutoresizingMaskIntoConstraints = false
 		view.addSubview(statusBarView)
@@ -70,7 +81,7 @@ private extension MainWindowContentViewController {
 		splitViewBottomToStatusBarConstraint = splitView.bottomAnchor.constraint(equalTo: statusBarView.topAnchor)
 		splitViewBottomToEdgeConstraint = splitView.bottomAnchor.constraint(equalTo: view.bottomAnchor)
 		NSLayoutConstraint.activate([
-			splitView.topAnchor.constraint(equalTo: view.topAnchor),
+			splitView.topAnchor.constraint(equalTo: toolbarView.bottomAnchor),
 			splitView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
 			splitView.trailingAnchor.constraint(equalTo: view.trailingAnchor)
 		])

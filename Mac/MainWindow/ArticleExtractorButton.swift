@@ -15,7 +15,7 @@ enum ArticleExtractorButtonState {
 	case off
 }
 
-final class ArticleExtractorButton: NSButton {
+final class ArticleExtractorButton: MainWindowToolbarButton {
 
 	private let progressIndicator: NSProgressIndicator = {
 		let indicator = NSProgressIndicator()

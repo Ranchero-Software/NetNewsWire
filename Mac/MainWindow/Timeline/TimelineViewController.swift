@@ -433,6 +433,15 @@ final class TimelineViewController: NSViewController, UndoableCommandRunner, Unr
 		return selectedArticles.canMarkAllAsRead()
 	}
 
+	/// The x position, in `view`’s coordinates, of the cells’ unread indicator’s leading edge. Nil when there are no rows to measure.
+	func unreadIndicatorLeadingEdge(in view: NSView) -> CGFloat? {
+		guard isViewLoaded, tableView.numberOfRows > 0 else {
+			return nil
+		}
+		let cellOriginX = tableView.frameOfCell(atColumn: 0, row: 0).minX
+		return view.convert(NSPoint(x: cellOriginX + cellAppearance.cellPadding.left, y: 0), from: tableView).x
+	}
+
 	func representsThisObjectOnly(_ object: AnyObject) -> Bool {
 		guard let representedObjects = representedObjects else {
 			return false
