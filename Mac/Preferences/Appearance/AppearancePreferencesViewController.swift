@@ -15,6 +15,7 @@ final class AppearancePreferencesViewController: NSViewController {
 
 	@IBOutlet var sidebarShowFeedIconsButton: NSButton?
 	@IBOutlet var sidebarTextSizePopup: NSPopUpButton?
+	@IBOutlet var sidebarBackgroundPopup: NSPopUpButton?
 	@IBOutlet var sidebarShowTodayButton: NSButton?
 	@IBOutlet var sidebarShowAllUnreadButton: NSButton?
 	@IBOutlet var sidebarShowStarredButton: NSButton?
@@ -49,6 +50,7 @@ final class AppearancePreferencesViewController: NSViewController {
 		updateGrayscaleIconsButton()
 		updateSidebarShowIconsButton()
 		updateSidebarTextSizePopup()
+		updateSidebarBackgroundPopup()
 		updateSmartFeedsButtons()
 		updateArticleThemePopup()
 	}
@@ -79,6 +81,10 @@ final class AppearancePreferencesViewController: NSViewController {
 		updateSidebarTextSizePopup()
 	}
 
+	@objc func handleSidebarBackgroundDidChange(_ notification: Notification) {
+		updateSidebarBackgroundPopup()
+	}
+
 	@objc func handleSidebarSmartFeedsVisibilityDidChange(_ notification: Notification) {
 		updateSmartFeedsButtons()
 	}
@@ -105,6 +111,13 @@ final class AppearancePreferencesViewController: NSViewController {
 			return
 		}
 		AppDefaults.sidebarTextSize = textSize
+	}
+
+	@IBAction func sidebarBackgroundPopUpDidChange(_ sender: Any) {
+		guard let tag = sidebarBackgroundPopup?.selectedTag(), let sidebarBackground = SidebarBackground(rawValue: tag) else {
+			return
+		}
+		AppDefaults.sidebarBackground = sidebarBackground
 	}
 
 	@IBAction func sidebarShowTodayDidChange(_ sender: NSButton) {
@@ -144,6 +157,7 @@ private extension AppearancePreferencesViewController {
 		NotificationCenter.default.addObserver(self, selector: #selector(handleGrayscaleIconsDidChange(_:)), name: .grayscaleIconsDidChange, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(handleSidebarShowsIconsDidChange(_:)), name: .sidebarShowsIconsDidChange, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(handleSidebarTextSizeDidChange(_:)), name: .sidebarTextSizeDidChange, object: nil)
+		NotificationCenter.default.addObserver(self, selector: #selector(handleSidebarBackgroundDidChange(_:)), name: .sidebarBackgroundDidChange, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(handleSidebarSmartFeedsVisibilityDidChange(_:)), name: .sidebarSmartFeedsVisibilityDidChange, object: nil)
 	}
 
@@ -192,6 +206,10 @@ private extension AppearancePreferencesViewController {
 
 	func updateSidebarTextSizePopup() {
 		sidebarTextSizePopup?.selectItem(withTag: AppDefaults.sidebarTextSize.rawValue)
+	}
+
+	func updateSidebarBackgroundPopup() {
+		sidebarBackgroundPopup?.selectItem(withTag: AppDefaults.sidebarBackground.rawValue)
 	}
 
 	func updateSmartFeedsButtons() {

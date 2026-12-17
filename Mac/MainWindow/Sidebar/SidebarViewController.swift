@@ -89,6 +89,8 @@ extension Notification.Name {
 	private let keyboardDelegate = SidebarKeyboardDelegate()
 	private var scrollViewTopToSafeAreaConstraint: NSLayoutConstraint?
 	private var scrollViewTopToEdgeConstraint: NSLayoutConstraint?
+	// Opaque, over the split view’s translucent sidebar material. Hidden for the System background.
+	private let backgroundView = NSBox()
 
 	// MARK: - NSViewController
 
@@ -113,6 +115,11 @@ extension Notification.Name {
 			scrollViewTopToEdgeConstraint = scrollView.topAnchor.constraint(equalTo: view.topAnchor)
 		}
 		updateScrollViewTop()
+		// After the safe area constraints move, since the background fills the whole view.
+		addBackgroundView()
+		updateBackgroundView()
+		// Clear, so the background view or the sidebar material shows through.
+		outlineView.backgroundColor = .clear
 
 		progressView?.isSuppressed = !showsProgressView
 		outlineView.keyboardDelegate = keyboardDelegate
@@ -128,6 +135,7 @@ extension Notification.Name {
 		NotificationCenter.default.addObserver(self, selector: #selector(handleSidebarTextSizeDidChange(_:)), name: .sidebarTextSizeDidChange, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(handleToolbarBackgroundDidChange(_:)), name: .toolbarBackgroundDidChange, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(handleFullHeightSidebarDidChange(_:)), name: .fullHeightSidebarDidChange, object: nil)
+		NotificationCenter.default.addObserver(self, selector: #selector(handleSidebarBackgroundDidChange(_:)), name: .sidebarBackgroundDidChange, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(handleSidebarSmartFeedsVisibilityDidChange(_:)), name: .sidebarSmartFeedsVisibilityDidChange, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(containerChildrenDidChange(_:)), name: .ChildrenDidChange, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(accountsDidChange(_:)), name: .UserDidAddAccount, object: nil)
@@ -251,6 +259,10 @@ extension Notification.Name {
 
 	@objc func handleFullHeightSidebarDidChange(_ notification: Notification) {
 		updateScrollViewInsets()
+	}
+
+	@objc func handleSidebarBackgroundDidChange(_ notification: Notification) {
+		updateBackgroundView()
 	}
 
 	@objc func handleSidebarTextSizeDidChange(_ notification: Notification) {
@@ -678,9 +690,49 @@ extension SidebarViewController: NSUserInterfaceValidations {
 	}
 }
 
+// MARK: - Colors
+
+private struct SidebarColors {
+
+	/// Light #F1F1F1, dark #1A1A1A.
+	@MainActor static let solidGray = NSColor.dynamicGray(light: 241, dark: 26)
+
+	/// A wash of NetNewsWire’s own blue, never the system accent color: the AccentColor asset (#086AEE light, #5E9EF4 dark)
+	/// over white 248 at 12% in light mode, and over white 28 at 10% in dark mode. Light #DBE7F7, dark #232932.
+	@MainActor static let niceBlue = NSColor.dynamicColor(light: NSColor(srgbRed: 219 / maximumComponent, green: 231 / maximumComponent, blue: 247 / maximumComponent, alpha: 1), dark: NSColor(srgbRed: 35 / maximumComponent, green: 41 / maximumComponent, blue: 50 / maximumComponent, alpha: 1))
+
+	private static let maximumComponent: CGFloat = 255
+}
+
 // MARK: - Private
 
 private extension SidebarViewController {
+
+	func addBackgroundView() {
+		backgroundView.boxType = .custom
+		backgroundView.borderWidth = 0
+		backgroundView.translatesAutoresizingMaskIntoConstraints = false
+		view.addSubview(backgroundView, positioned: .below, relativeTo: nil)
+		NSLayoutConstraint.activate([
+			backgroundView.topAnchor.constraint(equalTo: view.topAnchor),
+			backgroundView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+			backgroundView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+			backgroundView.trailingAnchor.constraint(equalTo: view.trailingAnchor)
+		])
+	}
+
+	func updateBackgroundView() {
+		switch AppDefaults.sidebarBackground {
+		case .system:
+			backgroundView.isHidden = true
+		case .solidGray:
+			backgroundView.isHidden = false
+			backgroundView.fillColor = SidebarColors.solidGray
+		case .niceBlue:
+			backgroundView.isHidden = false
+			backgroundView.fillColor = SidebarColors.niceBlue
+		}
+	}
 
 	/// Under a translucent toolbar, the outline starts at the top and scrolls under it.
 	func updateScrollViewTop() {
