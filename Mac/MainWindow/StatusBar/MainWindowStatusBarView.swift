@@ -73,15 +73,11 @@ final class MainWindowStatusBarView: NSView {
 	private static let spacingBeforeThemeMenu: CGFloat = 8
 	private static let progressIndicatorWidth: CGFloat = 40
 
-	// Gray, darker than the window background, so the bar stands apart from the panes above it.
-	// In light mode it’s a gradient, lighter at the top. In dark mode it’s flat.
-	private static let lightBackgroundGradient = NSGradient(starting: gray(lightBackgroundTopWhite), ending: gray(lightBackgroundBottomWhite))
-	private static let darkBackgroundColor = gray(darkBackgroundWhite)
-	private static let lightBackgroundTopWhite: CGFloat = 0.97
-	private static let lightBackgroundBottomWhite: CGFloat = 0.95
-	private static let darkBackgroundWhite: CGFloat = 0.18
+	// A gradient, lighter at the top. Light #FAFAFA to #F1F1F1, dark #303030 to #242424.
+	private static let backgroundTopColor = NSColor.dynamicGray(light: 250, dark: 48)
+	private static let backgroundBottomColor = NSColor.dynamicGray(light: 241, dark: 36)
 	private static let topToBottomGradientAngle: CGFloat = -90
-	private static let topLineColor = NSColor.separatorColor
+	private static let topLineColor = NSColor.dynamicBlack(lightAlpha: 0.1, darkAlpha: 0.8)
 
 	// The drag area straddles the sidebar’s edge.
 	private static let dragAreaReachBeforeDivider: CGFloat = 17
@@ -142,15 +138,12 @@ final class MainWindowStatusBarView: NSView {
 		// A full-height sidebar continues under the bar and shows through, with no fill or top line.
 		let sidebarWidth = fullHeightSidebarWidth
 		let barRect = NSRect(x: bounds.minX + sidebarWidth, y: bounds.minY, width: bounds.width - sidebarWidth, height: bounds.height)
-		if effectiveAppearance.isDarkMode {
-			Self.darkBackgroundColor.setFill()
-			barRect.fill()
-		} else {
-			Self.lightBackgroundGradient?.draw(in: barRect, angle: Self.topToBottomGradientAngle)
-		}
+		// Made here, where the gradient’s colors resolve for the appearance the bar is drawn in.
+		NSGradient(starting: Self.backgroundTopColor, ending: Self.backgroundBottomColor)?.draw(in: barRect, angle: Self.topToBottomGradientAngle)
 
+		// The border is translucent, so it blends with the fill under it.
 		Self.topLineColor.setFill()
-		NSRect(x: barRect.minX, y: bounds.maxY - Self.topLineThickness, width: barRect.width, height: Self.topLineThickness).fill()
+		NSRect(x: barRect.minX, y: bounds.maxY - Self.topLineThickness, width: barRect.width, height: Self.topLineThickness).fill(using: .sourceOver)
 	}
 
 	// MARK: - Notifications
@@ -355,10 +348,6 @@ private extension MainWindowStatusBarView {
 		NotificationCenter.default.addObserver(self, selector: #selector(handleCurrentArticleThemeDidChange(_:)), name: .CurrentArticleThemeDidChangeNotification, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(handleUserDefaultsDidChange(_:)), name: UserDefaults.didChangeNotification, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(handleFullHeightSidebarDidChange(_:)), name: .fullHeightSidebarDidChange, object: nil)
-	}
-
-	static func gray(_ white: CGFloat) -> NSColor {
-		NSColor(srgbRed: white, green: white, blue: white, alpha: 1)
 	}
 
 	/// Text for the count and the link.

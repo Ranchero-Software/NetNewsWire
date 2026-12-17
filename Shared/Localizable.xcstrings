@@ -1555,9 +1555,6 @@
     "Timeline" : {
       "comment" : "Timeline"
     },
-    "Timeline Separator" : {
-      "comment" : "Toolbar item"
-    },
     "timeline.column.starred" : {
       "comment" : "Timeline column and sort field name",
       "localizations" : {
@@ -1643,6 +1640,9 @@
     },
     "Toggle Starred Status" : {
       "comment" : "Toggle Starred Status"
+    },
+    "Toolbar" : {
+      "comment" : "Toolbar"
     },
     "Total" : {
       "comment" : "Total row label"

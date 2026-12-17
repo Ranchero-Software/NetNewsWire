@@ -319,24 +319,13 @@ final class MainWindowToolbarView: NSView {
 private struct ToolbarColors {
 
 	/// Light #E0E0E0, dark #0A0A0A.
-	@MainActor static let border = gray(light: 224, dark: 10)
+	@MainActor static let border = NSColor.dynamicGray(light: 224, dark: 10)
 	/// Light #EDEDED, dark #2A2A2A.
-	@MainActor static let solidGray = gray(light: 237, dark: 42)
+	@MainActor static let solidGray = NSColor.dynamicGray(light: 237, dark: 42)
 	/// Light #E9E9E9, dark #303030.
-	@MainActor static let gradientTop = gray(light: 233, dark: 48)
+	@MainActor static let gradientTop = NSColor.dynamicGray(light: 233, dark: 48)
 	/// Light #D8D8D8, dark #242424.
-	@MainActor static let gradientBottom = gray(light: 216, dark: 36)
-
-	private static let maximumComponent: CGFloat = 255
-
-	/// An opaque gray for each appearance, from sRGB components from 0 to 255.
-	private static func gray(light: CGFloat, dark: CGFloat) -> NSColor {
-		let lightColor = NSColor(srgbRed: light / maximumComponent, green: light / maximumComponent, blue: light / maximumComponent, alpha: 1)
-		let darkColor = NSColor(srgbRed: dark / maximumComponent, green: dark / maximumComponent, blue: dark / maximumComponent, alpha: 1)
-		return NSColor(name: nil) { appearance in
-			appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? darkColor : lightColor
-		}
-	}
+	@MainActor static let gradientBottom = NSColor.dynamicGray(light: 216, dark: 36)
 }
 
 // MARK: - Private
