@@ -91,7 +91,13 @@ final class DetailViewController: NSViewController, WKUIDelegate {
 		self.init(nibName: "DetailView", bundle: nil)
 	}
 
+	@objc func handleToolbarBackgroundDidChange(_ notification: Notification) {
+		containerView.updateContentViewTop()
+	}
+
 	override func viewDidLoad() {
+		containerView.pinTopAndBottomConstraintsToSafeArea()
+		NotificationCenter.default.addObserver(self, selector: #selector(handleToolbarBackgroundDidChange(_:)), name: .toolbarBackgroundDidChange, object: nil)
 		currentWebViewController = regularWebViewController
 		updateMouseoverLinkOverlay()
 	}

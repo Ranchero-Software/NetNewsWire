@@ -87,6 +87,8 @@ extension Notification.Name {
 	private static let extraLargeRowHeight: CGFloat = 36
 	private static let extraExtraLargeRowHeight: CGFloat = 42
 	private let keyboardDelegate = SidebarKeyboardDelegate()
+	private var scrollViewTopToSafeAreaConstraint: NSLayoutConstraint?
+	private var scrollViewTopToEdgeConstraint: NSLayoutConstraint?
 
 	// MARK: - NSViewController
 
@@ -94,7 +96,24 @@ extension Notification.Name {
 		self.init(nibName: "SidebarView", bundle: nil)
 	}
 
+	override func viewDidLayout() {
+		super.viewDidLayout()
+		updateScrollViewInsets()
+	}
+
 	override func viewDidLoad() {
+		let scrollView = outlineView.enclosingScrollView
+		let scrollViewTopConstraint = view.constraints.first { $0.firstItem === scrollView && $0.firstAttribute == .top && $0.secondItem === view }
+		let safeAreaConstraints = view.pinTopAndBottomConstraintsToSafeArea()
+		if let progressView, let bottomConstraint = progressView.bottomConstraint, let safeAreaBottomConstraint = safeAreaConstraints[ObjectIdentifier(bottomConstraint)] {
+			progressView.bottomConstraint = safeAreaBottomConstraint
+		}
+		if let scrollView, let scrollViewTopConstraint {
+			scrollViewTopToSafeAreaConstraint = safeAreaConstraints[ObjectIdentifier(scrollViewTopConstraint)]
+			scrollViewTopToEdgeConstraint = scrollView.topAnchor.constraint(equalTo: view.topAnchor)
+		}
+		updateScrollViewTop()
+
 		progressView?.isSuppressed = !showsProgressView
 		outlineView.keyboardDelegate = keyboardDelegate
 		outlineView.dataSource = dataSource
@@ -107,6 +126,8 @@ extension Notification.Name {
 		NotificationCenter.default.addObserver(self, selector: #selector(handleUnreadCountDisplaySettingDidChange(_:)), name: .unreadCountDisplaySettingDidChange, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(handleSidebarShowsIconsDidChange(_:)), name: .sidebarShowsIconsDidChange, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(handleSidebarTextSizeDidChange(_:)), name: .sidebarTextSizeDidChange, object: nil)
+		NotificationCenter.default.addObserver(self, selector: #selector(handleToolbarBackgroundDidChange(_:)), name: .toolbarBackgroundDidChange, object: nil)
+		NotificationCenter.default.addObserver(self, selector: #selector(handleFullHeightSidebarDidChange(_:)), name: .fullHeightSidebarDidChange, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(handleSidebarSmartFeedsVisibilityDidChange(_:)), name: .sidebarSmartFeedsVisibilityDidChange, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(containerChildrenDidChange(_:)), name: .ChildrenDidChange, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(accountsDidChange(_:)), name: .UserDidAddAccount, object: nil)
@@ -222,6 +243,14 @@ extension Notification.Name {
 	@objc func handleSidebarSmartFeedsVisibilityDidChange(_ notification: Notification) {
 		rebuildTreeAndRestoreSelection()
 		expandNodes()
+	}
+
+	@objc func handleToolbarBackgroundDidChange(_ notification: Notification) {
+		updateScrollViewTop()
+	}
+
+	@objc func handleFullHeightSidebarDidChange(_ notification: Notification) {
+		updateScrollViewInsets()
 	}
 
 	@objc func handleSidebarTextSizeDidChange(_ notification: Notification) {
@@ -652,6 +681,55 @@ extension SidebarViewController: NSUserInterfaceValidations {
 // MARK: - Private
 
 private extension SidebarViewController {
+
+	/// Under a translucent toolbar, the outline starts at the top and scrolls under it.
+	func updateScrollViewTop() {
+		let scrollsUnderToolbar = AppDefaults.toolbarBackground == .translucent
+		// Deactivate before activating so the two never conflict.
+		(scrollsUnderToolbar ? scrollViewTopToSafeAreaConstraint : scrollViewTopToEdgeConstraint)?.isActive = false
+		(scrollsUnderToolbar ? scrollViewTopToEdgeConstraint : scrollViewTopToSafeAreaConstraint)?.isActive = true
+		updateScrollViewInsets()
+	}
+
+	/// The system blurs sidebar content under the top safe area, which includes the window’s transparent title bar,
+	/// as if a system toolbar were there. Under a translucent toolbar, the sidebar cancels its top safe area so the content
+	/// shows through the toolbar’s material, and its scroll view insets the rows for the toolbar itself.
+	/// A full-height sidebar has no toolbar material over it, so it keeps the system blur.
+	func updateScrollViewInsets() {
+		guard let scrollView = outlineView.enclosingScrollView else {
+			return
+		}
+		// The scroller follows the content insets, so without this it starts below the padding above the first row.
+		let scrollerInsets = NSEdgeInsets(top: -Self.topContentPadding, left: 0, bottom: 0, right: 0)
+		if scrollView.scrollerInsets != scrollerInsets {
+			scrollView.scrollerInsets = scrollerInsets
+		}
+		let additionalInsets = view.additionalSafeAreaInsets
+		guard AppDefaults.toolbarBackground == .translucent && !AppDefaults.fullHeightSidebar else {
+			if additionalInsets.top != 0 {
+				view.additionalSafeAreaInsets = NSEdgeInsets()
+			}
+			scrollView.automaticallyAdjustsContentInsets = true
+			return
+		}
+		let systemTopInset = view.safeAreaInsets.top - additionalInsets.top
+		if additionalInsets.top != -systemTopInset {
+			view.additionalSafeAreaInsets = NSEdgeInsets(top: -systemTopInset, left: 0, bottom: 0, right: 0)
+		}
+		scrollView.automaticallyAdjustsContentInsets = false
+		let contentInsets = NSEdgeInsets(top: MainWindowToolbarView.height + Self.topContentPadding, left: 0, bottom: view.safeAreaInsets.bottom, right: 0)
+		if scrollView.contentInsets != contentInsets {
+			scrollView.contentInsets = contentInsets
+		}
+	}
+
+	/// The space a sidebar’s automatic content insets leave above the first row, past the safe area.
+	static var topContentPadding: CGFloat {
+		if #available(macOS 26, *) {
+			return 10
+		}
+		return 0
+	}
 
 	/// The outline view doesn’t resize its rows when the scroller appears or disappears,
 	/// which leaves the selection highlight at a stale width.

@@ -25,8 +25,17 @@ final class MainWindowToolbarView: NSView {
 		didSet {
 			if sidebarDividerPosition != oldValue {
 				needsLayout = true
+				needsDisplay = true
 			}
 		}
+	}
+
+	/// The width of the toolbar a full-height sidebar covers, or 0.
+	var fullHeightSidebarWidth: CGFloat {
+		guard AppDefaults.fullHeightSidebar, let sidebarDividerPosition else {
+			return 0
+		}
+		return min(max(sidebarDividerPosition, 0), bounds.width)
 	}
 
 	/// The x position of the divider between the timeline and the article view, in this view’s coordinates.
@@ -160,6 +169,11 @@ final class MainWindowToolbarView: NSView {
 		commonInit()
 	}
 
+	/// Not opaque when translucent, or over a full-height sidebar, where the split view’s sidebar shows through.
+	override var isOpaque: Bool {
+		AppDefaults.toolbarBackground != .translucent && fullHeightSidebarWidth == 0
+	}
+
 	override var mouseDownCanMoveWindow: Bool {
 		true
 	}
@@ -188,8 +202,28 @@ final class MainWindowToolbarView: NSView {
 	}
 
 	override func draw(_ dirtyRect: NSRect) {
+		// A full-height sidebar shows through, with no fill or bottom line.
+		let sidebarWidth = fullHeightSidebarWidth
+		let toolbarRect = NSRect(x: bounds.minX + sidebarWidth, y: bounds.minY, width: bounds.width - sidebarWidth, height: bounds.height)
+		switch AppDefaults.toolbarBackground {
+		case .translucent:
+			// The material view draws it.
+			break
+		case .solidGray:
+			ToolbarColors.solidGray.setFill()
+			toolbarRect.fill()
+		case .gradient:
+			// Toward the bottom: down in a flipped view, up otherwise.
+			let angle: CGFloat = isFlipped ? 90 : -90
+			NSGradient(starting: ToolbarColors.gradientTop, ending: ToolbarColors.gradientBottom)?.draw(in: toolbarRect, angle: angle)
+		}
+
 		ToolbarColors.border.setFill()
-		NSRect(x: bounds.minX, y: bounds.minY, width: bounds.width, height: Self.bottomLineThickness).fill()
+		NSRect(x: toolbarRect.minX, y: bounds.minY, width: toolbarRect.width, height: Self.bottomLineThickness).fill()
+
+		if sidebarWidth > 0 {
+			drawFullHeightSidebarDivider(x: bounds.minX + sidebarWidth)
+		}
 	}
 
 	override func mouseDown(with event: NSEvent) {
@@ -243,6 +277,16 @@ final class MainWindowToolbarView: NSView {
 		updateButtonStyle()
 	}
 
+	@objc func handleToolbarBackgroundDidChange(_ notification: Notification) {
+		needsLayout = true
+		needsDisplay = true
+	}
+
+	@objc func handleFullHeightSidebarDidChange(_ notification: Notification) {
+		needsLayout = true
+		needsDisplay = true
+	}
+
 	@objc func handleWindowDidBecomeMain(_ notification: Notification) {
 		updateTitleColor()
 	}
@@ -275,13 +319,24 @@ final class MainWindowToolbarView: NSView {
 private struct ToolbarColors {
 
 	/// Light #E0E0E0, dark #0A0A0A.
-	@MainActor static let border: NSColor = {
-		let lightColor = NSColor(srgbRed: 224.0 / 255.0, green: 224.0 / 255.0, blue: 224.0 / 255.0, alpha: 1)
-		let darkColor = NSColor(srgbRed: 10.0 / 255.0, green: 10.0 / 255.0, blue: 10.0 / 255.0, alpha: 1)
+	@MainActor static let border = gray(light: 224, dark: 10)
+	/// Light #EDEDED, dark #2A2A2A.
+	@MainActor static let solidGray = gray(light: 237, dark: 42)
+	/// Light #E9E9E9, dark #303030.
+	@MainActor static let gradientTop = gray(light: 233, dark: 48)
+	/// Light #D8D8D8, dark #242424.
+	@MainActor static let gradientBottom = gray(light: 216, dark: 36)
+
+	private static let maximumComponent: CGFloat = 255
+
+	/// An opaque gray for each appearance, from sRGB components from 0 to 255.
+	private static func gray(light: CGFloat, dark: CGFloat) -> NSColor {
+		let lightColor = NSColor(srgbRed: light / maximumComponent, green: light / maximumComponent, blue: light / maximumComponent, alpha: 1)
+		let darkColor = NSColor(srgbRed: dark / maximumComponent, green: dark / maximumComponent, blue: dark / maximumComponent, alpha: 1)
 		return NSColor(name: nil) { appearance in
 			appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? darkColor : lightColor
 		}
-	}()
+	}
 }
 
 // MARK: - Private
@@ -438,6 +493,8 @@ private extension MainWindowToolbarView {
 		NotificationCenter.default.addObserver(self, selector: #selector(handleToolbarVisibleItemsDidChange(_:)), name: .toolbarVisibleItemsDidChange, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(handleToolbarButtonColorsDidChange(_:)), name: .toolbarButtonColorsDidChange, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(handleToolbarButtonStyleDidChange(_:)), name: .toolbarButtonStyleDidChange, object: nil)
+		NotificationCenter.default.addObserver(self, selector: #selector(handleToolbarBackgroundDidChange(_:)), name: .toolbarBackgroundDidChange, object: nil)
+		NotificationCenter.default.addObserver(self, selector: #selector(handleFullHeightSidebarDidChange(_:)), name: .fullHeightSidebarDidChange, object: nil)
 	}
 
 	func visible(_ views: [NSView]) -> [NSView] {
@@ -511,9 +568,23 @@ private extension MainWindowToolbarView {
 		searchField.frame = NSRect(x: maxX - width + Self.glassSearchFieldHorizontalPadding, y: (midY - (searchFieldHeight / 2)).rounded(), width: width - (Self.glassSearchFieldHorizontalPadding * 2), height: searchFieldHeight)
 	}
 
-	/// Covers the toolbar, stopping above the bottom line, which the material would otherwise cover.
+	/// Covers the toolbar when it’s translucent, except over a full-height sidebar, which shows through to the top of the window.
+	/// Stops above the bottom line, which the material would otherwise cover.
 	func layoutTranslucentMaterialView() {
-		translucentMaterialView.frame = NSRect(x: bounds.minX, y: bounds.minY + Self.bottomLineThickness, width: bounds.width, height: bounds.height - Self.bottomLineThickness)
+		let isTranslucent = AppDefaults.toolbarBackground == .translucent
+		translucentMaterialView.isHidden = !isTranslucent
+		guard isTranslucent else {
+			return
+		}
+		let sidebarWidth = fullHeightSidebarWidth
+		translucentMaterialView.frame = NSRect(x: bounds.minX + sidebarWidth, y: bounds.minY + Self.bottomLineThickness, width: bounds.width - sidebarWidth, height: bounds.height - Self.bottomLineThickness)
+	}
+
+	/// Continues the sidebar divider up through the toolbar, ending at `x`.
+	func drawFullHeightSidebarDivider(x: CGFloat) {
+		let hairline = 1 / (window?.backingScaleFactor ?? 1)
+		NSColor.separatorColor.setFill()
+		NSRect(x: x - hairline, y: bounds.minY, width: hairline, height: bounds.height).fill(using: .sourceOver)
 	}
 
 	func layoutRow() {
@@ -533,16 +604,18 @@ private extension MainWindowToolbarView {
 		// With the sidebar collapsed, it moves just past the timeline divider, placed below. Without a timeline divider,
 		// as in column layout, it follows the Toggle Sidebar button instead.
 		let movesSidebarGroup = sidebarDividerPosition == nil && timelineDividerPosition != nil
+		// Beside a full-height sidebar, the sidebar group is plain, whatever the button style.
+		let isSidebarGroupOnGlass = usesGlassButtons && fullHeightSidebarWidth == 0
 		if !movesSidebarGroup && !sidebarGroup.isEmpty {
 			let minimumSidebarGroupX = position(after: leadingMaxX, spacing: Self.buttonSpacing, leadingEdge: leadingEdge)
 			var sidebarGroupX = minimumSidebarGroupX
 			if let sidebarDividerPosition {
-				let spaceBeforeSidebarDivider = usesGlassButtons ? Self.spaceBeforeSidebarDivider : Self.spaceBeforeSidebarDividerWithPlainButtons
-				sidebarGroupX = max(minimumSidebarGroupX, sidebarDividerPosition - spaceBeforeSidebarDivider - groupWidth(sidebarGroup))
+				let spaceBeforeSidebarDivider = isSidebarGroupOnGlass ? Self.spaceBeforeSidebarDivider : Self.spaceBeforeSidebarDividerWithPlainButtons
+				sidebarGroupX = max(minimumSidebarGroupX, sidebarDividerPosition - spaceBeforeSidebarDivider - groupWidth(sidebarGroup, isOnGlass: isSidebarGroupOnGlass))
 			}
-			leadingMaxX = place(sidebarGroup, x: sidebarGroupX, midY: rowMidY, glassView: sidebarGroupGlassView)
+			leadingMaxX = place(sidebarGroup, x: sidebarGroupX, midY: rowMidY, glassView: isSidebarGroupOnGlass ? sidebarGroupGlassView : nil)
 		}
-		if movesSidebarGroup || sidebarGroup.isEmpty {
+		if movesSidebarGroup || sidebarGroup.isEmpty || !isSidebarGroupOnGlass {
 			sidebarGroupGlassView.isHidden = true
 		}
 
@@ -669,8 +742,7 @@ private extension MainWindowToolbarView {
 
 	/// Places `views` left to right starting at `x`, centered on `midY`, and returns the last one’s maxX, or `x` when there are none.
 	/// With glass buttons, `glassView` is framed behind the views, and the views are inset within it.
-	@discardableResult
-	func place(_ views: [NSView], x: CGFloat, midY: CGFloat, glassView: NSView? = nil) -> CGFloat {
+	@discardableResult func place(_ views: [NSView], x: CGFloat, midY: CGFloat, glassView: NSView? = nil) -> CGFloat {
 		let isOnGlass = glassView != nil && usesGlassButtons && !views.isEmpty
 		glassView?.isHidden = !isOnGlass
 		guard !views.isEmpty else {
@@ -678,7 +750,7 @@ private extension MainWindowToolbarView {
 		}
 		var x = x
 		if let glassView, isOnGlass {
-			glassView.frame = NSRect(x: x, y: (midY - (Self.glassGroupHeight / 2)).rounded(), width: groupWidth(views), height: Self.glassGroupHeight)
+			glassView.frame = NSRect(x: x, y: (midY - (Self.glassGroupHeight / 2)).rounded(), width: groupWidth(views, isOnGlass: true), height: Self.glassGroupHeight)
 			x += Self.glassGroupHorizontalPadding
 		}
 		for (index, view) in views.enumerated() {
@@ -693,13 +765,14 @@ private extension MainWindowToolbarView {
 	}
 
 	/// The width of a group of buttons, including its glass capsule’s padding when it’s on glass. Zero for no buttons.
-	func groupWidth(_ views: [NSView]) -> CGFloat {
+	func groupWidth(_ views: [NSView], isOnGlass: Bool? = nil) -> CGFloat {
 		guard !views.isEmpty else {
 			return 0
 		}
 		let spacing = Self.buttonSpacing * CGFloat(views.count - 1)
 		let viewsWidth = views.reduce(spacing) { $0 + width(of: $1) }
-		return usesGlassButtons ? viewsWidth + (Self.glassGroupHorizontalPadding * 2) : viewsWidth
+		let isOnGlass = isOnGlass ?? usesGlassButtons
+		return isOnGlass ? viewsWidth + (Self.glassGroupHorizontalPadding * 2) : viewsWidth
 	}
 
 	func width(of view: NSView) -> CGFloat {

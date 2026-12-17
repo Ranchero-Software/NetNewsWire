@@ -23,8 +23,9 @@ final class DetailWebView: WKWebView {
 			return Self.estimatedToolbarHeight
 		}
 
+		// The safe area covers a toolbar the web view extends under, as with a translucent toolbar.
 		let frameInWindow = convert(bounds, to: nil)
-		return max(0.0, frameInWindow.maxY - window.contentLayoutRect.maxY)
+		return max(0.0, frameInWindow.maxY - window.contentLayoutRect.maxY, safeAreaInsets.top)
 	}
 
 	override init(frame: CGRect, configuration: WKWebViewConfiguration) {

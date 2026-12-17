@@ -40,6 +40,7 @@ final class MainWindowStatusBarView: NSView {
 				splitHandleView.isHidden = sidebarDividerPosition == nil
 				countLabel.isHidden = sidebarDividerPosition == nil
 				needsLayout = true
+				needsDisplay = true
 			}
 		}
 	}
@@ -97,8 +98,9 @@ final class MainWindowStatusBarView: NSView {
 		commonInit()
 	}
 
+	/// Not opaque under a full-height sidebar, where the split view’s sidebar shows through.
 	override var isOpaque: Bool {
-		true
+		fullHeightSidebarWidth == 0
 	}
 
 	override func layout() {
@@ -137,18 +139,25 @@ final class MainWindowStatusBarView: NSView {
 
 	override func draw(_ dirtyRect: NSRect) {
 		// Draw within bounds only: views don’t clip to bounds by default, and dirtyRect can extend past them.
+		// A full-height sidebar continues under the bar and shows through, with no fill or top line.
+		let sidebarWidth = fullHeightSidebarWidth
+		let barRect = NSRect(x: bounds.minX + sidebarWidth, y: bounds.minY, width: bounds.width - sidebarWidth, height: bounds.height)
 		if effectiveAppearance.isDarkMode {
 			Self.darkBackgroundColor.setFill()
-			bounds.fill()
+			barRect.fill()
 		} else {
-			Self.lightBackgroundGradient?.draw(in: bounds, angle: Self.topToBottomGradientAngle)
+			Self.lightBackgroundGradient?.draw(in: barRect, angle: Self.topToBottomGradientAngle)
 		}
 
 		Self.topLineColor.setFill()
-		NSRect(x: bounds.minX, y: bounds.maxY - Self.topLineThickness, width: bounds.width, height: Self.topLineThickness).fill()
+		NSRect(x: barRect.minX, y: bounds.maxY - Self.topLineThickness, width: barRect.width, height: Self.topLineThickness).fill()
 	}
 
 	// MARK: - Notifications
+
+	@objc func handleFullHeightSidebarDidChange(_ notification: Notification) {
+		needsDisplay = true
+	}
 
 	@objc func handleUnreadCountDidChange(_ notification: Notification) {
 		CoalescingQueue.standard.add(self, #selector(updateCountLabel))
@@ -278,6 +287,14 @@ extension MainWindowStatusBarView: StatusBarSplitHandleViewDelegate {
 
 private extension MainWindowStatusBarView {
 
+	/// The width of the bar a full-height sidebar covers, or 0.
+	var fullHeightSidebarWidth: CGFloat {
+		guard AppDefaults.fullHeightSidebar, let sidebarDividerPosition else {
+			return 0
+		}
+		return min(max(sidebarDividerPosition, 0), bounds.width)
+	}
+
 	func commonInit() {
 		heightAnchor.constraint(equalToConstant: Self.height).isActive = true
 
@@ -337,6 +354,7 @@ private extension MainWindowStatusBarView {
 		NotificationCenter.default.addObserver(self, selector: #selector(handleArticleThemeNamesDidChange(_:)), name: .ArticleThemeNamesDidChangeNotification, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(handleCurrentArticleThemeDidChange(_:)), name: .CurrentArticleThemeDidChangeNotification, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(handleUserDefaultsDidChange(_:)), name: UserDefaults.didChangeNotification, object: nil)
+		NotificationCenter.default.addObserver(self, selector: #selector(handleFullHeightSidebarDidChange(_:)), name: .fullHeightSidebarDidChange, object: nil)
 	}
 
 	static func gray(_ white: CGFloat) -> NSColor {
