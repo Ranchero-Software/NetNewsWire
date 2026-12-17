@@ -8,13 +8,12 @@ https://github.com/Ranchero-Software/NetNewsWire/milestone/74
 iOS shipping: 7.3.1 (7244)
 https://github.com/Ranchero-Software/NetNewsWire/releases/tag/iOS-7.3.1-7244
 
-iOS beta: 7.4 (7251)
-https://github.com/Ranchero-Software/NetNewsWire/releases/tag/iOS-7.4-7251
+iOS beta: 7.4 (7252)
+https://github.com/Ranchero-Software/NetNewsWire/releases/tag/iOS-7.4-7252
 
 ## Mac
 
-Mac shipping: 7.3.1
-https://github.com/Ranchero-Software/NetNewsWire/releases/tag/mac-7.3.1
+Mac shipping: 7.4
+https://github.com/Ranchero-Software/NetNewsWire/releases/tag/mac-7.4
 
-Mac beta: 7.4b6
-https://github.com/Ranchero-Software/NetNewsWire/releases/tag/mac-7.4b6
+Mac beta: none
