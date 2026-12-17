@@ -72,14 +72,14 @@ final class MainWindowStatusBarView: NSView {
 	private static let spacingBeforeThemeMenu: CGFloat = 8
 	private static let progressIndicatorWidth: CGFloat = 40
 
-	// Flat gray, darker than the window background, so the bar stands apart from the panes above it.
-	private static let backgroundColor = NSColor(name: nil) { appearance in
-		let isDark = appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
-		let white = isDark ? darkBackgroundWhite : lightBackgroundWhite
-		return NSColor(srgbRed: white, green: white, blue: white, alpha: 1)
-	}
-	private static let lightBackgroundWhite: CGFloat = 0.95
+	// Gray, darker than the window background, so the bar stands apart from the panes above it.
+	// In light mode it’s a gradient, lighter at the top. In dark mode it’s flat.
+	private static let lightBackgroundGradient = NSGradient(starting: gray(lightBackgroundTopWhite), ending: gray(lightBackgroundBottomWhite))
+	private static let darkBackgroundColor = gray(darkBackgroundWhite)
+	private static let lightBackgroundTopWhite: CGFloat = 0.97
+	private static let lightBackgroundBottomWhite: CGFloat = 0.95
 	private static let darkBackgroundWhite: CGFloat = 0.18
+	private static let topToBottomGradientAngle: CGFloat = -90
 	private static let topLineColor = NSColor.separatorColor
 
 	// The drag area straddles the sidebar’s edge.
@@ -137,8 +137,12 @@ final class MainWindowStatusBarView: NSView {
 
 	override func draw(_ dirtyRect: NSRect) {
 		// Draw within bounds only: views don’t clip to bounds by default, and dirtyRect can extend past them.
-		Self.backgroundColor.setFill()
-		bounds.fill()
+		if effectiveAppearance.isDarkMode {
+			Self.darkBackgroundColor.setFill()
+			bounds.fill()
+		} else {
+			Self.lightBackgroundGradient?.draw(in: bounds, angle: Self.topToBottomGradientAngle)
+		}
 
 		Self.topLineColor.setFill()
 		NSRect(x: bounds.minX, y: bounds.maxY - Self.topLineThickness, width: bounds.width, height: Self.topLineThickness).fill()
@@ -333,6 +337,10 @@ private extension MainWindowStatusBarView {
 		NotificationCenter.default.addObserver(self, selector: #selector(handleArticleThemeNamesDidChange(_:)), name: .ArticleThemeNamesDidChangeNotification, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(handleCurrentArticleThemeDidChange(_:)), name: .CurrentArticleThemeDidChangeNotification, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(handleUserDefaultsDidChange(_:)), name: UserDefaults.didChangeNotification, object: nil)
+	}
+
+	static func gray(_ white: CGFloat) -> NSColor {
+		NSColor(srgbRed: white, green: white, blue: white, alpha: 1)
 	}
 
 	/// Text for the count and the link.
