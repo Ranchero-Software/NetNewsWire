@@ -1322,6 +1322,8 @@ private extension MainWindowController {
 		if let button = item as? MainWindowToolbarButton {
 			button.image = markingRead ? Assets.Images.readClosed : Assets.Images.readOpen
 			button.toolTip = commandName
+			let shortName = markingRead ? NSLocalizedString("Mark Read", comment: "command") : NSLocalizedString("Mark Unread", comment: "command")
+			button.setAccessibilityLabel(shortName)
 		}
 
 		return result
@@ -1407,6 +1409,7 @@ private extension MainWindowController {
 		if let button = item as? MainWindowToolbarButton {
 			button.image = starring ? Assets.Images.starOpen : Assets.Images.starClosed
 			button.toolTip = commandName
+			button.isToggledOn = !starring
 		}
 
 		return result
@@ -1452,6 +1455,7 @@ private extension MainWindowController {
 			if let button = item as? MainWindowToolbarButton {
 				button.toolTip = hideCommand
 				button.image = Assets.Images.filterInactive
+				button.isToggledOn = false
 			}
 			return false
 		}
@@ -1461,12 +1465,14 @@ private extension MainWindowController {
 			if let button = item as? MainWindowToolbarButton {
 				button.toolTip = showCommand
 				button.image = Assets.Images.filterActive
+				button.isToggledOn = true
 			}
 		} else {
 			(item as? NSMenuItem)?.title = hideCommand
 			if let button = item as? MainWindowToolbarButton {
 				button.toolTip = hideCommand
 				button.image = Assets.Images.filterInactive
+				button.isToggledOn = false
 			}
 		}
 

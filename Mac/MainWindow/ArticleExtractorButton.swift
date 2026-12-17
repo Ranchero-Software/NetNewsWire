@@ -28,6 +28,7 @@ final class ArticleExtractorButton: MainWindowToolbarButton {
 
 	var buttonState: ArticleExtractorButtonState = .off {
 		didSet {
+			isToggledOn = buttonState == .on
 			if buttonState != oldValue {
 				switch buttonState {
 				case .error:
@@ -76,6 +77,7 @@ final class ArticleExtractorButton: MainWindowToolbarButton {
 
 	private func commonInit() {
 		wantsLayer = true
+		isToggledOn = false
 		bezelStyle = .texturedRounded
 		image = Assets.Images.articleExtractorOff
 		imageScaling = .scaleProportionallyDown

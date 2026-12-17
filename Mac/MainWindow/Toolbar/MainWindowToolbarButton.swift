@@ -24,6 +24,16 @@ class MainWindowToolbarButton: NSButton, NSValidatedUserInterfaceItem {
 		}
 	}
 
+	/// For a button that turns something on and off, such as Star: whether it’s on. Nil for other buttons.
+	/// Reported to accessibility as a toggle’s value.
+	var isToggledOn: Bool? {
+		didSet {
+			if isToggledOn != oldValue {
+				NSAccessibility.post(element: self, notification: .valueChanged)
+			}
+		}
+	}
+
 	// The image as set, before alignment. Validation sets the same image again and again, so this skips redundant work.
 	private var sourceImage: NSImage?
 
@@ -42,6 +52,17 @@ class MainWindowToolbarButton: NSButton, NSValidatedUserInterfaceItem {
 				super.image = nil
 			}
 		}
+	}
+
+	override func accessibilitySubrole() -> NSAccessibility.Subrole? {
+		isToggledOn == nil ? super.accessibilitySubrole() : .toggle
+	}
+
+	override func accessibilityValue() -> Any? {
+		guard let isToggledOn else {
+			return super.accessibilityValue()
+		}
+		return NSNumber(value: isToggledOn)
 	}
 
 	override func viewDidChangeEffectiveAppearance() {
@@ -91,6 +112,11 @@ final class MainWindowToolbarMenuButton: MainWindowToolbarButton {
 	override func accessibilityPerformPress() -> Bool {
 		showMenu()
 		return true
+	}
+
+	// Space, with Keyboard Navigation on.
+	override func performClick(_ sender: Any?) {
+		showMenu()
 	}
 
 	private func showMenu() {

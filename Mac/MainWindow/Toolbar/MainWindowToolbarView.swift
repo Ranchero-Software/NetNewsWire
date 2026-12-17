@@ -83,6 +83,8 @@ final class MainWindowToolbarView: NSView {
 	private let searchFieldGlassView = makeGroupGlassView()
 	private var titleObservation: NSKeyValueObservation?
 	private var subtitleObservation: NSKeyValueObservation?
+	// The key views’ order at the last layout, to tell when the window’s key view loop needs rebuilding.
+	private var keyViewOrder = [ObjectIdentifier]()
 
 	private let toggleSidebarButton = makeButton(Assets.Images.toggleSidebar, #selector(NSSplitViewController.toggleSidebar(_:)), NSLocalizedString("Toggle Sidebar", comment: "Toggle Sidebar"))
 	private let refreshButton = makeButton(Assets.Images.refresh, #selector(AppDelegate.refreshAll(_:)), NSLocalizedString("Refresh", comment: "Refresh"))
@@ -177,6 +179,12 @@ final class MainWindowToolbarView: NSView {
 		// The traffic lights first, since the row starts after them.
 		positionTrafficLights()
 		layoutRow()
+		updateKeyViewLoopIfNeeded()
+	}
+
+	/// The visible buttons, title, subtitle, and search field, in visual order. Decorative views are left out.
+	override func accessibilityChildren() -> [Any]? {
+		inVisualOrder(visible(allButtons) + visible([titleLabel, subtitleLabel]) + [searchField])
 	}
 
 	override func draw(_ dirtyRect: NSRect) {
@@ -193,6 +201,17 @@ final class MainWindowToolbarView: NSView {
 		} else {
 			window.performDrag(with: event)
 		}
+	}
+
+	/// Every button and the search field, hidden or not.
+	var allKeyViews: [NSView] {
+		allButtons + [searchField]
+	}
+
+	/// The visible buttons and the search field, in visual order. Disabled buttons stay in the list:
+	/// AppKit skips them, since they can’t become key views.
+	var keyViewsInOrder: [NSView] {
+		inVisualOrder(visible(allButtons) + [searchField])
 	}
 
 	/// Enables each button, and lets the validator update its image and tooltip, using the responder that would handle its action.
@@ -288,6 +307,10 @@ private extension MainWindowToolbarView {
 		visible([markReadButton, starButton, nextUnreadButton, readerViewButton, shareButton, openInBrowserButton, articleThemeMenuButton])
 	}
 
+	var allButtons: [NSView] {
+		buttonsByItem.map { $0.1 }
+	}
+
 	var validatedButtons: [MainWindowToolbarButton] {
 		[refreshButton, markAllAsReadButton, readArticlesFilterButton, cleanUpButton, markReadButton, starButton, nextUnreadButton, readerViewButton, shareButton, openInBrowserButton]
 	}
@@ -339,12 +362,14 @@ private extension MainWindowToolbarView {
 		let button = makeButton(Assets.Images.share, #selector(MainWindowController.toolbarShowShareMenu(_:)), NSLocalizedString("Share", comment: "Share button"))
 		// The share picker appears on mouse down, like a menu.
 		button.sendAction(on: .leftMouseDown)
+		button.setAccessibilityRole(.menuButton)
 		return button
 	}
 
 	static func makeMenuButton(_ image: NSImage, _ title: String) -> MainWindowToolbarMenuButton {
 		let button = MainWindowToolbarMenuButton(image: makeMenuImage(image), target: nil, action: nil)
 		configureButton(button, title: title)
+		button.setAccessibilityRole(.menuButton)
 		return button
 	}
 
@@ -376,6 +401,7 @@ private extension MainWindowToolbarView {
 
 	func commonInit() {
 		setAccessibilityRole(.toolbar)
+		setAccessibilityLabel(NSLocalizedString("Toolbar", comment: "Toolbar"))
 
 		addSubview(translucentMaterialView)
 
@@ -416,6 +442,29 @@ private extension MainWindowToolbarView {
 
 	func visible(_ views: [NSView]) -> [NSView] {
 		views.filter { !$0.isHidden }
+	}
+
+	/// Left to right. Views at the same x, such as the title and subtitle, keep their order.
+	func inVisualOrder(_ views: [NSView]) -> [NSView] {
+		views.enumerated().sorted { lhs, rhs in
+			if lhs.element.frame.minX != rhs.element.frame.minX {
+				return lhs.element.frame.minX < rhs.element.frame.minX
+			}
+			return lhs.offset < rhs.offset
+		}.map { $0.element }
+	}
+
+	/// Rebuilds the window’s key view loop when buttons show, hide, or move past one another.
+	/// Deferred, so the loop isn’t rebuilt in the middle of layout.
+	func updateKeyViewLoopIfNeeded() {
+		let updatedKeyViewOrder = keyViewsInOrder.map { ObjectIdentifier($0) }
+		guard updatedKeyViewOrder != keyViewOrder else {
+			return
+		}
+		keyViewOrder = updatedKeyViewOrder
+		DispatchQueue.main.async { [weak self] in
+			self?.window?.recalculateKeyViewLoop()
+		}
 	}
 
 	func updateButtonVisibility() {
