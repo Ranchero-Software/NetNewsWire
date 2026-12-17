@@ -64,6 +64,7 @@ extension AppDefaults.Key {
 	static let fullHeightSidebar = "fullHeightSidebar"
 	static let sidebarBackground = "sidebarBackground"
 	static let timelineUnreadIndicator = "timelineUnreadIndicator"
+	static let didConvertNSToolbarConfiguration = "didConvertNSToolbarConfiguration"
 
 	// Hidden prefs
 	static let showDebugMenu = "ShowDebugMenu"
@@ -353,6 +354,15 @@ extension AppDefaults {
 		set {
 			UserDefaults.standard.set(newValue.rawValue, forKey: Key.timelineUnreadIndicator)
 			NotificationCenter.default.post(name: .timelineUnreadIndicatorDidChange, object: nil)
+		}
+	}
+
+	static var didConvertNSToolbarConfiguration: Bool {
+		get {
+			UserDefaults.standard.bool(forKey: Key.didConvertNSToolbarConfiguration)
+		}
+		set {
+			UserDefaults.standard.set(newValue, forKey: Key.didConvertNSToolbarConfiguration)
 		}
 	}
 

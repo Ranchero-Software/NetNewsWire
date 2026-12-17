@@ -121,6 +121,7 @@ let appName = "NetNewsWire"
 
 		// Register before window restoration, which happens before applicationDidFinishLaunching.
 		AppDefaults.registerDefaults()
+		NSToolbarConfigurationConversion.convertIfNeeded()
 
 		AccountManager.shared.start()
 
