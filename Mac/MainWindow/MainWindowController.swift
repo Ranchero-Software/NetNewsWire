@@ -1322,7 +1322,7 @@ private extension MainWindowController {
 		if let button = item as? MainWindowToolbarButton {
 			button.image = markingRead ? Assets.Images.readClosed : Assets.Images.readOpen
 			button.toolTip = commandName
-			let shortName = markingRead ? NSLocalizedString("Mark Read", comment: "command") : NSLocalizedString("Mark Unread", comment: "command")
+			let shortName = markingRead ? MainWindowToolbarItem.markRead.title : MainWindowToolbarItem.markUnreadLabel
 			button.label = shortName
 			button.setAccessibilityLabel(shortName)
 		}
@@ -1410,7 +1410,7 @@ private extension MainWindowController {
 		if let button = item as? MainWindowToolbarButton {
 			button.image = starring ? Assets.Images.starOpen : Assets.Images.starClosed
 			button.toolTip = commandName
-			button.label = starring ? NSLocalizedString("Star", comment: "Star") : NSLocalizedString("Unstar", comment: "Unstar")
+			button.label = starring ? MainWindowToolbarItem.star.title : MainWindowToolbarItem.unstarLabel
 			button.isToggledOn = !starring
 		}
 

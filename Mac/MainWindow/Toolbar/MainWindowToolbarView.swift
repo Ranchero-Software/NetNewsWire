@@ -534,7 +534,8 @@ private extension MainWindowToolbarView {
 			buttonGlassViews[ObjectIdentifier(button)] = glassView
 		}
 
-		for (_, button) in buttonsByItem {
+		for (item, button) in buttonsByItem {
+			button.possibleLabels = item.labels
 			addSubview(button)
 		}
 		overflowButton.makePullDownMenu = { [weak self] in

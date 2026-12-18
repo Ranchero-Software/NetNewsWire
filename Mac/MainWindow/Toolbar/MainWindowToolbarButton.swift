@@ -51,6 +51,13 @@ class MainWindowToolbarButton: NSButton, NSValidatedUserInterfaceItem {
 		}
 	}
 
+	/// Every label the button may show. Its width comes from the widest, so it doesn’t change when its label does.
+	var possibleLabels = [String]() {
+		didSet {
+			superview?.needsLayout = true
+		}
+	}
+
 	/// Icon Only shows the image, Text Only the label, and Icon and Text the label under the image.
 	var displayMode = ToolbarDisplayMode.iconOnly {
 		didSet {
@@ -92,9 +99,10 @@ class MainWindowToolbarButton: NSButton, NSValidatedUserInterfaceItem {
 	/// Applied to symbol images.
 	var imageSymbolConfiguration = MainWindowToolbarButton.symbolConfiguration
 
-	/// The width the label needs, the same whether or not it’s hidden, so the button doesn’t change width.
+	/// The width the widest of its labels needs, the same whether or not it’s hidden, so the button doesn’t change width.
 	var labelWidth: CGFloat {
-		let textWidth = (label as NSString).size(withAttributes: [.font: currentLabelFont]).width
+		let attributes: [NSAttributedString.Key: Any] = [.font: currentLabelFont]
+		let textWidth = (possibleLabels + [label]).map { ($0 as NSString).size(withAttributes: attributes).width }.max() ?? 0
 		let imageWidth = displayMode == .textOnly ? labelTrailingImage?.size.width ?? 0 : 0
 		return (textWidth + imageWidth).rounded(.up)
 	}
@@ -218,8 +226,10 @@ private extension MainWindowToolbarButton {
 			return
 		}
 		updateContent()
-		// The button’s width follows its label.
-		superview?.needsLayout = true
+		// Only a label outside `possibleLabels` can change the button’s width.
+		if !possibleLabels.contains(label) {
+			superview?.needsLayout = true
+		}
 	}
 }
 

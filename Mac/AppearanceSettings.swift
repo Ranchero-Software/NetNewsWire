@@ -100,6 +100,26 @@ enum MainWindowToolbarItem: String, CaseIterable, Sendable {
 		}
 	}
 
+	/// Every label the button may show. It’s laid out for the widest, so it keeps its width when its label changes.
+	var labels: [String] {
+		switch self {
+		case .markRead:
+			[title, Self.markUnreadLabel]
+		case .star:
+			[title, Self.unstarLabel]
+		default:
+			[title]
+		}
+	}
+
+	static var markUnreadLabel: String {
+		NSLocalizedString("Mark Unread", comment: "command")
+	}
+
+	static var unstarLabel: String {
+		NSLocalizedString("Unstar", comment: "Unstar")
+	}
+
 	var defaultColor: ToolbarButtonColor {
 		switch self {
 		case .refresh, .markAllAsRead, .markRead, .nextUnread:
