@@ -91,6 +91,7 @@ extension Notification.Name {
 	private var scrollViewTopToEdgeConstraint: NSLayoutConstraint?
 	// Opaque, over the split view’s translucent sidebar material. Hidden for the System background.
 	private let backgroundView = NSBox()
+	private static let grayUnreadFeedIcon = IconImage(Assets.Images.unreadFeed.image, isSymbol: true, isBackgroundSuppressed: true, preferredColor: TimelineUnreadIndicator.grayColor)
 
 	// MARK: - NSViewController
 
@@ -136,6 +137,7 @@ extension Notification.Name {
 		NotificationCenter.default.addObserver(self, selector: #selector(handleToolbarBackgroundDidChange(_:)), name: .toolbarBackgroundDidChange, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(handleFullHeightSidebarDidChange(_:)), name: .fullHeightSidebarDidChange, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(handleSidebarBackgroundDidChange(_:)), name: .sidebarBackgroundDidChange, object: nil)
+		NotificationCenter.default.addObserver(self, selector: #selector(handleTimelineUnreadIndicatorDidChange(_:)), name: .timelineUnreadIndicatorDidChange, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(handleSidebarSmartFeedsVisibilityDidChange(_:)), name: .sidebarSmartFeedsVisibilityDidChange, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(containerChildrenDidChange(_:)), name: .ChildrenDidChange, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(accountsDidChange(_:)), name: .UserDidAddAccount, object: nil)
@@ -263,6 +265,10 @@ extension Notification.Name {
 
 	@objc func handleSidebarBackgroundDidChange(_ notification: Notification) {
 		updateBackgroundView()
+	}
+
+	@objc func handleTimelineUnreadIndicatorDidChange(_ notification: Notification) {
+		applyToAvailableCells(configure)
 	}
 
 	@objc func handleSidebarTextSizeDidChange(_ notification: Notification) {
@@ -1117,6 +1123,10 @@ private extension SidebarViewController {
 	}
 
 	func imageFor(_ node: Node) -> IconImage? {
+		// The All Unread icon matches a gray unread indicator.
+		if node.representedObject is UnreadFeed, AppDefaults.timelineUnreadIndicator == .gray {
+			return Self.grayUnreadFeedIcon
+		}
 		if let sidebarItem = node.representedObject as? SidebarItem, let iconImage = IconImageCache.shared.imageForFeed(sidebarItem) {
 			return iconImage
 		}

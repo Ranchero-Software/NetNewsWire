@@ -65,6 +65,11 @@ final class TimelineTableRowView: NSTableRowView {
 		return nil
 	}
 
+	override func drawBackground(in dirtyRect: NSRect) {
+		TimelineColors.background.setFill()
+		bounds.fill()
+	}
+
 	/// Called only when the table’s `gridStyleMask` includes horizontal lines. Inset to line up with the cell’s content.
 	override func drawSeparator(in dirtyRect: NSRect) {
 		guard !isLastRow, !isSelected, let cellView else {

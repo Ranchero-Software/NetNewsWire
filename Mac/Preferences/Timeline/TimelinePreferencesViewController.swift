@@ -18,6 +18,7 @@ final class TimelinePreferencesViewController: NSViewController {
 	@IBOutlet var timelineFullTitlesButton: NSButton?
 	@IBOutlet var timelineThumbnailsPopup: NSPopUpButton?
 	@IBOutlet var timelineTextSizePopup: NSPopUpButton?
+	@IBOutlet var timelineUnreadIndicatorPopup: NSPopUpButton?
 	@IBOutlet var timelineShowSeparatorsButton: NSButton?
 	@IBOutlet var timelineFadeReadArticlesButton: NSButton?
 	@IBOutlet var timelineFeedNameAndDateAboveTitleButton: NSButton?
@@ -47,6 +48,7 @@ final class TimelinePreferencesViewController: NSViewController {
 		updateTimelineIconSizePopup()
 		updateTimelineThumbnailsPopup()
 		updateTimelineTextSizePopup()
+		updateTimelineUnreadIndicatorPopup()
 		updateTimelineRowsControls()
 		updateTimelineShowSeparatorsButton()
 		updateTimelineFadeReadArticlesButton()
@@ -69,6 +71,10 @@ final class TimelinePreferencesViewController: NSViewController {
 
 	@objc func handleTimelineTextSizeDidChange(_ notification: Notification) {
 		updateTimelineTextSizePopup()
+	}
+
+	@objc func handleTimelineUnreadIndicatorDidChange(_ notification: Notification) {
+		updateTimelineUnreadIndicatorPopup()
 	}
 
 	@objc func handleTimelineNumberOfLinesDidChange(_ notification: Notification) {
@@ -121,6 +127,13 @@ final class TimelinePreferencesViewController: NSViewController {
 		AppDefaults.timelineTextSize = textSize
 	}
 
+	@IBAction func timelineUnreadIndicatorPopUpDidChange(_ sender: Any) {
+		guard let tag = timelineUnreadIndicatorPopup?.selectedTag(), let unreadIndicator = TimelineUnreadIndicator(rawValue: tag) else {
+			return
+		}
+		AppDefaults.timelineUnreadIndicator = unreadIndicator
+	}
+
 	@IBAction func timelineNumberOfLinesPopUpDidChange(_ sender: Any) {
 		guard let numberOfLines = timelineNumberOfLinesPopup?.selectedTag() else {
 			return
@@ -154,6 +167,7 @@ private extension TimelinePreferencesViewController {
 		NotificationCenter.default.addObserver(self, selector: #selector(handleTimelineIconSizeDidChange(_:)), name: .timelineIconSizeDidChange, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(handleTimelineThumbnailsDisplayDidChange(_:)), name: .timelineThumbnailsDisplayDidChange, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(handleTimelineTextSizeDidChange(_:)), name: .timelineTextSizeDidChange, object: nil)
+		NotificationCenter.default.addObserver(self, selector: #selector(handleTimelineUnreadIndicatorDidChange(_:)), name: .timelineUnreadIndicatorDidChange, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(handleTimelineNumberOfLinesDidChange(_:)), name: .timelineNumberOfLinesDidChange, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(handleTimelineShowFullTitlesDidChange(_:)), name: .timelineShowFullTitlesDidChange, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(handleTimelineShowSeparatorsDidChange(_:)), name: .timelineShowSeparatorsDidChange, object: nil)
@@ -175,6 +189,10 @@ private extension TimelinePreferencesViewController {
 
 	func updateTimelineTextSizePopup() {
 		timelineTextSizePopup?.selectItem(withTag: AppDefaults.timelineTextSize.rawValue)
+	}
+
+	func updateTimelineUnreadIndicatorPopup() {
+		timelineUnreadIndicatorPopup?.selectItem(withTag: AppDefaults.timelineUnreadIndicator.rawValue)
 	}
 
 	/// The number of lines applies only to title and summary, so its popup is disabled with full titles.

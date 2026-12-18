@@ -337,7 +337,10 @@ final class TimelineViewController: NSViewController, UndoableCommandRunner, Unr
 		tableView.keyboardDelegate = keyboardDelegate
 		tableView.rowHeightDelegate = self
 		tableView.style = .inset
-		tableView.gridColor = .separatorColor
+		tableView.gridColor = TimelineColors.separator
+		tableView.backgroundColor = TimelineColors.background
+		// The same color shows when scrolling past either end.
+		tableView.enclosingScrollView?.backgroundColor = TimelineColors.background
 
 		standardColumn = tableView.tableColumns.first
 		configureTableView(for: layout)

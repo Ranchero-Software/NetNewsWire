@@ -109,6 +109,18 @@
         }
       }
     },
+    "tlL-uI-0c1.title" : {
+      "comment" : "Class = \"NSTextFieldCell\"; title = \"Unread Indicator:\"; ObjectID = \"tlL-uI-0c1\";",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Unread Indicator:"
+          }
+        }
+      }
+    },
     "tlM-fD-0m0.title" : {
       "comment" : "Class = \"NSMenuItem\"; title = \"Automatic\"; ObjectID = \"tlM-fD-0m0\";",
       "extractionState" : "extracted_with_value",
@@ -345,6 +357,42 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Extra Extra Large"
+          }
+        }
+      }
+    },
+    "tlM-uI-0m0.title" : {
+      "comment" : "Class = \"NSMenuItem\"; title = \"Accent Color\"; ObjectID = \"tlM-uI-0m0\";",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Accent Color"
+          }
+        }
+      }
+    },
+    "tlM-uI-0m1.title" : {
+      "comment" : "Class = \"NSMenuItem\"; title = \"Gray\"; ObjectID = \"tlM-uI-0m1\";",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Gray"
+          }
+        }
+      }
+    },
+    "tlM-uI-0m2.title" : {
+      "comment" : "Class = \"NSMenuItem\"; title = \"None\"; ObjectID = \"tlM-uI-0m2\";",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "None"
           }
         }
       }

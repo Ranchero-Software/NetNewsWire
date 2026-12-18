@@ -125,4 +125,19 @@ enum TimelineUnreadIndicator: Int, CaseIterable, Sendable {
 	case gray = 1
 	/// No dot, though its space stays so titles don’t shift.
 	case none = 2
+
+	/// Light black at 50%, dark white at 50%.
+	@MainActor static let grayColor = NSColor.dynamicColor(light: NSColor(white: 0, alpha: 0.5), dark: NSColor(white: 1, alpha: 0.5))
+
+	/// Nil for no dot.
+	@MainActor var color: NSColor? {
+		switch self {
+		case .accentColor:
+			.controlAccentColor
+		case .gray:
+			Self.grayColor
+		case .none:
+			nil
+		}
+	}
 }

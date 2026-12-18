@@ -51,9 +51,11 @@ struct TimelineCellAppearance: Equatable {
 
 	let thumbnailMaximumDimension: CGFloat = 76.0 // Smaller when the row is too short
 	let thumbnailMarginLeft: CGFloat = 8.0
-	let thumbnailCornerRadius: CGFloat = 4.0
+	let thumbnailCornerRadius: CGFloat
 	let largeThumbnailMarginTop: CGFloat = 8.0
-	let largeThumbnailHeight: CGFloat = 180.0
+	let largeThumbnailHeight: CGFloat = 140.0
+	private static let smallThumbnailCornerRadius: CGFloat = 4.0
+	private static let largeThumbnailCornerRadius: CGFloat = 6.0
 
 	let boxLeftMargin: CGFloat
 
@@ -64,8 +66,8 @@ struct TimelineCellAppearance: Equatable {
 		let largeItemFontSize = textSize.pointSize
 		let smallItemFontSize = floor(largeItemFontSize * 0.90)
 
-		self.feedNameFont = NSFont.systemFont(ofSize: smallItemFontSize, weight: NSFont.Weight.bold)
-		self.dateFont = NSFont.systemFont(ofSize: smallItemFontSize, weight: NSFont.Weight.bold)
+		self.feedNameFont = NSFont.systemFont(ofSize: smallItemFontSize, weight: NSFont.Weight.medium)
+		self.dateFont = NSFont.systemFont(ofSize: smallItemFontSize, weight: NSFont.Weight.medium)
 		self.titleFont = NSFont.systemFont(ofSize: largeItemFontSize, weight: NSFont.Weight.semibold)
 		self.textFont = NSFont.systemFont(ofSize: largeItemFontSize)
 		self.textOnlyFont = NSFont.systemFont(ofSize: largeItemFontSize)
@@ -77,8 +79,9 @@ struct TimelineCellAppearance: Equatable {
 		self.textOnlyNumberOfLines = showsFullTitles ? Self.fullTitleTextOnlyMaximumNumberOfLines : numberOfLines
 		self.feedNameAndDateAboveTitle = feedNameAndDateAboveTitle
 		self.showsLargeThumbnails = showsLargeThumbnails
+		self.thumbnailCornerRadius = showsLargeThumbnails ? Self.largeThumbnailCornerRadius : Self.smallThumbnailCornerRadius
 
-		cellPadding = NSEdgeInsets(top: 8.0, left: 4.0, bottom: 10.0, right: 4.0)
+		self.cellPadding = NSEdgeInsets(top: 8.0, left: 4.0, bottom: 8.0, right: 4.0)
 
 		let margin = self.cellPadding.left + self.unreadCircleDimension + self.unreadCircleMarginRight
 		self.boxLeftMargin = margin
