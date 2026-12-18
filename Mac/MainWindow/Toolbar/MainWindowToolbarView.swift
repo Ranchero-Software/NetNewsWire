@@ -318,13 +318,9 @@ final class MainWindowToolbarView: NSView {
 
 private struct ToolbarColors {
 
-	/// Light #E0E0E0, dark #0A0A0A.
 	@MainActor static let border = NSColor.dynamicGray(light: 224, dark: 10)
-	/// Light #EDEDED, dark #2A2A2A.
 	@MainActor static let solidGray = NSColor.dynamicGray(light: 237, dark: 42)
-	/// Light #E9E9E9, dark #303030.
 	@MainActor static let gradientTop = NSColor.dynamicGray(light: 233, dark: 48)
-	/// Light #D8D8D8, dark #242424.
 	@MainActor static let gradientBottom = NSColor.dynamicGray(light: 216, dark: 36)
 }
 

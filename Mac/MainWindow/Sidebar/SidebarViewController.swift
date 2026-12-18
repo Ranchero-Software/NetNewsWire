@@ -700,11 +700,9 @@ extension SidebarViewController: NSUserInterfaceValidations {
 
 private struct SidebarColors {
 
-	/// Light #F1F1F1, dark #1A1A1A.
 	@MainActor static let solidGray = NSColor.dynamicGray(light: 241, dark: 26)
 
-	/// A wash of NetNewsWire’s own blue, never the system accent color: the AccentColor asset (#086AEE light, #5E9EF4 dark)
-	/// over white 248 at 12% in light mode, and over white 28 at 10% in dark mode. Light #DBE7F7, dark #232932.
+	/// The app’s own blue, not the system accent color, over white 248 at 12% in light mode and over white 28 at 10% in dark mode.
 	@MainActor static let niceBlue = NSColor.dynamicColor(light: NSColor(srgbRed: 219 / maximumComponent, green: 231 / maximumComponent, blue: 247 / maximumComponent, alpha: 1), dark: NSColor(srgbRed: 35 / maximumComponent, green: 41 / maximumComponent, blue: 50 / maximumComponent, alpha: 1))
 
 	private static let maximumComponent: CGFloat = 255

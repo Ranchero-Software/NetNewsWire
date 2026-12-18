@@ -73,7 +73,6 @@ final class MainWindowStatusBarView: NSView {
 	private static let spacingBeforeThemeMenu: CGFloat = 8
 	private static let progressIndicatorWidth: CGFloat = 40
 
-	// A gradient, lighter at the top. Light #FAFAFA to #F1F1F1, dark #303030 to #242424.
 	private static let backgroundTopColor = NSColor.dynamicGray(light: 250, dark: 48)
 	private static let backgroundBottomColor = NSColor.dynamicGray(light: 241, dark: 36)
 	private static let topToBottomGradientAngle: CGFloat = -90
