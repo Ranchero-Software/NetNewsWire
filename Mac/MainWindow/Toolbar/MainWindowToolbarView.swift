@@ -403,11 +403,12 @@ private extension MainWindowToolbarView {
 	}
 
 	/// Glass needs macOS 26 or later. Earlier systems draw plain.
+	/// Text Only draws like the plain style, whatever the style setting.
 	var usesGlassButtons: Bool {
 		guard #available(macOS 26, *) else {
 			return false
 		}
-		return AppDefaults.toolbarButtonStyle == .glass
+		return AppDefaults.toolbarButtonStyle == .glass && AppDefaults.toolbarDisplayMode != .textOnly
 	}
 
 	/// The title bar material a standard toolbar uses, blending with the content that scrolls under it.
@@ -621,7 +622,7 @@ private extension MainWindowToolbarView {
 		for (_, button) in buttonsByItem {
 			button.displayMode = displayMode
 		}
-		needsLayout = true
+		updateButtonStyle()
 	}
 
 	/// A menu item for each button that doesn’t fit, with the button’s action, or its menu as a submenu.
