@@ -130,6 +130,7 @@ final class MainWindowController: NSWindowController, NSUserInterfaceValidations
 		NotificationCenter.default.addObserver(self, selector: #selector(refreshProgressDidChange(_:)), name: .progressInfoDidChange, object: CombinedRefreshProgress.shared)
 
 		NotificationCenter.default.addObserver(self, selector: #selector(unreadCountDidChange(_:)), name: .UnreadCountDidChange, object: nil)
+		NotificationCenter.default.addObserver(self, selector: #selector(handleStatusesDidChange(_:)), name: .StatusesDidChange, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(handleUnreadCountDisplaySettingDidChange(_:)), name: .unreadCountDisplaySettingDidChange, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(displayNameDidChange(_:)), name: .DisplayNameDidChange, object: nil)
 
@@ -207,6 +208,12 @@ final class MainWindowController: NSWindowController, NSUserInterfaceValidations
 	}
 
 	@objc func refreshProgressDidChange(_ note: Notification) {
+		CoalescingQueue.standard.add(self, #selector(makeToolbarValidate))
+	}
+
+	/// Read and starred statuses change after the click that changes them has been handled, so the window’s update
+	/// after that event comes too soon for the Mark Read and Star buttons.
+	@objc func handleStatusesDidChange(_ notification: Notification) {
 		CoalescingQueue.standard.add(self, #selector(makeToolbarValidate))
 	}
 
