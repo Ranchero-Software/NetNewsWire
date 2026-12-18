@@ -55,14 +55,10 @@ import RSCore
 
 		let showIcon = cellData.showIcon
 
-		// When on top, the feed name and date line spans the small thumbnail too, and the thumbnail lines up with the title.
+		// The feed name and date line, on top, spans the small thumbnail too, and the thumbnail lines up with the title.
 		let textBoxRectWithoutThumbnail = TimelineCellLayout.rectForTextBox(appearance, cellData, showIcon, 0.0, width)
-		var dateRect = NSRect.zero
-		var bodyOriginY = textBoxRectWithoutThumbnail.minY
-		if appearance.feedNameAndDateAboveTitle {
-			dateRect = TimelineCellLayout.rectForDate(textBoxRectWithoutThumbnail, textBoxRectWithoutThumbnail.minY, appearance, cellData)
-			bodyOriginY = dateRect.maxY + appearance.feedNameAndDateBottomMargin
-		}
+		let dateRect = TimelineCellLayout.rectForDate(textBoxRectWithoutThumbnail, textBoxRectWithoutThumbnail.minY, appearance, cellData)
+		let bodyOriginY = dateRect.maxY + appearance.feedNameAndDateBottomMargin
 
 		let thumbnailDimension = TimelineCellLayout.thumbnailDimension(cellData, appearance, bodyOriginY, height)
 		var textBoxRect = TimelineCellLayout.rectForTextBox(appearance, cellData, showIcon, thumbnailDimension, width)
@@ -73,23 +69,12 @@ import RSCore
 		let summaryRect = numberOfLinesForTitle > 0 ? TimelineCellLayout.rectForSummary(bodyRect, titleRect, numberOfLinesForTitle, appearance, cellData) : NSRect.zero
 		let textRect = numberOfLinesForTitle > 0 ? NSRect.zero : TimelineCellLayout.rectForText(bodyRect, appearance, cellData)
 
-		if !appearance.feedNameAndDateAboveTitle {
-			var lastTextRect = titleRect
-			if numberOfLinesForTitle == 0 {
-				lastTextRect = textRect
-			} else if numberOfLinesForTitle < appearance.numberOfLines {
-				if summaryRect.height > 0.1 {
-					lastTextRect = summaryRect
-				}
-			}
-			dateRect = TimelineCellLayout.rectForDate(textBoxRect, lastTextRect.maxY + appearance.titleBottomMargin, appearance, cellData)
-		}
-		let feedNameRect = TimelineCellLayout.rectForFeedName(appearance.feedNameAndDateAboveTitle ? textBoxRectWithoutThumbnail : textBoxRect, dateRect, appearance, cellData)
+		let feedNameRect = TimelineCellLayout.rectForFeedName(textBoxRectWithoutThumbnail, dateRect, appearance, cellData)
 
 		textBoxRect.size.height = ceil([titleRect, summaryRect, textRect, dateRect, feedNameRect].maxY() - textBoxRect.origin.y)
 		let iconImageRect = TimelineCellLayout.rectForIcon(cellData, appearance, showIcon, textBoxRect, width, height)
 		let thumbnailRect = appearance.showsLargeThumbnails ? TimelineCellLayout.rectForLargeThumbnail(cellData, appearance, textBoxRect, iconImageRect, width, height) : TimelineCellLayout.rectForThumbnail(appearance, thumbnailDimension, bodyOriginY, width)
-		let unreadIndicatorRect = TimelineCellLayout.rectForUnreadIndicator(appearance, textBoxRect, appearance.feedNameAndDateAboveTitle ? dateRect : nil)
+		let unreadIndicatorRect = TimelineCellLayout.rectForUnreadIndicator(appearance, dateRect)
 		let starRect = TimelineCellLayout.rectForStar(appearance, unreadIndicatorRect)
 		let separatorRect = TimelineCellLayout.rectForSeparator(cellData, appearance, showIcon ? iconImageRect : titleRect, width, height)
 
@@ -217,19 +202,13 @@ import RSCore
 		return r
 	}
 
-	/// Lines up with the title’s first line, or is centered on `firstLineRect` when the feed name and date line is on top.
-	static func rectForUnreadIndicator(_ appearance: TimelineCellAppearance, _ titleRect: NSRect, _ firstLineRect: NSRect?) -> NSRect {
+	/// Centered on the feed name and date line.
+	static func rectForUnreadIndicator(_ appearance: TimelineCellAppearance, _ dateRect: NSRect) -> NSRect {
 
 		var r = NSRect.zero
 		r.size = NSSize(width: appearance.unreadCircleDimension, height: appearance.unreadCircleDimension)
 		r.origin.x = appearance.cellPadding.left
-		if let firstLineRect {
-			r.origin.y = floor(firstLineRect.midY - (appearance.unreadCircleDimension / 2.0))
-		} else {
-			r.origin.y = titleRect.minY + 6
-		}
-//		r = RSRectCenteredVerticallyInRect(r, titleRect)
-//		r.origin.y += 1
+		r.origin.y = floor(dateRect.midY - (appearance.unreadCircleDimension / 2.0))
 
 		return r
 	}

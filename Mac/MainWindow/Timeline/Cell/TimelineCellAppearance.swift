@@ -21,11 +21,9 @@ struct TimelineCellAppearance: Equatable {
 	let dateFont: NSFont
 	let dateMarginLeft: CGFloat = 8.0
 
-	let feedNameAndDateAboveTitle: Bool
-	let feedNameAndDateBottomMargin: CGFloat = 2.0 // Above the title, when feedNameAndDateAboveTitle
+	let feedNameAndDateBottomMargin: CGFloat = 2.0
 
 	let titleFont: NSFont
-	let titleBottomMargin: CGFloat = 1.0
 	let numberOfLines: Int // Shared by the title and summary, or the title alone when there’s no summary
 	let showsSummary: Bool
 	let textOnlyNumberOfLines: Int // For the text when there’s no title
@@ -61,7 +59,7 @@ struct TimelineCellAppearance: Equatable {
 
 	/// With `showsFullTitles`, the title gets up to `fullTitleMaximumNumberOfLines` lines and there’s no summary.
 	/// An article with no title gets up to `fullTitleTextOnlyMaximumNumberOfLines` lines of text instead.
-	init(showIcon: Bool, textSize: TimelineTextSize, iconSize: IconSize, numberOfLines: Int, showsFullTitles: Bool, feedNameAndDateAboveTitle: Bool, showsLargeThumbnails: Bool) {
+	init(showIcon: Bool, textSize: TimelineTextSize, iconSize: IconSize, numberOfLines: Int, showsFullTitles: Bool, showsLargeThumbnails: Bool) {
 
 		let largeItemFontSize = textSize.pointSize
 		let smallItemFontSize = floor(largeItemFontSize * 0.90)
@@ -77,7 +75,6 @@ struct TimelineCellAppearance: Equatable {
 		self.numberOfLines = showsFullTitles ? Self.fullTitleMaximumNumberOfLines : numberOfLines
 		self.showsSummary = !showsFullTitles
 		self.textOnlyNumberOfLines = showsFullTitles ? Self.fullTitleTextOnlyMaximumNumberOfLines : numberOfLines
-		self.feedNameAndDateAboveTitle = feedNameAndDateAboveTitle
 		self.showsLargeThumbnails = showsLargeThumbnails
 		self.thumbnailCornerRadius = showsLargeThumbnails ? Self.largeThumbnailCornerRadius : Self.smallThumbnailCornerRadius
 

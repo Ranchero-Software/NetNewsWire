@@ -13,8 +13,8 @@ import Testing
 
 @MainActor struct TimelineCellLayoutTests {
 
-	@Test func feedNameAndDateAboveTitle() {
-		let appearance = TimelineCellAppearance(showIcon: true, textSize: .medium, iconSize: .large, numberOfLines: 3, showsFullTitles: false, feedNameAndDateAboveTitle: true, showsLargeThumbnails: false)
+	@Test func feedNameAndDateAreAboveTitle() {
+		let appearance = TimelineCellAppearance(showIcon: true, textSize: .medium, iconSize: .large, numberOfLines: 3, showsFullTitles: false, showsLargeThumbnails: false)
 		let cellData = TimelineCellData(article: makeArticle(), showFeedName: .feed, feedName: "Daring Fireball", byline: nil, iconImage: nil, showIcon: true, thumbnail: nil, showThumbnail: false)
 
 		let layout = TimelineCellLayout(width: 400.0, height: 0.0, cellData: cellData, appearance: appearance)
@@ -23,8 +23,8 @@ import Testing
 		#expect(layout.feedNameRect.minY == layout.dateRect.minY)
 	}
 
-	@Test func smallThumbnailAlignsWithTitleWhenFeedNameAndDateAboveTitle() {
-		let appearance = TimelineCellAppearance(showIcon: true, textSize: .medium, iconSize: .large, numberOfLines: 3, showsFullTitles: false, feedNameAndDateAboveTitle: true, showsLargeThumbnails: false)
+	@Test func smallThumbnailAlignsWithTitle() {
+		let appearance = TimelineCellAppearance(showIcon: true, textSize: .medium, iconSize: .large, numberOfLines: 3, showsFullTitles: false, showsLargeThumbnails: false)
 		let cellData = TimelineCellData(article: makeArticle(), showFeedName: .feed, feedName: "Daring Fireball", byline: nil, iconImage: nil, showIcon: true, thumbnail: nil, showThumbnail: true)
 		let width: CGFloat = 400.0
 
