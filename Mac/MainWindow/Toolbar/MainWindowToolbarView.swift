@@ -18,7 +18,10 @@ import AppKit
 final class MainWindowToolbarView: NSView {
 
 	// Including the bottom line.
-	static let height: CGFloat = 52
+	/// Taller in Icon and Text, for the labels under the icons.
+	static var height: CGFloat {
+		AppDefaults.toolbarDisplayMode == .iconAndText ? iconAndTextHeight : iconOnlyHeight
+	}
 
 	let searchField = NSSearchField()
 
@@ -114,6 +117,7 @@ final class MainWindowToolbarView: NSView {
 	// Shows the buttons that don’t fit.
 	private let overflowButton = makeOverflowButton()
 	private var overflowedButtons = [MainWindowToolbarButton]()
+	private var buttonGlassViews = [ObjectIdentifier: NSView]()
 	// The items the person chose to show. Hidden buttons include these when they’re in the overflow menu.
 	private var shownItems = Set<MainWindowToolbarItem>()
 
@@ -123,8 +127,13 @@ final class MainWindowToolbarView: NSView {
 	private static let maximumTitleLineCount = 2
 	private static let subtitleFont = NSFont.systemFont(ofSize: 11)
 
-	// The vertical center of the row — buttons, title, search field, and traffic lights — measured down from the top.
-	private static let rowCenterYFromTop: CGFloat = 26
+	private static let iconOnlyHeight: CGFloat = 52
+	private static let iconAndTextHeight: CGFloat = 66
+	// The icons’ vertical center, measured down from the top, which the traffic lights, title, and search field line up with.
+	// The same in every display mode: in Icon and Text, the labels go below, into the extra height.
+	private static let iconCenterYFromTop = iconOnlyHeight / 2
+	// In Icon and Text, each button’s icon sits on its own glass, as in a standard toolbar, rather than its group sharing one capsule.
+	private static let buttonGlassHorizontalPadding: CGFloat = 4
 	private static let buttonSize = MainWindowToolbarButton.imageCanvasSize.width
 	// A menu button’s symbol, then a small chevron, like a pull-down menu.
 	private static let chevronCanvasWidth: CGFloat = 12
@@ -517,6 +526,14 @@ private extension MainWindowToolbarView {
 			addSubview(glassView)
 		}
 
+		// Behind the buttons.
+		for button in allButtons + [overflowButton] {
+			let glassView = Self.makeGroupGlassView()
+			glassView.isHidden = true
+			addSubview(glassView)
+			buttonGlassViews[ObjectIdentifier(button)] = glassView
+		}
+
 		for (_, button) in buttonsByItem {
 			addSubview(button)
 		}
@@ -597,11 +614,11 @@ private extension MainWindowToolbarView {
 		views.filter { isShown($0) }
 	}
 
-	/// Text Only shows labels instead of icons. Icon and Text draws icons only, for now.
+	/// Icon and Text makes the toolbar taller, which the window’s content follows.
 	func updateDisplayMode() {
-		let showsLabels = AppDefaults.toolbarDisplayMode == .textOnly
+		let displayMode = AppDefaults.toolbarDisplayMode
 		for (_, button) in buttonsByItem {
-			button.showsLabel = showsLabels
+			button.displayMode = displayMode
 		}
 		needsLayout = true
 	}
@@ -681,6 +698,9 @@ private extension MainWindowToolbarView {
 	func layoutRow() {
 		overflowedButtons = []
 		overflowGroupGlassView.isHidden = true
+		for glassView in buttonGlassViews.values {
+			glassView.isHidden = true
+		}
 		if !layoutRowAtDividers() {
 			layoutRowIgnoringDividers()
 		}
@@ -690,7 +710,7 @@ private extension MainWindowToolbarView {
 	/// Lines the groups up with the split view’s dividers. Returns false, leaving the layout for `layoutRowIgnoringDividers` to redo,
 	/// when a group can’t fit beside its divider or the article group can’t fit before the search field.
 	func layoutRowAtDividers() -> Bool {
-		let rowMidY = bounds.maxY - Self.rowCenterYFromTop
+		let iconMidY = bounds.maxY - Self.iconCenterYFromTop
 		let leadingEdge = leadingEdgeAfterTrafficLights()
 		let sidebarGroup = self.sidebarGroup
 		let timelineGroup = self.timelineGroup
@@ -699,7 +719,7 @@ private extension MainWindowToolbarView {
 		// The Toggle Sidebar button is always plain, since a capsule beside the traffic lights looks crowded.
 		var leadingMaxX: CGFloat?
 		if isShown(toggleSidebarButton) {
-			leadingMaxX = place([toggleSidebarButton], x: leadingEdge, midY: rowMidY)
+			leadingMaxX = place([toggleSidebarButton], x: leadingEdge, midY: iconMidY)
 		}
 
 		// The sidebar group ends just before the sidebar’s edge, but never overlaps the Toggle Sidebar button.
@@ -719,7 +739,7 @@ private extension MainWindowToolbarView {
 				}
 				sidebarGroupX = sidebarGroupXAtDivider
 			}
-			leadingMaxX = place(sidebarGroup, x: sidebarGroupX, midY: rowMidY, glassView: isSidebarGroupOnGlass ? sidebarGroupGlassView : nil)
+			leadingMaxX = place(sidebarGroup, x: sidebarGroupX, midY: iconMidY, glassView: isSidebarGroupOnGlass ? sidebarGroupGlassView : nil)
 		}
 		if movesSidebarGroup || sidebarGroup.isEmpty || !isSidebarGroupOnGlass {
 			sidebarGroupGlassView.isHidden = true
@@ -778,17 +798,17 @@ private extension MainWindowToolbarView {
 			return false
 		}
 		let searchFieldWidth = min(Self.searchFieldMaximumWidth, availableSearchFieldWidth)
-		layoutSearchField(maxX: searchFieldMaxX, width: searchFieldWidth, midY: rowMidY)
+		layoutSearchField(maxX: searchFieldMaxX, width: searchFieldWidth, midY: iconMidY)
 		let searchFieldMinX = searchFieldMaxX - searchFieldWidth
 
 		// The article group ends at the search field, or at its glass capsule.
 		let articleGroupX = max(minimumArticleGroupX, searchFieldMinX - spaceBeforeSearchField - articleGroupWidth)
-		place(articleGroup, x: articleGroupX, midY: rowMidY, glassView: articleGroupGlassView)
+		place(articleGroup, x: articleGroupX, midY: iconMidY, glassView: articleGroupGlassView)
 
 		let timelineGroupX = timelineGroupXAtDivider ?? articleGroupX - spaceBeforeArticleGroup - timelineGroupWidth
-		place(timelineGroup, x: timelineGroupX, midY: rowMidY, glassView: timelineGroupGlassView)
+		place(timelineGroup, x: timelineGroupX, midY: iconMidY, glassView: timelineGroupGlassView)
 		if let sidebarGroupXPastDivider {
-			place(sidebarGroup, x: sidebarGroupXPastDivider, midY: rowMidY, glassView: sidebarGroupGlassView)
+			place(sidebarGroup, x: sidebarGroupXPastDivider, midY: iconMidY, glassView: sidebarGroupGlassView)
 		}
 
 		// The title ends before whatever comes next.
@@ -802,7 +822,7 @@ private extension MainWindowToolbarView {
 		if !timelineGroup.isEmpty {
 			nextX = min(nextX, timelineGroupX)
 		}
-		layoutTitle(x: titleX, maxX: nextX - Self.spaceBetweenGroups, midY: rowMidY)
+		layoutTitle(x: titleX, maxX: nextX - Self.spaceBetweenGroups, midY: iconMidY)
 		return true
 	}
 
@@ -810,11 +830,11 @@ private extension MainWindowToolbarView {
 	/// then the timeline and article groups ending at the search field. Buttons that still don’t fit, last ones first, move to the overflow menu,
 	/// whose button goes just before the search field.
 	func layoutRowIgnoringDividers() {
-		let rowMidY = bounds.maxY - Self.rowCenterYFromTop
+		let iconMidY = bounds.maxY - Self.iconCenterYFromTop
 		let leadingEdge = leadingEdgeAfterTrafficLights()
 		var leadingMaxX: CGFloat?
 		if isShown(toggleSidebarButton) {
-			leadingMaxX = place([toggleSidebarButton], x: leadingEdge, midY: rowMidY)
+			leadingMaxX = place([toggleSidebarButton], x: leadingEdge, midY: iconMidY)
 		}
 		let sidebarGroupX = position(after: leadingMaxX, spacing: Self.buttonSpacing, leadingEdge: leadingEdge)
 		let isSidebarGroupOnGlass = usesGlassButtons && fullHeightSidebarWidth == 0
@@ -860,10 +880,10 @@ private extension MainWindowToolbarView {
 		let titleX = contentX()
 		let availableSearchFieldWidth = searchFieldMaxX - (titleX + trailingGroupsWidth() + spaceBeforeSearchField)
 		let searchFieldWidth = min(Self.searchFieldMaximumWidth, max(Self.searchFieldMinimumWidth, availableSearchFieldWidth))
-		layoutSearchField(maxX: searchFieldMaxX, width: searchFieldWidth, midY: rowMidY)
+		layoutSearchField(maxX: searchFieldMaxX, width: searchFieldWidth, midY: iconMidY)
 		let searchFieldMinX = searchFieldMaxX - searchFieldWidth
 
-		place(sidebarGroup, x: sidebarGroupX, midY: rowMidY, glassView: isSidebarGroupOnGlass ? sidebarGroupGlassView : nil)
+		place(sidebarGroup, x: sidebarGroupX, midY: iconMidY, glassView: isSidebarGroupOnGlass ? sidebarGroupGlassView : nil)
 		if sidebarGroup.isEmpty || !isSidebarGroupOnGlass {
 			sidebarGroupGlassView.isHidden = true
 		}
@@ -872,13 +892,13 @@ private extension MainWindowToolbarView {
 		var firstTrailingGroupX = searchFieldMinX
 		for (group, glassView) in trailingGroups() {
 			let groupX = groupMaxX - groupWidth(group)
-			place(group, x: groupX, midY: rowMidY, glassView: glassView)
+			place(group, x: groupX, midY: iconMidY, glassView: glassView)
 			if !group.isEmpty {
 				firstTrailingGroupX = groupX
 				groupMaxX = groupX - Self.spaceBetweenGroups
 			}
 		}
-		layoutTitle(x: titleX, maxX: firstTrailingGroupX - Self.spaceBetweenGroups, midY: rowMidY)
+		layoutTitle(x: titleX, maxX: firstTrailingGroupX - Self.spaceBetweenGroups, midY: iconMidY)
 	}
 
 	/// Just past `maxX` by `spacing`, or `leadingEdge` when nothing comes before.
@@ -929,16 +949,20 @@ private extension MainWindowToolbarView {
 		return cell.cellSize(forBounds: NSRect(x: 0, y: 0, width: width, height: .greatestFiniteMagnitude))
 	}
 
-	/// Places `views` left to right starting at `x`, centered on `midY`, and returns the last one’s maxX, or `x` when there are none.
+	/// Places `views` left to right starting at `x`, with their icons centered on `midY`, and returns the last one’s maxX, or `x` when there are none.
 	/// With glass buttons, `glassView` is framed behind the views, and the views are inset within it.
+	/// In Icon and Text, labels go below the icons, and each button’s icon has its own glass instead.
 	@discardableResult func place(_ views: [NSView], x: CGFloat, midY: CGFloat, glassView: NSView? = nil) -> CGFloat {
-		let isOnGlass = glassView != nil && usesGlassButtons && !views.isEmpty
-		glassView?.isHidden = !isOnGlass
+		let showsLabelsUnderIcons = AppDefaults.toolbarDisplayMode == .iconAndText
+		let wantsGlass = glassView != nil && usesGlassButtons && !views.isEmpty
+		let isOnGroupGlass = wantsGlass && !showsLabelsUnderIcons
+		glassView?.isHidden = !isOnGroupGlass
 		guard !views.isEmpty else {
 			return x
 		}
+		let labeledButtonHeight = showsLabelsUnderIcons ? MainWindowToolbarButton.iconAndTextHeight : Self.buttonSize
 		var x = x
-		if let glassView, isOnGlass {
+		if let glassView, isOnGroupGlass {
 			glassView.frame = NSRect(x: x, y: (midY - (Self.glassGroupHeight / 2)).rounded(), width: groupWidth(views, isOnGlass: true), height: Self.glassGroupHeight)
 			x += Self.glassGroupHorizontalPadding
 		}
@@ -947,31 +971,50 @@ private extension MainWindowToolbarView {
 				x += Self.buttonSpacing
 			}
 			let viewWidth = width(of: view)
-			view.frame = NSRect(x: x, y: (midY - (Self.buttonSize / 2)).rounded(), width: viewWidth, height: Self.buttonSize)
+			// The icon at the top, the label below it.
+			let iconTopY = midY + (Self.buttonSize / 2)
+			if let button = view as? MainWindowToolbarButton, button.showsLabel {
+				view.frame = NSRect(x: x, y: (iconTopY - labeledButtonHeight).rounded(), width: viewWidth, height: labeledButtonHeight)
+			} else {
+				view.frame = NSRect(x: x, y: (iconTopY - Self.buttonSize).rounded(), width: viewWidth, height: Self.buttonSize)
+			}
+			if wantsGlass && showsLabelsUnderIcons, let buttonGlassView = buttonGlassViews[ObjectIdentifier(view)] {
+				let glassWidth = buttonGlassWidth(view)
+				buttonGlassView.frame = NSRect(x: (view.frame.midX - (glassWidth / 2)).rounded(), y: (midY - (Self.glassGroupHeight / 2)).rounded(), width: glassWidth, height: Self.glassGroupHeight)
+				buttonGlassView.isHidden = false
+			}
 			x += viewWidth
 		}
-		return isOnGlass ? x + Self.glassGroupHorizontalPadding : x
+		return isOnGroupGlass ? x + Self.glassGroupHorizontalPadding : x
 	}
 
-	/// The width of a group of buttons, including its glass capsule’s padding when it’s on glass. Zero for no buttons.
+	/// The width of a group of buttons, including its glass capsule’s padding when it’s on one. Zero for no buttons.
 	func groupWidth(_ views: [NSView], isOnGlass: Bool? = nil) -> CGFloat {
 		guard !views.isEmpty else {
 			return 0
 		}
 		let spacing = Self.buttonSpacing * CGFloat(views.count - 1)
 		let viewsWidth = views.reduce(spacing) { $0 + width(of: $1) }
-		let isOnGlass = isOnGlass ?? usesGlassButtons
-		return isOnGlass ? viewsWidth + (Self.glassGroupHorizontalPadding * 2) : viewsWidth
+		let isOnGroupGlass = (isOnGlass ?? usesGlassButtons) && AppDefaults.toolbarDisplayMode != .iconAndText
+		return isOnGroupGlass ? viewsWidth + (Self.glassGroupHorizontalPadding * 2) : viewsWidth
+	}
+
+	/// A circle around an icon, or a capsule around a menu button’s icon and chevron.
+	func buttonGlassWidth(_ view: NSView) -> CGFloat {
+		let imageWidth = view is MainWindowToolbarMenuButton && view !== overflowButton ? Self.menuButtonWidth : Self.buttonSize
+		return max(Self.glassGroupHeight, imageWidth + (Self.buttonGlassHorizontalPadding * 2))
 	}
 
 	func width(of view: NSView) -> CGFloat {
 		if view === overflowButton {
 			return Self.buttonSize
 		}
-		if let button = view as? MainWindowToolbarButton, button.showsLabel {
-			return button.labelWidth + (Self.labelHorizontalPadding * 2)
+		let imageWidth = view is MainWindowToolbarMenuButton ? Self.menuButtonWidth : Self.buttonSize
+		guard let button = view as? MainWindowToolbarButton, button.showsLabel else {
+			return imageWidth
 		}
-		return view is MainWindowToolbarMenuButton ? Self.menuButtonWidth : Self.buttonSize
+		let labelWidth = button.labelWidth + (Self.labelHorizontalPadding * 2)
+		return button.displayMode == .iconAndText ? max(buttonGlassWidth(button), labelWidth) : labelWidth
 	}
 
 	/// Where buttons may start: past the traffic lights, or at the leading margin in full screen.
@@ -998,7 +1041,7 @@ private extension MainWindowToolbarView {
 		}
 
 		// Every traffic light moves right by the same amount, which keeps AppKit’s spacing between them.
-		let rowCenterY = themeFrame.isFlipped ? themeBounds.minY + Self.rowCenterYFromTop : themeBounds.maxY - Self.rowCenterYFromTop
+		let rowCenterY = themeFrame.isFlipped ? themeBounds.minY + Self.iconCenterYFromTop : themeBounds.maxY - Self.iconCenterYFromTop
 		let closeButtonCenterX = titlebarView.convert(NSPoint(x: themeBounds.minX + Self.closeButtonCenterXFromLeadingEdge, y: 0), from: themeFrame).x
 		let offsetX = closeButtonCenterX - closeButton.frame.midX
 		for buttonType in Self.trafficLightButtonTypes {

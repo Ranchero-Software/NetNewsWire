@@ -14,7 +14,14 @@ class MainWindowToolbarButton: NSButton, NSValidatedUserInterfaceItem {
 
 	static let symbolConfiguration = NSImage.SymbolConfiguration(pointSize: 17, weight: .regular)
 	static let imageCanvasSize = NSSize(width: 28, height: 28)
+	// Text Only’s labels, and Icon and Text’s smaller labels under the icons.
 	static let labelFont = NSFont.systemFont(ofSize: NSFont.systemFontSize)
+	static let smallLabelFont = NSFont.systemFont(ofSize: NSFont.smallSystemFontSize)
+	/// The room a label under the icon takes, in Icon and Text, and the space between it and the icon, as in a standard toolbar.
+	static let smallLabelHeight: CGFloat = 14
+	static let smallLabelSpacing: CGFloat = 6
+	/// A button’s height in Icon and Text.
+	static let iconAndTextHeight = imageCanvasSize.height + smallLabelSpacing + smallLabelHeight
 
 	/// The light and dark color choices.
 	var colorPair = ToolbarButtonColorPair(light: .gray, dark: .gray) {
@@ -35,7 +42,7 @@ class MainWindowToolbarButton: NSButton, NSValidatedUserInterfaceItem {
 		}
 	}
 
-	/// The button’s name, shown in place of its image when `showsLabel` is true. Some change with state, such as Mark Read.
+	/// The button’s name, shown in Text Only and Icon and Text. Some change with state, such as Mark Read.
 	var label = "" {
 		didSet {
 			if label != oldValue {
@@ -44,16 +51,29 @@ class MainWindowToolbarButton: NSButton, NSValidatedUserInterfaceItem {
 		}
 	}
 
-	/// Text Only shows the label instead of the image.
-	var showsLabel = false {
+	/// Icon Only shows the image, Text Only the label, and Icon and Text the label under the image.
+	var displayMode = ToolbarDisplayMode.iconOnly {
 		didSet {
-			if showsLabel != oldValue {
+			if displayMode != oldValue {
 				updateContent()
 			}
 		}
 	}
 
-	/// Drawn after the label, such as a menu button’s chevron. Already sized for the button.
+	var showsLabel: Bool {
+		displayMode != .iconOnly
+	}
+
+	override var isEnabled: Bool {
+		didSet {
+			// A label has its own color, which doesn’t dim on its own.
+			if isEnabled != oldValue && showsLabel {
+				updateContent()
+			}
+		}
+	}
+
+	/// In Text Only, drawn after the label, such as a menu button’s chevron. Already sized for the button.
 	var labelTrailingImage: NSImage? {
 		didSet {
 			updateContent()
@@ -74,14 +94,16 @@ class MainWindowToolbarButton: NSButton, NSValidatedUserInterfaceItem {
 
 	/// The width the label needs, the same whether or not it’s hidden, so the button doesn’t change width.
 	var labelWidth: CGFloat {
-		let textWidth = (label as NSString).size(withAttributes: [.font: Self.labelFont]).width
-		let imageWidth = labelTrailingImage?.size.width ?? 0
+		let textWidth = (label as NSString).size(withAttributes: [.font: currentLabelFont]).width
+		let imageWidth = displayMode == .textOnly ? labelTrailingImage?.size.width ?? 0 : 0
 		return (textWidth + imageWidth).rounded(.up)
 	}
 
 	// The image as set, before alignment. Validation sets the same image again and again, so this skips redundant work.
 	private var sourceImage: NSImage?
 	private var alignedSourceImage: NSImage?
+	// With room below it for the space above the label, in Icon and Text.
+	private var alignedSourceImageWithLabelSpacing: NSImage?
 
 	override var image: NSImage? {
 		get {
@@ -93,9 +115,12 @@ class MainWindowToolbarButton: NSButton, NSValidatedUserInterfaceItem {
 			}
 			sourceImage = newValue
 			if let newValue {
-				alignedSourceImage = Self.alignedImage(newValue, configuration: imageSymbolConfiguration)
+				let alignedImage = Self.alignedImage(newValue, configuration: imageSymbolConfiguration)
+				alignedSourceImage = alignedImage
+				alignedSourceImageWithLabelSpacing = Self.imageWithLabelSpacing(alignedImage)
 			} else {
 				alignedSourceImage = nil
+				alignedSourceImageWithLabelSpacing = nil
 			}
 			updateContent()
 		}
@@ -132,6 +157,18 @@ class MainWindowToolbarButton: NSButton, NSValidatedUserInterfaceItem {
 		alignedImage.accessibilityDescription = configuredImage.accessibilityDescription
 		return alignedImage
 	}
+
+	/// `image` with `smallLabelSpacing` of empty space below it, since a button puts its title right under its image.
+	static func imageWithLabelSpacing(_ image: NSImage) -> NSImage {
+		let size = NSSize(width: image.size.width, height: image.size.height + smallLabelSpacing)
+		let spacedImage = NSImage(size: size, flipped: false) { _ in
+			image.draw(in: NSRect(x: 0, y: smallLabelSpacing, width: image.size.width, height: image.size.height))
+			return true
+		}
+		spacedImage.isTemplate = true
+		spacedImage.accessibilityDescription = image.accessibilityDescription
+		return spacedImage
+	}
 }
 
 private extension MainWindowToolbarButton {
@@ -141,23 +178,38 @@ private extension MainWindowToolbarButton {
 		let isDark = effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
 		let buttonColor = isDark ? colorPair.dark : colorPair.light
 		contentTintColor = buttonColor.color
-		if showsLabel {
+		if displayMode == .textOnly {
 			updateContent()
 		}
 	}
 
-	/// The image, or the label in the button’s color, since a borderless button would otherwise draw its title in the system’s color.
+	var currentLabelFont: NSFont {
+		displayMode == .iconAndText ? Self.smallLabelFont : Self.labelFont
+	}
+
+	/// The image, the label in the button’s color, or the image with the label in the standard label color under it.
+	/// The label’s color is set here, since a borderless button would otherwise draw its title in the system’s color.
 	func updateContent() {
-		guard showsLabel else {
+		switch displayMode {
+		case .iconOnly:
 			super.image = alignedSourceImage
 			imagePosition = .imageOnly
 			return
+		case .textOnly:
+			super.image = labelTrailingImage
+			imagePosition = labelTrailingImage == nil ? .noImage : .imageTrailing
+		case .iconAndText:
+			super.image = alignedSourceImageWithLabelSpacing
+			imagePosition = .imageAbove
 		}
-		super.image = labelTrailingImage
-		imagePosition = labelTrailingImage == nil ? .noImage : .imageTrailing
+		var labelColor = displayMode == .textOnly ? contentTintColor ?? NSColor.labelColor : NSColor.labelColor
+		if !isEnabled {
+			labelColor = .tertiaryLabelColor
+		}
 		let paragraphStyle = NSMutableParagraphStyle()
 		paragraphStyle.lineBreakMode = .byTruncatingTail
-		let attributes: [NSAttributedString.Key: Any] = [.font: Self.labelFont, .foregroundColor: contentTintColor ?? NSColor.labelColor, .paragraphStyle: paragraphStyle]
+		paragraphStyle.alignment = .center
+		let attributes: [NSAttributedString.Key: Any] = [.font: currentLabelFont, .foregroundColor: labelColor, .paragraphStyle: paragraphStyle]
 		attributedTitle = NSAttributedString(string: isLabelHidden ? "" : label, attributes: attributes)
 	}
 

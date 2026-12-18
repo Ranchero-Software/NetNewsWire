@@ -32,6 +32,7 @@ final class MainWindowContentViewController: NSViewController {
 		}
 	}
 
+	private var toolbarHeightConstraint: NSLayoutConstraint?
 	private var splitViewTopToToolbarConstraint: NSLayoutConstraint?
 	private var splitViewTopToEdgeConstraint: NSLayoutConstraint?
 	private var splitViewBottomToStatusBarConstraint: NSLayoutConstraint?
@@ -42,11 +43,13 @@ final class MainWindowContentViewController: NSViewController {
 
 		toolbarView.translatesAutoresizingMaskIntoConstraints = false
 		view.addSubview(toolbarView)
+		let toolbarHeightConstraint = toolbarView.heightAnchor.constraint(equalToConstant: MainWindowToolbarView.height)
+		self.toolbarHeightConstraint = toolbarHeightConstraint
 		NSLayoutConstraint.activate([
 			toolbarView.topAnchor.constraint(equalTo: view.topAnchor),
 			toolbarView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
 			toolbarView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-			toolbarView.heightAnchor.constraint(equalToConstant: MainWindowToolbarView.height)
+			toolbarHeightConstraint
 		])
 
 		statusBarView.translatesAutoresizingMaskIntoConstraints = false
@@ -59,6 +62,7 @@ final class MainWindowContentViewController: NSViewController {
 
 		NotificationCenter.default.addObserver(self, selector: #selector(handleToolbarBackgroundDidChange(_:)), name: .toolbarBackgroundDidChange, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(handleFullHeightSidebarDidChange(_:)), name: .fullHeightSidebarDidChange, object: nil)
+		NotificationCenter.default.addObserver(self, selector: #selector(handleToolbarDisplayModeDidChange(_:)), name: .toolbarDisplayModeDidChange, object: nil)
 	}
 
 	override func viewDidLayout() {
@@ -74,6 +78,11 @@ final class MainWindowContentViewController: NSViewController {
 
 	@objc func handleFullHeightSidebarDidChange(_ notification: Notification) {
 		updateSplitViewExtent()
+	}
+
+	@objc func handleToolbarDisplayModeDidChange(_ notification: Notification) {
+		// Icon and Text makes the toolbar taller. The split view’s safe area follows in the next layout.
+		toolbarHeightConstraint?.constant = MainWindowToolbarView.height
 	}
 }
 
