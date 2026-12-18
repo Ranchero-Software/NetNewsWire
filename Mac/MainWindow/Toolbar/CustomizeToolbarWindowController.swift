@@ -6,6 +6,7 @@
 //
 
 import AppKit
+import RSCore
 
 /// Which buttons the main window toolbar shows, their colors, and how the toolbar looks. Changes apply as they’re made.
 final class CustomizeToolbarWindowController: NSWindowController {
@@ -20,14 +21,19 @@ final class CustomizeToolbarWindowController: NSWindowController {
 	private let displayModePopup = NSPopUpButton()
 	private let fullHeightSidebarCheckbox = NSButton(checkboxWithTitle: NSLocalizedString("Full-height sidebar", comment: "Full-height sidebar"), target: nil, action: nil)
 	private let restoreDefaultsButton = NSButton(title: NSLocalizedString("Restore Defaults", comment: "Restore Defaults"), target: nil, action: nil)
+	private var appearanceObservation: NSKeyValueObservation?
 
 	private static let contentInset: CGFloat = 20
 	private static let sectionSpacing: CGFloat = 16
 	private static let rowSpacing: CGFloat = 8
 	private static let columnSpacing: CGFloat = 12
 	private static let swatchSize = NSSize(width: 12, height: 12)
-	// Close to a toolbar button’s standard tint.
-	private static let graySwatchColor = NSColor.secondaryLabelColor
+	// Keeps a swatch that’s close to the menu’s background, such as Gray in the Dark column, visible.
+	private static let swatchBorderColor = NSColor(white: 0, alpha: 0.2)
+	private static let swatchBorderWidth: CGFloat = 1
+	private static let symbolCanvasSize = NSSize(width: 22, height: 16)
+	private static let symbolConfiguration = NSImage.SymbolConfiguration(pointSize: 13, weight: .regular)
+	private static let checkboxFont = NSFont.systemFont(ofSize: NSFont.systemFontSize)
 
 	init() {
 		let window = NSWindow(contentRect: .zero, styleMask: [.titled, .closable], backing: .buffered, defer: true)
@@ -39,6 +45,7 @@ final class CustomizeToolbarWindowController: NSWindowController {
 		self.buildContent()
 		self.updateItemCheckboxes()
 		self.updateColorControls()
+		self.updateItemSymbols()
 		self.updateStylePopup()
 		self.updateBackgroundPopup()
 		self.updateDisplayModePopup()
@@ -51,6 +58,13 @@ final class CustomizeToolbarWindowController: NSWindowController {
 		NotificationCenter.default.addObserver(self, selector: #selector(handleToolbarBackgroundDidChange(_:)), name: .toolbarBackgroundDidChange, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(handleToolbarDisplayModeDidChange(_:)), name: .toolbarDisplayModeDidChange, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(handleFullHeightSidebarDidChange(_:)), name: .fullHeightSidebarDidChange, object: nil)
+
+		// The symbols take the Light or Dark choice, so they change with the window’s appearance.
+		self.appearanceObservation = window.observe(\.effectiveAppearance) { [weak self] _, _ in
+			Task { @MainActor in
+				self?.updateItemSymbols()
+			}
+		}
 	}
 
 	required init?(coder: NSCoder) {
@@ -65,6 +79,7 @@ final class CustomizeToolbarWindowController: NSWindowController {
 
 	@objc func handleToolbarButtonColorsDidChange(_ notification: Notification) {
 		updateColorControls()
+		updateItemSymbols()
 	}
 
 	@objc func handleToolbarButtonStyleDidChange(_ notification: Notification) {
@@ -208,6 +223,10 @@ private extension CustomizeToolbarWindowController {
 		for view in stackView.arrangedSubviews where view is NSBox {
 			view.widthAnchor.constraint(equalTo: stackView.widthAnchor).isActive = true
 		}
+		// The settings pop-ups line up with the Light column.
+		if let firstItem = MainWindowToolbarItem.allCases.first, let firstLightPopup = lightColorPopups[firstItem] {
+			stylePopup.leadingAnchor.constraint(equalTo: firstLightPopup.leadingAnchor).isActive = true
+		}
 
 		restoreDefaultsButton.target = self
 		restoreDefaultsButton.action = #selector(restoreDefaults(_:))
@@ -262,6 +281,7 @@ private extension CustomizeToolbarWindowController {
 
 			let checkbox = NSButton(checkboxWithTitle: item.title, target: self, action: #selector(itemCheckboxDidChange(_:)))
 			checkbox.tag = tag
+			checkbox.setAccessibilityLabel(item.title)
 			itemCheckboxes[item] = checkbox
 
 			let lightPopup = makeColorPopup(appearanceName: .aqua, tag: tag, action: #selector(lightColorPopUpDidChange(_:)))
@@ -333,20 +353,56 @@ private extension CustomizeToolbarWindowController {
 	}
 
 	static func makeSwatch(_ buttonColor: ToolbarButtonColor, appearanceName: NSAppearance.Name) -> NSImage {
-		let dynamicColor = buttonColor.color ?? graySwatchColor
+		let dynamicColor = buttonColor.color
 		var resolvedColor = dynamicColor
 		NSAppearance(named: appearanceName)?.performAsCurrentDrawingAppearance {
 			resolvedColor = dynamicColor.usingColorSpace(.sRGB) ?? dynamicColor
 		}
 		let swatchColor = resolvedColor
 		return NSImage(size: swatchSize, flipped: false) { rect in
+			let path = NSBezierPath(ovalIn: rect.insetBy(dx: swatchBorderWidth / 2, dy: swatchBorderWidth / 2))
 			swatchColor.setFill()
-			NSBezierPath(ovalIn: rect).fill()
+			path.fill()
+			swatchBorderColor.setStroke()
+			path.lineWidth = swatchBorderWidth
+			path.stroke()
 			return true
 		}
 	}
 
+	/// The item’s symbol in its color for the window’s appearance, centered in a fixed width so the names line up.
+	static func makeItemSymbol(_ item: MainWindowToolbarItem, color: ToolbarButtonColor) -> NSImage {
+		let paletteConfiguration = NSImage.SymbolConfiguration(paletteColors: [color.color])
+		let symbol = item.image.withSymbolConfiguration(symbolConfiguration.applying(paletteConfiguration)) ?? item.image
+		let alignmentRect = symbol.alignmentRect
+		let symbolRect = NSRect(x: ((symbolCanvasSize.width - alignmentRect.width) / 2) - alignmentRect.minX, y: ((symbolCanvasSize.height - alignmentRect.height) / 2) - alignmentRect.minY, width: symbol.size.width, height: symbol.size.height)
+		return NSImage(size: symbolCanvasSize, flipped: false) { _ in
+			symbol.draw(in: symbolRect)
+			return true
+		}
+	}
+
+	static func makeCheckboxTitle(_ item: MainWindowToolbarItem, color: ToolbarButtonColor) -> NSAttributedString {
+		let attachment = NSTextAttachment()
+		attachment.image = makeItemSymbol(item, color: color)
+		// Centered on the text’s capitals.
+		attachment.bounds = NSRect(x: 0, y: (checkboxFont.capHeight - symbolCanvasSize.height) / 2, width: symbolCanvasSize.width, height: symbolCanvasSize.height)
+		let title = NSMutableAttributedString(attachment: attachment)
+		title.append(NSAttributedString(string: " " + item.title))
+		title.addAttributes([.font: checkboxFont, .foregroundColor: NSColor.controlTextColor], range: NSRange(location: 0, length: title.length))
+		return title
+	}
+
 	// MARK: - Updating
+
+	func updateItemSymbols() {
+		let isDarkMode = window?.effectiveAppearance.isDarkMode ?? false
+		let colors = AppDefaults.toolbarButtonColors
+		for (item, checkbox) in itemCheckboxes {
+			let colorPair = colors[item] ?? ToolbarButtonColorPair(light: item.defaultColor, dark: item.defaultColor)
+			checkbox.attributedTitle = Self.makeCheckboxTitle(item, color: isDarkMode ? colorPair.dark : colorPair.light)
+		}
+	}
 
 	func updateItemCheckboxes() {
 		let visibleItems = AppDefaults.toolbarVisibleItems

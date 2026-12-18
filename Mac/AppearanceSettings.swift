@@ -37,6 +37,38 @@ enum MainWindowToolbarItem: String, CaseIterable, Sendable {
 		Dictionary(uniqueKeysWithValues: allCases.map { ($0, ToolbarButtonColorPair(light: .gray, dark: .gray)) })
 	}
 
+	/// The symbol, in its default state for buttons that change with state.
+	@MainActor var image: NSImage {
+		switch self {
+		case .toggleSidebar:
+			Assets.Images.toggleSidebar
+		case .refresh:
+			Assets.Images.refresh
+		case .add:
+			Assets.Images.addNewSidebarItem
+		case .markAllAsRead:
+			Assets.Images.markAllAsRead
+		case .readArticlesFilter:
+			Assets.Images.filterInactive
+		case .cleanUp:
+			Assets.Images.cleanUp
+		case .markRead:
+			Assets.Images.readClosed
+		case .star:
+			Assets.Images.starOpen
+		case .nextUnread:
+			Assets.Images.nextUnread
+		case .readerView:
+			Assets.Images.articleExtractorOff
+		case .share:
+			Assets.Images.share
+		case .openInBrowser:
+			Assets.Images.openInBrowser
+		case .articleThemeMenu:
+			Assets.Images.articleTheme
+		}
+	}
+
 	var title: String {
 		switch self {
 		case .toggleSidebar:
@@ -97,11 +129,11 @@ enum ToolbarButtonColor: String, CaseIterable, Sendable {
 	case teal
 	case pink
 
-	/// Nil for gray, which leaves the button’s standard tint.
-	@MainActor var color: NSColor? {
+	// Darker than a button’s standard tint, which washes out over colored or gradient backgrounds.
+	@MainActor var color: NSColor {
 		switch self {
 		case .gray:
-			nil
+			.labelColor
 		case .accentColor:
 			.controlAccentColor
 		case .star:

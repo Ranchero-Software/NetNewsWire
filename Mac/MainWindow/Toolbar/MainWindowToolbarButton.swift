@@ -15,7 +15,7 @@ class MainWindowToolbarButton: NSButton, NSValidatedUserInterfaceItem {
 	static let symbolConfiguration = NSImage.SymbolConfiguration(pointSize: 17, weight: .regular)
 	static let imageCanvasSize = NSSize(width: 28, height: 28)
 
-	/// The light and dark color choices. Gray leaves the standard tint.
+	/// The light and dark color choices.
 	var colorPair = ToolbarButtonColorPair(light: .gray, dark: .gray) {
 		didSet {
 			if colorPair != oldValue {
@@ -89,7 +89,7 @@ class MainWindowToolbarButton: NSButton, NSValidatedUserInterfaceItem {
 
 private extension MainWindowToolbarButton {
 
-	/// The Light or Dark choice for the appearance the button is drawn in. Nil for gray, which leaves the standard tint.
+	/// The Light or Dark choice for the appearance the button is drawn in.
 	func updateTintColor() {
 		let isDark = effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
 		let buttonColor = isDark ? colorPair.dark : colorPair.light
