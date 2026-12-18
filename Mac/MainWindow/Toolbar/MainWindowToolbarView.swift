@@ -11,6 +11,8 @@ import AppKit
 /// Dragging it moves the window.
 /// The sidebar group ends just before the sidebar’s edge, or, with the sidebar collapsed, starts just past the timeline’s edge. The window title lines up with the timeline cells’ content,
 /// the timeline group ends at the timeline’s trailing edge, and the article group ends at the search field.
+/// When the groups don’t fit there, as with labels, they’re laid out one after another, ignoring the dividers, and buttons that still don’t fit,
+/// last ones first, move to a menu just before the search field.
 /// Buttons send their actions through the responder chain.
 /// Subviews are laid out manually in `layout()`.
 final class MainWindowToolbarView: NSView {
@@ -89,6 +91,7 @@ final class MainWindowToolbarView: NSView {
 	private let sidebarGroupGlassView = makeGroupGlassView()
 	private let timelineGroupGlassView = makeGroupGlassView()
 	private let articleGroupGlassView = makeGroupGlassView()
+	private let overflowGroupGlassView = makeGroupGlassView()
 	private let searchFieldGlassView = makeGroupGlassView()
 	private var titleObservation: NSKeyValueObservation?
 	private var subtitleObservation: NSKeyValueObservation?
@@ -108,6 +111,11 @@ final class MainWindowToolbarView: NSView {
 	private let shareButton = makeShareButton()
 	private let openInBrowserButton = makeButton(MainWindowToolbarItem.openInBrowser.image, #selector(MainWindowController.openArticleInBrowser(_:)), MainWindowToolbarItem.openInBrowser.title)
 	private let articleThemeMenuButton = makeMenuButton(MainWindowToolbarItem.articleThemeMenu.image, MainWindowToolbarItem.articleThemeMenu.title)
+	// Shows the buttons that don’t fit.
+	private let overflowButton = makeOverflowButton()
+	private var overflowedButtons = [MainWindowToolbarButton]()
+	// The items the person chose to show. Hidden buttons include these when they’re in the overflow menu.
+	private var shownItems = Set<MainWindowToolbarItem>()
 
 	// The title, with the subtitle (such as the unread count) below it in smaller, lighter text.
 	private static let titleFont = NSFont.systemFont(ofSize: 13, weight: .semibold)
@@ -123,6 +131,10 @@ final class MainWindowToolbarView: NSView {
 	private static let menuButtonWidth = buttonSize + chevronCanvasWidth
 	private static let chevronSymbolName = "chevron.down"
 	private static let chevronConfiguration = NSImage.SymbolConfiguration(pointSize: 9, weight: .semibold)
+	// Room on each side of a label.
+	private static let labelHorizontalPadding: CGFloat = 4
+	private static let overflowSymbolName = "chevron.right.2"
+	private static let overflowSymbolConfiguration = NSImage.SymbolConfiguration(pointSize: 13, weight: .semibold)
 	private static let glassGroupHeight: CGFloat = 36
 	private static let glassGroupHorizontalPadding: CGFloat = 6
 	private static let buttonSpacing: CGFloat = 12
@@ -196,7 +208,7 @@ final class MainWindowToolbarView: NSView {
 
 	/// The visible buttons, title, subtitle, and search field, in visual order. Decorative views are left out.
 	override func accessibilityChildren() -> [Any]? {
-		inVisualOrder(visible(allButtons) + visible([titleLabel, subtitleLabel]) + [searchField])
+		inVisualOrder(visible(allButtons + [overflowButton]) + visible([titleLabel, subtitleLabel]) + [searchField])
 	}
 
 	override func viewDidChangeBackingProperties() {
@@ -244,13 +256,13 @@ final class MainWindowToolbarView: NSView {
 
 	/// Every button and the search field, hidden or not.
 	var allKeyViews: [NSView] {
-		allButtons + [searchField]
+		allButtons + [overflowButton, searchField]
 	}
 
 	/// The visible buttons and the search field, in visual order. Disabled buttons stay in the list:
 	/// AppKit skips them, since they can’t become key views.
 	var keyViewsInOrder: [NSView] {
-		inVisualOrder(visible(allButtons) + [searchField])
+		inVisualOrder(visible(allButtons + [overflowButton]) + [searchField])
 	}
 
 	/// Enables each button, and lets the validator update its image and tooltip, using the responder that would handle its action.
@@ -280,6 +292,10 @@ final class MainWindowToolbarView: NSView {
 
 	@objc func handleToolbarButtonStyleDidChange(_ notification: Notification) {
 		updateButtonStyle()
+	}
+
+	@objc func handleToolbarDisplayModeDidChange(_ notification: Notification) {
+		updateDisplayMode()
 	}
 
 	@objc func handleToolbarBackgroundDidChange(_ notification: Notification) {
@@ -354,15 +370,15 @@ private extension MainWindowToolbarView {
 	// The groups’ visible buttons.
 
 	var sidebarGroup: [NSView] {
-		visible([refreshButton, addMenuButton])
+		shown([refreshButton, addMenuButton])
 	}
 
 	var timelineGroup: [NSView] {
-		visible([markAllAsReadButton, readArticlesFilterButton, cleanUpButton])
+		shown([markAllAsReadButton, readArticlesFilterButton, cleanUpButton])
 	}
 
 	var articleGroup: [NSView] {
-		visible([markReadButton, starButton, nextUnreadButton, readerViewButton, shareButton, openInBrowserButton, articleThemeMenuButton])
+		shown([markReadButton, starButton, nextUnreadButton, readerViewButton, shareButton, openInBrowserButton, articleThemeMenuButton])
 	}
 
 	var allButtons: [NSView] {
@@ -374,7 +390,7 @@ private extension MainWindowToolbarView {
 	}
 
 	var groupGlassViews: [NSView] {
-		[sidebarGroupGlassView, timelineGroupGlassView, articleGroupGlassView, searchFieldGlassView]
+		[sidebarGroupGlassView, timelineGroupGlassView, articleGroupGlassView, overflowGroupGlassView, searchFieldGlassView]
 	}
 
 	/// Glass needs macOS 26 or later. Earlier systems draw plain.
@@ -427,32 +443,50 @@ private extension MainWindowToolbarView {
 	static func makeMenuButton(_ image: NSImage, _ title: String) -> MainWindowToolbarMenuButton {
 		let button = MainWindowToolbarMenuButton(image: makeMenuImage(image), target: nil, action: nil)
 		configureButton(button, title: title)
+		button.labelTrailingImage = makeChevronImage()
 		button.setAccessibilityRole(.menuButton)
+		return button
+	}
+
+	static func makeOverflowButton() -> MainWindowToolbarMenuButton {
+		let button = MainWindowToolbarMenuButton(frame: .zero)
+		button.imageSymbolConfiguration = overflowSymbolConfiguration
+		button.image = NSImage(systemSymbolName: overflowSymbolName, accessibilityDescription: nil)
+		configureButton(button, title: NSLocalizedString("More Toolbar Items", comment: "Tooltip and accessibility label for the toolbar button that shows the buttons that don’t fit"))
+		button.setAccessibilityRole(.menuButton)
+		button.isHidden = true
 		return button
 	}
 
 	/// The image, then a small chevron.
 	static func makeMenuImage(_ image: NSImage) -> NSImage {
 		let alignedImage = MainWindowToolbarButton.alignedImage(image)
-		let canvasHeight = MainWindowToolbarButton.imageCanvasSize.height
-		let chevronCanvasSize = NSSize(width: chevronCanvasWidth, height: canvasHeight)
-		guard let chevronSymbol = NSImage(systemSymbolName: chevronSymbolName, accessibilityDescription: nil) else {
+		guard let chevronImage = makeChevronImage() else {
 			return alignedImage
 		}
-		let chevronImage = MainWindowToolbarButton.alignedImage(chevronSymbol, configuration: chevronConfiguration, canvasSize: chevronCanvasSize)
-		let menuImage = NSImage(size: NSSize(width: menuButtonWidth, height: canvasHeight), flipped: false) { _ in
+		let menuImage = NSImage(size: NSSize(width: menuButtonWidth, height: alignedImage.size.height), flipped: false) { _ in
 			alignedImage.draw(in: NSRect(origin: .zero, size: alignedImage.size))
-			chevronImage.draw(in: NSRect(origin: NSPoint(x: alignedImage.size.width, y: 0), size: chevronCanvasSize))
+			chevronImage.draw(in: NSRect(origin: NSPoint(x: alignedImage.size.width, y: 0), size: chevronImage.size))
 			return true
 		}
 		menuImage.isTemplate = true
 		return menuImage
 	}
 
-	static func configureButton(_ button: NSButton, title: String) {
+	/// A small chevron, as tall as a button’s image, like a pull-down menu’s.
+	static func makeChevronImage() -> NSImage? {
+		guard let chevronSymbol = NSImage(systemSymbolName: chevronSymbolName, accessibilityDescription: nil) else {
+			return nil
+		}
+		let chevronCanvasSize = NSSize(width: chevronCanvasWidth, height: MainWindowToolbarButton.imageCanvasSize.height)
+		return MainWindowToolbarButton.alignedImage(chevronSymbol, configuration: chevronConfiguration, canvasSize: chevronCanvasSize)
+	}
+
+	static func configureButton(_ button: MainWindowToolbarButton, title: String) {
 		button.isBordered = false
 		button.imagePosition = .imageOnly
 		button.imageScaling = .scaleNone
+		button.label = title
 		button.toolTip = title
 		button.setAccessibilityLabel(title)
 	}
@@ -486,6 +520,10 @@ private extension MainWindowToolbarView {
 		for (_, button) in buttonsByItem {
 			addSubview(button)
 		}
+		overflowButton.makePullDownMenu = { [weak self] in
+			self?.makeOverflowMenu()
+		}
+		addSubview(overflowButton)
 
 		let searchDescription = NSLocalizedString("Search", comment: "Search")
 		searchField.toolTip = searchDescription
@@ -495,12 +533,14 @@ private extension MainWindowToolbarView {
 		updateButtonVisibility()
 		updateButtonColors()
 		updateButtonStyle()
+		updateDisplayMode()
 		updateTitleColor()
 
 		NotificationCenter.default.addObserver(self, selector: #selector(handleToolbarVisibleItemsDidChange(_:)), name: .toolbarVisibleItemsDidChange, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(handleToolbarButtonColorsDidChange(_:)), name: .toolbarButtonColorsDidChange, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(handleToolbarButtonStyleDidChange(_:)), name: .toolbarButtonStyleDidChange, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(handleToolbarBackgroundDidChange(_:)), name: .toolbarBackgroundDidChange, object: nil)
+		NotificationCenter.default.addObserver(self, selector: #selector(handleToolbarDisplayModeDidChange(_:)), name: .toolbarDisplayModeDidChange, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(handleFullHeightSidebarDidChange(_:)), name: .fullHeightSidebarDidChange, object: nil)
 	}
 
@@ -532,12 +572,52 @@ private extension MainWindowToolbarView {
 	}
 
 	func updateButtonVisibility() {
-		let visibleItems = AppDefaults.toolbarVisibleItems
-		for (item, button) in buttonsByItem {
-			button.isHidden = !visibleItems.contains(item)
-		}
+		shownItems = Set(AppDefaults.toolbarVisibleItems)
+		updateButtonHiding()
 		validateButtons()
 		needsLayout = true
+	}
+
+	/// Hides the buttons the person didn’t choose and those in the overflow menu.
+	func updateButtonHiding() {
+		for (item, button) in buttonsByItem {
+			button.isHidden = !shownItems.contains(item) || overflowedButtons.contains { $0 === button }
+		}
+		overflowButton.isHidden = overflowedButtons.isEmpty
+	}
+
+	func isShown(_ view: NSView) -> Bool {
+		guard let item = buttonsByItem.first(where: { $0.1 === view })?.0 else {
+			return false
+		}
+		return shownItems.contains(item)
+	}
+
+	func shown(_ views: [NSView]) -> [NSView] {
+		views.filter { isShown($0) }
+	}
+
+	/// Text Only shows labels instead of icons. Icon and Text draws icons only, for now.
+	func updateDisplayMode() {
+		let showsLabels = AppDefaults.toolbarDisplayMode == .textOnly
+		for (_, button) in buttonsByItem {
+			button.showsLabel = showsLabels
+		}
+		needsLayout = true
+	}
+
+	/// A menu item for each button that doesn’t fit, with the button’s action, or its menu as a submenu.
+	func makeOverflowMenu() -> NSMenu {
+		let menu = NSMenu()
+		for button in overflowedButtons {
+			let menuItem = NSMenuItem(title: button.label, action: button.action, keyEquivalent: "")
+			menuItem.target = button.target
+			if let menuButton = button as? MainWindowToolbarMenuButton, let submenu = menuButton.pullDownMenu?.copy() as? NSMenu {
+				menuItem.submenu = submenu
+			}
+			menu.addItem(menuItem)
+		}
+		return menu
 	}
 
 	func updateButtonColors() {
@@ -599,6 +679,17 @@ private extension MainWindowToolbarView {
 	}
 
 	func layoutRow() {
+		overflowedButtons = []
+		overflowGroupGlassView.isHidden = true
+		if !layoutRowAtDividers() {
+			layoutRowIgnoringDividers()
+		}
+		updateButtonHiding()
+	}
+
+	/// Lines the groups up with the split view’s dividers. Returns false, leaving the layout for `layoutRowIgnoringDividers` to redo,
+	/// when a group can’t fit beside its divider or the article group can’t fit before the search field.
+	func layoutRowAtDividers() -> Bool {
 		let rowMidY = bounds.maxY - Self.rowCenterYFromTop
 		let leadingEdge = leadingEdgeAfterTrafficLights()
 		let sidebarGroup = self.sidebarGroup
@@ -607,7 +698,7 @@ private extension MainWindowToolbarView {
 
 		// The Toggle Sidebar button is always plain, since a capsule beside the traffic lights looks crowded.
 		var leadingMaxX: CGFloat?
-		if !toggleSidebarButton.isHidden {
+		if isShown(toggleSidebarButton) {
 			leadingMaxX = place([toggleSidebarButton], x: leadingEdge, midY: rowMidY)
 		}
 
@@ -622,7 +713,11 @@ private extension MainWindowToolbarView {
 			var sidebarGroupX = minimumSidebarGroupX
 			if let sidebarDividerPosition {
 				let spaceBeforeSidebarDivider = isSidebarGroupOnGlass ? Self.spaceBeforeSidebarDivider : Self.spaceBeforeSidebarDividerWithPlainButtons
-				sidebarGroupX = max(minimumSidebarGroupX, sidebarDividerPosition - spaceBeforeSidebarDivider - groupWidth(sidebarGroup, isOnGlass: isSidebarGroupOnGlass))
+				let sidebarGroupXAtDivider = sidebarDividerPosition - spaceBeforeSidebarDivider - groupWidth(sidebarGroup, isOnGlass: isSidebarGroupOnGlass)
+				guard sidebarGroupXAtDivider >= minimumSidebarGroupX else {
+					return false
+				}
+				sidebarGroupX = sidebarGroupXAtDivider
 			}
 			leadingMaxX = place(sidebarGroup, x: sidebarGroupX, midY: rowMidY, glassView: isSidebarGroupOnGlass ? sidebarGroupGlassView : nil)
 		}
@@ -650,6 +745,10 @@ private extension MainWindowToolbarView {
 		var timelineGroupXAtDivider: CGFloat?
 		var sidebarGroupXPastDivider: CGFloat?
 		if let timelineDividerPosition {
+			// Pushed past the divider by the buttons before it, rather than by the title, it doesn’t fit.
+			guard timelineGroup.isEmpty || timelineDividerPosition - Self.spaceBeforeTimelineDivider - timelineGroupWidth >= contentX else {
+				return false
+			}
 			let timelineGroupX = max(minimumTimelineGroupX, timelineDividerPosition - Self.spaceBeforeTimelineDivider - timelineGroupWidth)
 			timelineGroupXAtDivider = timelineGroupX
 			// The moved sidebar group never overlaps the timeline group, which may itself be past the divider.
@@ -675,7 +774,10 @@ private extension MainWindowToolbarView {
 		let searchFieldMaxX = bounds.maxX - Self.trailingMargin
 		let spaceBeforeSearchField = usesGlassButtons ? Self.spaceBeforeGlassSearchField : Self.spaceBeforeSearchField
 		let availableSearchFieldWidth = searchFieldMaxX - (minimumArticleGroupX + articleGroupWidth + spaceBeforeSearchField)
-		let searchFieldWidth = min(Self.searchFieldMaximumWidth, max(Self.searchFieldMinimumWidth, availableSearchFieldWidth))
+		guard availableSearchFieldWidth >= Self.searchFieldMinimumWidth else {
+			return false
+		}
+		let searchFieldWidth = min(Self.searchFieldMaximumWidth, availableSearchFieldWidth)
 		layoutSearchField(maxX: searchFieldMaxX, width: searchFieldWidth, midY: rowMidY)
 		let searchFieldMinX = searchFieldMaxX - searchFieldWidth
 
@@ -701,6 +803,82 @@ private extension MainWindowToolbarView {
 			nextX = min(nextX, timelineGroupX)
 		}
 		layoutTitle(x: titleX, maxX: nextX - Self.spaceBetweenGroups, midY: rowMidY)
+		return true
+	}
+
+	/// Lays the groups out one after another, ignoring the dividers: the sidebar group after the Toggle Sidebar button, then the title,
+	/// then the timeline and article groups ending at the search field. Buttons that still don’t fit, last ones first, move to the overflow menu,
+	/// whose button goes just before the search field.
+	func layoutRowIgnoringDividers() {
+		let rowMidY = bounds.maxY - Self.rowCenterYFromTop
+		let leadingEdge = leadingEdgeAfterTrafficLights()
+		var leadingMaxX: CGFloat?
+		if isShown(toggleSidebarButton) {
+			leadingMaxX = place([toggleSidebarButton], x: leadingEdge, midY: rowMidY)
+		}
+		let sidebarGroupX = position(after: leadingMaxX, spacing: Self.buttonSpacing, leadingEdge: leadingEdge)
+		let isSidebarGroupOnGlass = usesGlassButtons && fullHeightSidebarWidth == 0
+		let searchFieldMaxX = bounds.maxX - Self.trailingMargin
+		let spaceBeforeSearchField = usesGlassButtons ? Self.spaceBeforeGlassSearchField : Self.spaceBeforeSearchField
+
+		var sidebarGroup = self.sidebarGroup
+		var timelineGroup = self.timelineGroup
+		var articleGroup = self.articleGroup
+		var overflowedViews = [NSView]()
+
+		func contentX() -> CGFloat {
+			guard !sidebarGroup.isEmpty else {
+				return position(after: leadingMaxX, spacing: Self.spaceBetweenGroups, leadingEdge: leadingEdge)
+			}
+			return sidebarGroupX + groupWidth(sidebarGroup, isOnGlass: isSidebarGroupOnGlass) + Self.spaceBetweenGroups
+		}
+
+		// Right to left from the search field.
+		func trailingGroups() -> [([NSView], NSView)] {
+			[(overflowedViews.isEmpty ? [] : [overflowButton], overflowGroupGlassView), (articleGroup, articleGroupGlassView), (timelineGroup, timelineGroupGlassView)]
+		}
+
+		func trailingGroupsWidth() -> CGFloat {
+			let groups = trailingGroups().map { $0.0 }.filter { !$0.isEmpty }
+			let spacing = Self.spaceBetweenGroups * CGFloat(max(0, groups.count - 1))
+			return groups.reduce(spacing) { $0 + groupWidth($1) }
+		}
+
+		while contentX() + trailingGroupsWidth() + spaceBeforeSearchField + Self.searchFieldMinimumWidth > searchFieldMaxX {
+			if !articleGroup.isEmpty {
+				overflowedViews.insert(articleGroup.removeLast(), at: 0)
+			} else if !timelineGroup.isEmpty {
+				overflowedViews.insert(timelineGroup.removeLast(), at: 0)
+			} else if !sidebarGroup.isEmpty {
+				overflowedViews.insert(sidebarGroup.removeLast(), at: 0)
+			} else {
+				break
+			}
+		}
+		overflowedButtons = overflowedViews.compactMap { $0 as? MainWindowToolbarButton }
+
+		let titleX = contentX()
+		let availableSearchFieldWidth = searchFieldMaxX - (titleX + trailingGroupsWidth() + spaceBeforeSearchField)
+		let searchFieldWidth = min(Self.searchFieldMaximumWidth, max(Self.searchFieldMinimumWidth, availableSearchFieldWidth))
+		layoutSearchField(maxX: searchFieldMaxX, width: searchFieldWidth, midY: rowMidY)
+		let searchFieldMinX = searchFieldMaxX - searchFieldWidth
+
+		place(sidebarGroup, x: sidebarGroupX, midY: rowMidY, glassView: isSidebarGroupOnGlass ? sidebarGroupGlassView : nil)
+		if sidebarGroup.isEmpty || !isSidebarGroupOnGlass {
+			sidebarGroupGlassView.isHidden = true
+		}
+
+		var groupMaxX = searchFieldMinX - spaceBeforeSearchField
+		var firstTrailingGroupX = searchFieldMinX
+		for (group, glassView) in trailingGroups() {
+			let groupX = groupMaxX - groupWidth(group)
+			place(group, x: groupX, midY: rowMidY, glassView: glassView)
+			if !group.isEmpty {
+				firstTrailingGroupX = groupX
+				groupMaxX = groupX - Self.spaceBetweenGroups
+			}
+		}
+		layoutTitle(x: titleX, maxX: firstTrailingGroupX - Self.spaceBetweenGroups, midY: rowMidY)
 	}
 
 	/// Just past `maxX` by `spacing`, or `leadingEdge` when nothing comes before.
@@ -787,7 +965,13 @@ private extension MainWindowToolbarView {
 	}
 
 	func width(of view: NSView) -> CGFloat {
-		view is MainWindowToolbarMenuButton ? Self.menuButtonWidth : Self.buttonSize
+		if view === overflowButton {
+			return Self.buttonSize
+		}
+		if let button = view as? MainWindowToolbarButton, button.showsLabel {
+			return button.labelWidth + (Self.labelHorizontalPadding * 2)
+		}
+		return view is MainWindowToolbarMenuButton ? Self.menuButtonWidth : Self.buttonSize
 	}
 
 	/// Where buttons may start: past the traffic lights, or at the leading margin in full screen.

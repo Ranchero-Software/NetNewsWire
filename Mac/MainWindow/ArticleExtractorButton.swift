@@ -29,6 +29,7 @@ final class ArticleExtractorButton: MainWindowToolbarButton {
 	var buttonState: ArticleExtractorButtonState = .off {
 		didSet {
 			isToggledOn = buttonState == .on
+			isLabelHidden = buttonState == .animated
 			if buttonState != oldValue {
 				switch buttonState {
 				case .error:
@@ -81,7 +82,6 @@ final class ArticleExtractorButton: MainWindowToolbarButton {
 		bezelStyle = .texturedRounded
 		image = Assets.Images.articleExtractorOff
 		imageScaling = .scaleProportionallyDown
-		widthAnchor.constraint(equalTo: heightAnchor).isActive = true
 
 		addSubview(progressIndicator)
 		NSLayoutConstraint.activate([

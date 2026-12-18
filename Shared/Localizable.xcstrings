@@ -1002,6 +1002,9 @@
     "More" : {
       "comment" : "More"
     },
+    "More Toolbar Items" : {
+      "comment" : "Tooltip and accessibility label for the toolbar button that shows the buttons that don’t fit"
+    },
     "Multiple" : {
       "comment" : "Multiple"
     },

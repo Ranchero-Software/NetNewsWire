@@ -14,6 +14,7 @@ class MainWindowToolbarButton: NSButton, NSValidatedUserInterfaceItem {
 
 	static let symbolConfiguration = NSImage.SymbolConfiguration(pointSize: 17, weight: .regular)
 	static let imageCanvasSize = NSSize(width: 28, height: 28)
+	static let labelFont = NSFont.systemFont(ofSize: NSFont.systemFontSize)
 
 	/// The light and dark color choices.
 	var colorPair = ToolbarButtonColorPair(light: .gray, dark: .gray) {
@@ -34,8 +35,53 @@ class MainWindowToolbarButton: NSButton, NSValidatedUserInterfaceItem {
 		}
 	}
 
+	/// The button’s name, shown in place of its image when `showsLabel` is true. Some change with state, such as Mark Read.
+	var label = "" {
+		didSet {
+			if label != oldValue {
+				labelDidChange()
+			}
+		}
+	}
+
+	/// Text Only shows the label instead of the image.
+	var showsLabel = false {
+		didSet {
+			if showsLabel != oldValue {
+				updateContent()
+			}
+		}
+	}
+
+	/// Drawn after the label, such as a menu button’s chevron. Already sized for the button.
+	var labelTrailingImage: NSImage? {
+		didSet {
+			updateContent()
+		}
+	}
+
+	/// While a progress indicator takes the label’s place.
+	var isLabelHidden = false {
+		didSet {
+			if isLabelHidden != oldValue {
+				updateContent()
+			}
+		}
+	}
+
+	/// Applied to symbol images.
+	var imageSymbolConfiguration = MainWindowToolbarButton.symbolConfiguration
+
+	/// The width the label needs, the same whether or not it’s hidden, so the button doesn’t change width.
+	var labelWidth: CGFloat {
+		let textWidth = (label as NSString).size(withAttributes: [.font: Self.labelFont]).width
+		let imageWidth = labelTrailingImage?.size.width ?? 0
+		return (textWidth + imageWidth).rounded(.up)
+	}
+
 	// The image as set, before alignment. Validation sets the same image again and again, so this skips redundant work.
 	private var sourceImage: NSImage?
+	private var alignedSourceImage: NSImage?
 
 	override var image: NSImage? {
 		get {
@@ -47,10 +93,11 @@ class MainWindowToolbarButton: NSButton, NSValidatedUserInterfaceItem {
 			}
 			sourceImage = newValue
 			if let newValue {
-				super.image = Self.alignedImage(newValue)
+				alignedSourceImage = Self.alignedImage(newValue, configuration: imageSymbolConfiguration)
 			} else {
-				super.image = nil
+				alignedSourceImage = nil
 			}
+			updateContent()
 		}
 	}
 
@@ -94,6 +141,33 @@ private extension MainWindowToolbarButton {
 		let isDark = effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
 		let buttonColor = isDark ? colorPair.dark : colorPair.light
 		contentTintColor = buttonColor.color
+		if showsLabel {
+			updateContent()
+		}
+	}
+
+	/// The image, or the label in the button’s color, since a borderless button would otherwise draw its title in the system’s color.
+	func updateContent() {
+		guard showsLabel else {
+			super.image = alignedSourceImage
+			imagePosition = .imageOnly
+			return
+		}
+		super.image = labelTrailingImage
+		imagePosition = labelTrailingImage == nil ? .noImage : .imageTrailing
+		let paragraphStyle = NSMutableParagraphStyle()
+		paragraphStyle.lineBreakMode = .byTruncatingTail
+		let attributes: [NSAttributedString.Key: Any] = [.font: Self.labelFont, .foregroundColor: contentTintColor ?? NSColor.labelColor, .paragraphStyle: paragraphStyle]
+		attributedTitle = NSAttributedString(string: isLabelHidden ? "" : label, attributes: attributes)
+	}
+
+	func labelDidChange() {
+		guard showsLabel else {
+			return
+		}
+		updateContent()
+		// The button’s width follows its label.
+		superview?.needsLayout = true
 	}
 }
 
@@ -101,6 +175,8 @@ private extension MainWindowToolbarButton {
 final class MainWindowToolbarMenuButton: MainWindowToolbarButton {
 
 	var pullDownMenu: NSMenu?
+	/// Makes the menu each time it’s shown, in place of `pullDownMenu`.
+	var makePullDownMenu: (@MainActor () -> NSMenu?)?
 
 	// Space between the button’s bottom and the menu’s top.
 	private static let menuOffset: CGFloat = 4
@@ -120,7 +196,7 @@ final class MainWindowToolbarMenuButton: MainWindowToolbarButton {
 	}
 
 	private func showMenu() {
-		guard isEnabled, let pullDownMenu else {
+		guard isEnabled, let pullDownMenu = makePullDownMenu?() ?? pullDownMenu else {
 			return
 		}
 		let menuY = isFlipped ? bounds.maxY + Self.menuOffset : bounds.minY - Self.menuOffset
