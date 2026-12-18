@@ -74,7 +74,7 @@ import RSCore
 		textBoxRect.size.height = ceil([titleRect, summaryRect, textRect, dateRect, feedNameRect].maxY() - textBoxRect.origin.y)
 		let iconImageRect = TimelineCellLayout.rectForIcon(cellData, appearance, showIcon, textBoxRect, width, height)
 		let thumbnailRect = appearance.showsLargeThumbnails ? TimelineCellLayout.rectForLargeThumbnail(cellData, appearance, textBoxRect, iconImageRect, width, height) : TimelineCellLayout.rectForThumbnail(appearance, thumbnailDimension, bodyOriginY, width)
-		let unreadIndicatorRect = TimelineCellLayout.rectForUnreadIndicator(appearance, dateRect)
+		let unreadIndicatorRect = TimelineCellLayout.rectForUnreadIndicator(appearance, showIcon ? iconImageRect : dateRect)
 		let starRect = TimelineCellLayout.rectForStar(appearance, unreadIndicatorRect)
 		let separatorRect = TimelineCellLayout.rectForSeparator(cellData, appearance, showIcon ? iconImageRect : titleRect, width, height)
 
@@ -202,13 +202,13 @@ import RSCore
 		return r
 	}
 
-	/// Centered on the feed name and date line.
-	static func rectForUnreadIndicator(_ appearance: TimelineCellAppearance, _ dateRect: NSRect) -> NSRect {
+	/// Vertically centered on `alignmentRect`: the feed icon when it’s shown, otherwise the feed name and date line.
+	static func rectForUnreadIndicator(_ appearance: TimelineCellAppearance, _ alignmentRect: NSRect) -> NSRect {
 
 		var r = NSRect.zero
 		r.size = NSSize(width: appearance.unreadCircleDimension, height: appearance.unreadCircleDimension)
 		r.origin.x = appearance.cellPadding.left
-		r.origin.y = floor(dateRect.midY - (appearance.unreadCircleDimension / 2.0))
+		r.origin.y = floor(alignmentRect.midY - (appearance.unreadCircleDimension / 2.0))
 
 		return r
 	}

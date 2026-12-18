@@ -34,6 +34,15 @@ import Testing
 		#expect(layout.dateRect.maxX == width - appearance.cellPadding.right)
 		#expect(layout.dateRect.maxY <= layout.thumbnailRect.minY)
 	}
+
+	@Test func unreadIndicatorIsCenteredOnIcon() {
+		let appearance = TimelineCellAppearance(showIcon: true, textSize: .medium, iconSize: .large, numberOfLines: 3, showsFullTitles: false, showsLargeThumbnails: false)
+		let cellData = TimelineCellData(article: makeArticle(), showFeedName: .feed, feedName: "Daring Fireball", byline: nil, iconImage: nil, showIcon: true, thumbnail: nil, showThumbnail: false)
+
+		let layout = TimelineCellLayout(width: 400.0, height: 0.0, cellData: cellData, appearance: appearance)
+
+		#expect(abs(layout.unreadIndicatorRect.midY - layout.iconImageRect.midY) <= 0.5)
+	}
 }
 
 // MARK: - Helpers
