@@ -179,9 +179,6 @@
     "All Articles" : {
       "comment" : "All Articles"
     },
-    "All Gray" : {
-      "comment" : "All Gray"
-    },
     "All Unread" : {
       "comment" : "All Unread pseudo-feed title"
     },
@@ -285,8 +282,8 @@
     "Automatic" : {
       "comment" : "Automatic"
     },
-    "Background:" : {
-      "comment" : "Background:"
+    "Background" : {
+      "comment" : "Background"
     },
     "Behavior" : {
       "comment" : "Behavior"
@@ -296,6 +293,12 @@
     },
     "Bug Tracker" : {
       "comment" : "Bug Tracker"
+    },
+    "Buttons" : {
+      "comment" : "Buttons"
+    },
+    "Buttons show" : {
+      "comment" : "Label for the Customize Toolbar setting that chooses icons, text, or both"
     },
     "Can’t add a feed because no feed was found." : {
       "comment" : "Feed finder"
@@ -476,9 +479,6 @@
     },
     "Default" : {
       "comment" : "Default"
-    },
-    "Default Colors" : {
-      "comment" : "Default Colors"
     },
     "Delete" : {
       "comment" : "Delete button",
@@ -754,9 +754,6 @@
     "Get Info" : {
       "comment" : "Get Info"
     },
-    "Glass" : {
-      "comment" : "Glass"
-    },
     "Go To All Unread" : {
       "comment" : "Go To All Unread"
     },
@@ -914,6 +911,9 @@
     "Link:" : {
       "comment" : "Link"
     },
+    "Liquid Glass buttons" : {
+      "comment" : "Liquid Glass buttons"
+    },
     "Local" : {
       "comment" : "Local Account",
       "localizations" : {
@@ -938,6 +938,9 @@
     },
     "Local accounts do not sync your feeds across devices." : {
       "comment" : "Local"
+    },
+    "Make All Buttons Gray" : {
+      "comment" : "Make All Buttons Gray"
     },
     "Manually" : {
       "comment" : "Manually"
@@ -1195,9 +1198,6 @@
     "Pink" : {
       "comment" : "Pink"
     },
-    "Plain" : {
-      "comment" : "Plain"
-    },
     "Preview" : {
       "comment" : "Preview"
     },
@@ -1267,8 +1267,14 @@
     "Rename %@ to:" : {
       "comment" : "Rename sheet"
     },
-    "Restore Defaults" : {
-      "comment" : "Restore Defaults"
+    "Reset" : {
+      "comment" : "Button that confirms resetting the Customize Toolbar settings"
+    },
+    "Reset the toolbar to its defaults?" : {
+      "comment" : "Title of the alert that confirms resetting the Customize Toolbar settings"
+    },
+    "Reset to Defaults" : {
+      "comment" : "Reset to Defaults"
     },
     "Return to Previous Scan Results" : {
       "comment" : "Return to previous scan results button"
@@ -1427,9 +1433,6 @@
     "Show Website" : {
       "comment" : "Show Website"
     },
-    "Show:" : {
-      "comment" : "Show:"
-    },
     "Shows current activity" : {
       "comment" : "Current Activity accessibility hint"
     },
@@ -1493,8 +1496,8 @@
     "Smart Feeds" : {
       "comment" : "Smart Feeds group title"
     },
-    "Solid Gray" : {
-      "comment" : "Solid Gray"
+    "Solid" : {
+      "comment" : "Solid"
     },
     "Some content, such as videos and embedded social media posts, may require JavaScript to work correctly." : {
       "comment" : "Some content, such as videos and embedded social media posts, may require JavaScript to work correctly."
@@ -1519,9 +1522,6 @@
     },
     "Statuses" : {
       "comment" : "Statuses"
-    },
-    "Style:" : {
-      "comment" : "Style:"
     },
     "Swipe a feed to show the action menu and delete button." : {
       "comment" : "Dinosaurs swipe hint."
@@ -1571,6 +1571,9 @@
     },
     "The theme “%@” has been installed." : {
       "comment" : "Theme installed"
+    },
+    "The toolbar’s style, background, buttons, and button colors go back to their defaults." : {
+      "comment" : "Message of the alert that confirms resetting the Customize Toolbar settings"
     },
     "Theme" : {
       "comment" : "Theme"
@@ -1806,6 +1809,9 @@
     },
     "URL" : {
       "comment" : "Label for a feed URL"
+    },
+    "Use Default Colors" : {
+      "comment" : "Use Default Colors"
     },
     "Use iCloud" : {
       "comment" : "Use iCloud button"

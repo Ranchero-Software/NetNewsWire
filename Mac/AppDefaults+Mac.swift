@@ -418,22 +418,38 @@ extension AppDefaults {
 		UserDefaults.standard.register(defaults: defaults)
 	}
 
+	/// The Customize Toolbar settings, with the notification each one posts.
+	private static let toolbarKeysAndNotifications: [(String, Notification.Name)] = [
+		(Key.toolbarVisibleItems, .toolbarVisibleItemsDidChange),
+		(Key.toolbarButtonLightColors, .toolbarButtonColorsDidChange),
+		(Key.toolbarButtonDarkColors, .toolbarButtonColorsDidChange),
+		(Key.toolbarButtonStyle, .toolbarButtonStyleDidChange),
+		(Key.toolbarBackground, .toolbarBackgroundDidChange),
+		(Key.toolbarDisplayMode, .toolbarDisplayModeDidChange),
+		(Key.fullHeightSidebar, .fullHeightSidebarDidChange)
+	]
+
 	/// Puts the Customize Toolbar settings back to their registered defaults.
-	static func restoreToolbarDefaults() {
-		let keysAndNotifications: [(String, Notification.Name)] = [
-			(Key.toolbarVisibleItems, .toolbarVisibleItemsDidChange),
-			(Key.toolbarButtonLightColors, .toolbarButtonColorsDidChange),
-			(Key.toolbarButtonDarkColors, .toolbarButtonColorsDidChange),
-			(Key.toolbarButtonStyle, .toolbarButtonStyleDidChange),
-			(Key.toolbarBackground, .toolbarBackgroundDidChange),
-			(Key.toolbarDisplayMode, .toolbarDisplayModeDidChange),
-			(Key.fullHeightSidebar, .fullHeightSidebarDidChange)
-		]
-		for (key, _) in keysAndNotifications {
+	static func resetToolbarToDefaults() {
+		for (key, _) in toolbarKeysAndNotifications {
 			UserDefaults.standard.removeObject(forKey: key)
 		}
-		for notificationName in Set(keysAndNotifications.map { $0.1 }) {
+		for notificationName in Set(toolbarKeysAndNotifications.map { $0.1 }) {
 			NotificationCenter.default.post(name: notificationName, object: nil)
+		}
+	}
+
+	/// True when every Customize Toolbar setting has its default value, whether or not a value is saved.
+	static var isToolbarAtDefaults: Bool {
+		guard toolbarVisibleItems == MainWindowToolbarItem.defaultVisibleItems, toolbarButtonColors == MainWindowToolbarItem.defaultButtonColors else {
+			return false
+		}
+		let registeredDefaults = UserDefaults.standard.volatileDomain(forName: UserDefaults.registrationDomain)
+		return toolbarKeysAndNotifications.allSatisfy { key, _ in
+			guard let registeredValue = registeredDefaults[key] as? NSObject else {
+				return true
+			}
+			return (UserDefaults.standard.object(forKey: key) as? NSObject) == registeredValue
 		}
 	}
 

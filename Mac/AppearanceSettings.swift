@@ -197,7 +197,8 @@ enum ToolbarButtonStyle: Int, CaseIterable, Sendable {
 enum ToolbarBackground: Int, CaseIterable, Sendable {
 	/// The system’s title bar material, with content scrolling under it.
 	case translucent = 0
-	case solidGray = 1
+	/// Opaque, in the color the translucent toolbar usually appears.
+	case solid = 1
 	case gradient = 2
 }
 

@@ -109,8 +109,6 @@ final class MainWindowToolbarView: NSView {
 	private let openInBrowserButton = makeButton(MainWindowToolbarItem.openInBrowser.image, #selector(MainWindowController.openArticleInBrowser(_:)), MainWindowToolbarItem.openInBrowser.title)
 	private let articleThemeMenuButton = makeMenuButton(MainWindowToolbarItem.articleThemeMenu.image, MainWindowToolbarItem.articleThemeMenu.title)
 
-	private static let bottomLineThickness: CGFloat = 1
-
 	// The title, with the subtitle (such as the unread count) below it in smaller, lighter text.
 	private static let titleFont = NSFont.systemFont(ofSize: 13, weight: .semibold)
 	// A title too long for one line takes the subtitle’s place and wraps to this many lines.
@@ -201,6 +199,12 @@ final class MainWindowToolbarView: NSView {
 		inVisualOrder(visible(allButtons) + visible([titleLabel, subtitleLabel]) + [searchField])
 	}
 
+	override func viewDidChangeBackingProperties() {
+		super.viewDidChangeBackingProperties()
+		needsLayout = true
+		needsDisplay = true
+	}
+
 	override func draw(_ dirtyRect: NSRect) {
 		// A full-height sidebar shows through, with no fill or bottom line.
 		let sidebarWidth = fullHeightSidebarWidth
@@ -209,8 +213,8 @@ final class MainWindowToolbarView: NSView {
 		case .translucent:
 			// The material view draws it.
 			break
-		case .solidGray:
-			ToolbarColors.solidGray.setFill()
+		case .solid:
+			ToolbarColors.solid.setFill()
 			toolbarRect.fill()
 		case .gradient:
 			// Toward the bottom: down in a flipped view, up otherwise.
@@ -218,8 +222,9 @@ final class MainWindowToolbarView: NSView {
 			NSGradient(starting: ToolbarColors.gradientTop, ending: ToolbarColors.gradientBottom)?.draw(in: toolbarRect, angle: angle)
 		}
 
-		ToolbarColors.border.setFill()
-		NSRect(x: toolbarRect.minX, y: bounds.minY, width: toolbarRect.width, height: Self.bottomLineThickness).fill()
+		ToolbarColors.bottomLine(for: AppDefaults.toolbarBackground).setFill()
+		// Blended, since the system separator color is translucent.
+		NSRect(x: toolbarRect.minX, y: bounds.minY, width: toolbarRect.width, height: hairlineThickness).fill(using: .sourceOver)
 
 		if sidebarWidth > 0 {
 			drawFullHeightSidebarDivider(x: bounds.minX + sidebarWidth)
@@ -318,10 +323,23 @@ final class MainWindowToolbarView: NSView {
 
 private struct ToolbarColors {
 
-	@MainActor static let border = NSColor.dynamicGray(light: 224, dark: 10)
-	@MainActor static let solidGray = NSColor.dynamicGray(light: 237, dark: 42)
+	@MainActor static let solidBottomLine = NSColor.dynamicGray(light: 224, dark: 10)
+	@MainActor static let gradientBottomLine = NSColor.dynamicGray(light: 192, dark: 10)
+	@MainActor static let solid = NSColor.dynamicColor(light: NSColor(srgbRed: 246 / 255, green: 248 / 255, blue: 249 / 255, alpha: 1), dark: NSColor(srgbRed: 71 / 255, green: 73 / 255, blue: 76 / 255, alpha: 1))
 	@MainActor static let gradientTop = NSColor.dynamicGray(light: 233, dark: 48)
 	@MainActor static let gradientBottom = NSColor.dynamicGray(light: 216, dark: 36)
+
+	/// Darker than the fill just above it: the system separator over the material, darker still under the gradient’s darker bottom.
+	@MainActor static func bottomLine(for background: ToolbarBackground) -> NSColor {
+		switch background {
+		case .translucent:
+			.separatorColor
+		case .solid:
+			solidBottomLine
+		case .gradient:
+			gradientBottomLine
+		}
+	}
 }
 
 // MARK: - Private
@@ -566,14 +584,18 @@ private extension MainWindowToolbarView {
 			return
 		}
 		let sidebarWidth = fullHeightSidebarWidth
-		translucentMaterialView.frame = NSRect(x: bounds.minX + sidebarWidth, y: bounds.minY + Self.bottomLineThickness, width: bounds.width - sidebarWidth, height: bounds.height - Self.bottomLineThickness)
+		translucentMaterialView.frame = NSRect(x: bounds.minX + sidebarWidth, y: bounds.minY + hairlineThickness, width: bounds.width - sidebarWidth, height: bounds.height - hairlineThickness)
+	}
+
+	/// One pixel.
+	var hairlineThickness: CGFloat {
+		1 / (window?.backingScaleFactor ?? 1)
 	}
 
 	/// Continues the sidebar divider up through the toolbar, ending at `x`.
 	func drawFullHeightSidebarDivider(x: CGFloat) {
-		let hairline = 1 / (window?.backingScaleFactor ?? 1)
 		NSColor.separatorColor.setFill()
-		NSRect(x: x - hairline, y: bounds.minY, width: hairline, height: bounds.height).fill(using: .sourceOver)
+		NSRect(x: x - hairlineThickness, y: bounds.minY, width: hairlineThickness, height: bounds.height).fill(using: .sourceOver)
 	}
 
 	func layoutRow() {
