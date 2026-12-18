@@ -418,6 +418,25 @@ extension AppDefaults {
 		UserDefaults.standard.register(defaults: defaults)
 	}
 
+	/// Puts the Customize Toolbar settings back to their registered defaults.
+	static func restoreToolbarDefaults() {
+		let keysAndNotifications: [(String, Notification.Name)] = [
+			(Key.toolbarVisibleItems, .toolbarVisibleItemsDidChange),
+			(Key.toolbarButtonLightColors, .toolbarButtonColorsDidChange),
+			(Key.toolbarButtonDarkColors, .toolbarButtonColorsDidChange),
+			(Key.toolbarButtonStyle, .toolbarButtonStyleDidChange),
+			(Key.toolbarBackground, .toolbarBackgroundDidChange),
+			(Key.toolbarDisplayMode, .toolbarDisplayModeDidChange),
+			(Key.fullHeightSidebar, .fullHeightSidebarDidChange)
+		]
+		for (key, _) in keysAndNotifications {
+			UserDefaults.standard.removeObject(forKey: key)
+		}
+		for notificationName in Set(keysAndNotifications.map { $0.1 }) {
+			NotificationCenter.default.post(name: notificationName, object: nil)
+		}
+	}
+
 	private static func toolbarButtonColor(_ rawValue: String?) -> ToolbarButtonColor? {
 		guard let rawValue else {
 			return nil

@@ -86,6 +86,7 @@ let appName = "NetNewsWire"
 
 	private var mainWindowControllers = [MainWindowController]()
 	private lazy var preferencesWindowController = PreferencesWindowController()
+	private lazy var customizeToolbarWindowController = CustomizeToolbarWindowController()
 	private var aboutWindowController: AboutWindowController?
 	private var addFeedController: AddFeedController?
 	private var addFolderWindowController: AddFolderWindowController?
@@ -567,6 +568,10 @@ let appName = "NetNewsWire"
 	// MARK: - Actions
 	@IBAction func showPreferences(_ sender: Any?) {
 		preferencesWindowController.showWindow(self)
+	}
+
+	@IBAction func showCustomizeToolbarWindow(_ sender: Any?) {
+		customizeToolbarWindowController.showWindow(self)
 	}
 
 	@IBAction func newMainWindow(_ sender: Any?) {

@@ -25,6 +25,12 @@
         }
       }
     },
+    "%@, Dark" : {
+      "comment" : "Accessibility label for a toolbar button’s dark mode color pop-up, such as “Refresh, Dark”"
+    },
+    "%@, Light" : {
+      "comment" : "Accessibility label for a toolbar button’s light mode color pop-up, such as “Refresh, Light”"
+    },
     "%d unread" : {
       "comment" : "Unread"
     },
@@ -61,6 +67,9 @@
     },
     "About NetNewsWire" : {
       "comment" : "About NetNewsWire"
+    },
+    "Accent Color" : {
+      "comment" : "Accent Color"
     },
     "Account" : {
       "comment" : "Account"
@@ -170,6 +179,9 @@
     "All Articles" : {
       "comment" : "All Articles"
     },
+    "All Gray" : {
+      "comment" : "All Gray"
+    },
     "All Unread" : {
       "comment" : "All Unread pseudo-feed title"
     },
@@ -273,8 +285,14 @@
     "Automatic" : {
       "comment" : "Automatic"
     },
+    "Background:" : {
+      "comment" : "Background:"
+    },
     "Behavior" : {
       "comment" : "Behavior"
+    },
+    "Blue" : {
+      "comment" : "Blue"
     },
     "Bug Tracker" : {
       "comment" : "Bug Tracker"
@@ -430,6 +448,12 @@
     "Current Activity Help" : {
       "comment" : "Help link"
     },
+    "Customize Toolbar" : {
+      "comment" : "Customize Toolbar"
+    },
+    "Customize Toolbar…" : {
+      "comment" : "Customize Toolbar…"
+    },
     "Dark" : {
       "comment" : "Dark"
     },
@@ -452,6 +476,9 @@
     },
     "Default" : {
       "comment" : "Default"
+    },
+    "Default Colors" : {
+      "comment" : "Default Colors"
     },
     "Delete" : {
       "comment" : "Delete button",
@@ -707,6 +734,9 @@
     "Full Title, No Preview" : {
       "comment" : "Timeline Layout: Rows choice that shows the whole title, without the article preview, in the timeline"
     },
+    "Full-height sidebar" : {
+      "comment" : "Full-height sidebar"
+    },
     "General" : {
       "comment" : "Preferences",
       "localizations" : {
@@ -724,6 +754,9 @@
     "Get Info" : {
       "comment" : "Get Info"
     },
+    "Glass" : {
+      "comment" : "Glass"
+    },
     "Go To All Unread" : {
       "comment" : "Go To All Unread"
     },
@@ -739,8 +772,17 @@
     "Go To Today" : {
       "comment" : "Go To Today"
     },
+    "Gradient" : {
+      "comment" : "Gradient"
+    },
+    "Gray" : {
+      "comment" : "Gray"
+    },
     "Grayscale Feed Icons" : {
       "comment" : "Grayscale Feed Icons"
+    },
+    "Green" : {
+      "comment" : "Green"
     },
     "Group by Feed" : {
       "comment" : "Group by Feed"
@@ -797,6 +839,12 @@
     },
     "iCloud Storage Stats" : {
       "comment" : "iCloud Storage Stats window title"
+    },
+    "Icon and Text" : {
+      "comment" : "Icon and Text"
+    },
+    "Icon Only" : {
+      "comment" : "Icon Only"
     },
     "Import Failed" : {
       "comment" : "Import Failed"
@@ -1132,6 +1180,9 @@
     "Open Themes Gallery" : {
       "comment" : "Open Themes Gallery"
     },
+    "Orange" : {
+      "comment" : "Orange"
+    },
     "Overwrite" : {
       "comment" : "Overwrite"
     },
@@ -1140,6 +1191,12 @@
     },
     "Pending" : {
       "comment" : "Pending"
+    },
+    "Pink" : {
+      "comment" : "Pink"
+    },
+    "Plain" : {
+      "comment" : "Plain"
     },
     "Preview" : {
       "comment" : "Preview"
@@ -1159,6 +1216,9 @@
     "Processing - Reader View" : {
       "comment" : "Processing - Reader View"
     },
+    "Purple" : {
+      "comment" : "Purple"
+    },
     "Read" : {
       "comment" : "Read row label"
     },
@@ -1176,6 +1236,9 @@
     },
     "Reader View" : {
       "comment" : "Reader View"
+    },
+    "Red" : {
+      "comment" : "Red"
     },
     "Refresh" : {
       "comment" : "Refresh"
@@ -1203,6 +1266,9 @@
     },
     "Rename %@ to:" : {
       "comment" : "Rename sheet"
+    },
+    "Restore Defaults" : {
+      "comment" : "Restore Defaults"
     },
     "Return to Previous Scan Results" : {
       "comment" : "Return to previous scan results button"
@@ -1361,6 +1427,9 @@
     "Show Website" : {
       "comment" : "Show Website"
     },
+    "Show:" : {
+      "comment" : "Show:"
+    },
     "Shows current activity" : {
       "comment" : "Current Activity accessibility hint"
     },
@@ -1424,6 +1493,9 @@
     "Smart Feeds" : {
       "comment" : "Smart Feeds group title"
     },
+    "Solid Gray" : {
+      "comment" : "Solid Gray"
+    },
     "Some content, such as videos and embedded social media posts, may require JavaScript to work correctly." : {
       "comment" : "Some content, such as videos and embedded social media posts, may require JavaScript to work correctly."
     },
@@ -1448,6 +1520,9 @@
     "Statuses" : {
       "comment" : "Statuses"
     },
+    "Style:" : {
+      "comment" : "Style:"
+    },
     "Swipe a feed to show the action menu and delete button." : {
       "comment" : "Dinosaurs swipe hint."
     },
@@ -1470,6 +1545,12 @@
     },
     "Tap the article top bar to enter Full Screen. Tap the top or bottom to exit." : {
       "comment" : "Tap the article top bar to enter Full Screen. Tap the top or bottom to exit."
+    },
+    "Teal" : {
+      "comment" : "Teal"
+    },
+    "Text Only" : {
+      "comment" : "Text Only"
     },
     "Thanks to Sheila and my family; thanks to my friends in Seattle and around the globe; thanks to the ever-patient and ever-awesome NetNewsWire beta testers.\n\nThanks to [Gus Mueller](https://shapeof.com/) for [FMDB](https://github.com/ccgus/fmdb) by [Flying Meat Software](http://flyingmeat.com/). Thanks to [GitHub](https://github.com) and [Discourse](https://discourse.com) for making open source collaboration easy and fun. Thanks to [Ben Ubois](https://benubois.com/) at [Feedbin](https://feedbin.com) for all the extra help with syncing and article rendering — and [for hosting the server for the Reader view](https://feedbin.com/blog/2019/03/11/the-future-of-full-content/)." : {
       "comment" : "A list of credits for the app.",
@@ -1649,6 +1730,9 @@
     },
     "Totals" : {
       "comment" : "Totals section"
+    },
+    "Translucent" : {
+      "comment" : "Translucent"
     },
     "Troubleshooting" : {
       "comment" : "Troubleshooting"

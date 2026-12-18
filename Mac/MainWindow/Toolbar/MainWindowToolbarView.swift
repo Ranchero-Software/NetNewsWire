@@ -95,19 +95,19 @@ final class MainWindowToolbarView: NSView {
 	// The key views’ order at the last layout, to tell when the window’s key view loop needs rebuilding.
 	private var keyViewOrder = [ObjectIdentifier]()
 
-	private let toggleSidebarButton = makeButton(Assets.Images.toggleSidebar, #selector(NSSplitViewController.toggleSidebar(_:)), NSLocalizedString("Toggle Sidebar", comment: "Toggle Sidebar"))
-	private let refreshButton = makeButton(Assets.Images.refresh, #selector(AppDelegate.refreshAll(_:)), NSLocalizedString("Refresh", comment: "Refresh"))
-	private let addMenuButton = makeMenuButton(Assets.Images.addNewSidebarItem, NSLocalizedString("Add Item", comment: "Add Item"))
-	private let markAllAsReadButton = makeButton(Assets.Images.markAllAsRead, #selector(MainWindowController.markAllAsRead(_:)), NSLocalizedString("Mark All as Read", comment: "Command"))
-	private let readArticlesFilterButton = makeButton(Assets.Images.filterInactive, #selector(MainWindowController.toggleReadArticlesFilter(_:)), NSLocalizedString("Read Articles Filter", comment: "Read Articles Filter"))
-	private let cleanUpButton = makeButton(Assets.Images.cleanUp, #selector(MainWindowController.cleanUp(_:)), NSLocalizedString("Clean Up", comment: "Clean Up button"))
-	private let markReadButton = makeButton(Assets.Images.readClosed, #selector(MainWindowController.toggleRead(_:)), NSLocalizedString("Mark Read", comment: "command"))
-	private let starButton = makeButton(Assets.Images.starOpen, #selector(MainWindowController.toggleStarred(_:)), NSLocalizedString("Star", comment: "Star"))
-	private let nextUnreadButton = makeButton(Assets.Images.nextUnread, #selector(MainWindowController.nextUnread(_:)), NSLocalizedString("Next Unread", comment: "Next Unread"))
+	private let toggleSidebarButton = makeButton(Assets.Images.toggleSidebar, #selector(NSSplitViewController.toggleSidebar(_:)), MainWindowToolbarItem.toggleSidebar.title)
+	private let refreshButton = makeButton(Assets.Images.refresh, #selector(AppDelegate.refreshAll(_:)), MainWindowToolbarItem.refresh.title)
+	private let addMenuButton = makeMenuButton(Assets.Images.addNewSidebarItem, MainWindowToolbarItem.add.title)
+	private let markAllAsReadButton = makeButton(Assets.Images.markAllAsRead, #selector(MainWindowController.markAllAsRead(_:)), MainWindowToolbarItem.markAllAsRead.title)
+	private let readArticlesFilterButton = makeButton(Assets.Images.filterInactive, #selector(MainWindowController.toggleReadArticlesFilter(_:)), MainWindowToolbarItem.readArticlesFilter.title)
+	private let cleanUpButton = makeButton(Assets.Images.cleanUp, #selector(MainWindowController.cleanUp(_:)), MainWindowToolbarItem.cleanUp.title)
+	private let markReadButton = makeButton(Assets.Images.readClosed, #selector(MainWindowController.toggleRead(_:)), MainWindowToolbarItem.markRead.title)
+	private let starButton = makeButton(Assets.Images.starOpen, #selector(MainWindowController.toggleStarred(_:)), MainWindowToolbarItem.star.title)
+	private let nextUnreadButton = makeButton(Assets.Images.nextUnread, #selector(MainWindowController.nextUnread(_:)), MainWindowToolbarItem.nextUnread.title)
 	private let readerViewButton = makeReaderViewButton()
 	private let shareButton = makeShareButton()
-	private let openInBrowserButton = makeButton(Assets.Images.openInBrowser, #selector(MainWindowController.openArticleInBrowser(_:)), NSLocalizedString("Open in Browser", comment: "Command"))
-	private let articleThemeMenuButton = makeMenuButton(Assets.Images.articleTheme, NSLocalizedString("Article Theme", comment: "Article Theme"))
+	private let openInBrowserButton = makeButton(Assets.Images.openInBrowser, #selector(MainWindowController.openArticleInBrowser(_:)), MainWindowToolbarItem.openInBrowser.title)
+	private let articleThemeMenuButton = makeMenuButton(Assets.Images.articleTheme, MainWindowToolbarItem.articleThemeMenu.title)
 
 	private static let bottomLineThickness: CGFloat = 1
 
@@ -394,12 +394,12 @@ private extension MainWindowToolbarView {
 	static func makeReaderViewButton() -> ArticleExtractorButton {
 		let button = ArticleExtractorButton()
 		button.action = #selector(MainWindowController.toggleArticleExtractor(_:))
-		configureButton(button, title: NSLocalizedString("Reader View", comment: "Reader View"))
+		configureButton(button, title: MainWindowToolbarItem.readerView.title)
 		return button
 	}
 
 	static func makeShareButton() -> MainWindowToolbarButton {
-		let button = makeButton(Assets.Images.share, #selector(MainWindowController.toolbarShowShareMenu(_:)), NSLocalizedString("Share", comment: "Share button"))
+		let button = makeButton(Assets.Images.share, #selector(MainWindowController.toolbarShowShareMenu(_:)), MainWindowToolbarItem.share.title)
 		// The share picker appears on mouse down, like a menu.
 		button.sendAction(on: .leftMouseDown)
 		button.setAccessibilityRole(.menuButton)
@@ -442,6 +442,10 @@ private extension MainWindowToolbarView {
 	func commonInit() {
 		setAccessibilityRole(.toolbar)
 		setAccessibilityLabel(NSLocalizedString("Toolbar", comment: "Toolbar"))
+
+		// Right-clicks on the buttons reach this menu too, since they have none of their own.
+		menu = NSMenu()
+		menu?.addItem(withTitle: NSLocalizedString("Customize Toolbar…", comment: "Customize Toolbar…"), action: #selector(AppDelegate.showCustomizeToolbarWindow(_:)), keyEquivalent: "")
 
 		addSubview(translucentMaterialView)
 

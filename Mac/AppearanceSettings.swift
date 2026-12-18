@@ -29,6 +29,45 @@ enum MainWindowToolbarItem: String, CaseIterable, Sendable {
 
 	static let defaultVisibleItems = Set(allCases).subtracting([.cleanUp, .articleThemeMenu])
 
+	static var defaultButtonColors: [Self: ToolbarButtonColorPair] {
+		Dictionary(uniqueKeysWithValues: allCases.map { ($0, ToolbarButtonColorPair(light: $0.defaultColor, dark: $0.defaultColor)) })
+	}
+
+	static var allGrayButtonColors: [Self: ToolbarButtonColorPair] {
+		Dictionary(uniqueKeysWithValues: allCases.map { ($0, ToolbarButtonColorPair(light: .gray, dark: .gray)) })
+	}
+
+	var title: String {
+		switch self {
+		case .toggleSidebar:
+			NSLocalizedString("Toggle Sidebar", comment: "Toggle Sidebar")
+		case .refresh:
+			NSLocalizedString("Refresh", comment: "Refresh")
+		case .add:
+			NSLocalizedString("Add Item", comment: "Add Item")
+		case .markAllAsRead:
+			NSLocalizedString("Mark All as Read", comment: "Command")
+		case .readArticlesFilter:
+			NSLocalizedString("Read Articles Filter", comment: "Read Articles Filter")
+		case .cleanUp:
+			NSLocalizedString("Clean Up", comment: "Clean Up button")
+		case .markRead:
+			NSLocalizedString("Mark Read", comment: "command")
+		case .star:
+			NSLocalizedString("Star", comment: "Star")
+		case .nextUnread:
+			NSLocalizedString("Next Unread", comment: "Next Unread")
+		case .readerView:
+			NSLocalizedString("Reader View", comment: "Reader View")
+		case .share:
+			NSLocalizedString("Share", comment: "Share button")
+		case .openInBrowser:
+			NSLocalizedString("Open in Browser", comment: "Command")
+		case .articleThemeMenu:
+			NSLocalizedString("Article Theme", comment: "Article Theme")
+		}
+	}
+
 	var defaultColor: ToolbarButtonColor {
 		switch self {
 		case .refresh, .markAllAsRead, .markRead, .nextUnread:
@@ -81,6 +120,31 @@ enum ToolbarButtonColor: String, CaseIterable, Sendable {
 			.systemTeal
 		case .pink:
 			.systemPink
+		}
+	}
+
+	var title: String {
+		switch self {
+		case .gray:
+			NSLocalizedString("Gray", comment: "Gray")
+		case .accentColor:
+			NSLocalizedString("Accent Color", comment: "Accent Color")
+		case .star:
+			NSLocalizedString("Star", comment: "Star")
+		case .purple:
+			NSLocalizedString("Purple", comment: "Purple")
+		case .red:
+			NSLocalizedString("Red", comment: "Red")
+		case .orange:
+			NSLocalizedString("Orange", comment: "Orange")
+		case .green:
+			NSLocalizedString("Green", comment: "Green")
+		case .blue:
+			NSLocalizedString("Blue", comment: "Blue")
+		case .teal:
+			NSLocalizedString("Teal", comment: "Teal")
+		case .pink:
+			NSLocalizedString("Pink", comment: "Pink")
 		}
 	}
 }
