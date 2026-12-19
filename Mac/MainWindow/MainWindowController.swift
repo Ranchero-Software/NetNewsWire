@@ -42,7 +42,6 @@ final class MainWindowController: NSWindowController, NSUserInterfaceValidations
 	private static let detailViewMinimumWidth = 384
 	private static let detailViewMinimumHeight: CGFloat = 200
 	private static let timelineMinimumHeight: CGFloat = 120
-	private static let sidebarMinimumWidth: CGFloat = 96
 	// Used for the timeline when column layout has no saved height.
 	private static let defaultColumnLayoutTimelineHeightFraction: CGFloat = 0.4
 	private static let sidebarHoldingPriority: Float = 260
@@ -104,7 +103,6 @@ final class MainWindowController: NSWindowController, NSUserInterfaceValidations
 		let sidebarViewController = SidebarViewController()
 		sidebarViewController.delegate = self
 		sidebarViewController.view.translatesAutoresizingMaskIntoConstraints = false
-		sidebarViewController.view.widthAnchor.constraint(greaterThanOrEqualToConstant: Self.sidebarMinimumWidth).isActive = true
 		self.sidebarViewController = sidebarViewController
 
 		let timelineContainerViewController = TimelineContainerViewController()
@@ -1049,9 +1047,13 @@ private extension MainWindowController {
 
 		let sidebarItem = NSSplitViewItem(sidebarWithViewController: sidebar)
 		sidebarItem.holdingPriority = NSLayoutConstraint.Priority(Self.sidebarHoldingPriority)
+		if let window {
+			sidebarItem.minimumThickness = MainWindowToolbarView.sidebarMinimumWidth(in: window)
+		}
 
 		let timelineItem = NSSplitViewItem(contentListWithViewController: timeline)
 		timelineItem.holdingPriority = NSLayoutConstraint.Priority(Self.timelineHoldingPriority)
+		timelineItem.minimumThickness = MainWindowToolbarView.timelineMinimumWidth
 
 		let detailItem = NSSplitViewItem(viewController: detail)
 		detailItem.minimumThickness = CGFloat(Self.detailViewMinimumWidth)
@@ -1084,6 +1086,9 @@ private extension MainWindowController {
 
 		let sidebarItem = NSSplitViewItem(sidebarWithViewController: sidebar)
 		sidebarItem.holdingPriority = NSLayoutConstraint.Priority(Self.sidebarHoldingPriority)
+		if let window {
+			sidebarItem.minimumThickness = MainWindowToolbarView.sidebarMinimumWidth(in: window)
+		}
 
 		let contentItem = NSSplitViewItem(viewController: contentSplitViewController)
 		if #unavailable(macOS 26.0) {

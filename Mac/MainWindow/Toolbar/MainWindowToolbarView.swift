@@ -9,10 +9,12 @@ import AppKit
 
 /// The bar across the top of the main window, from edge to edge: one row with the traffic lights, buttons, window title, and search field.
 /// Dragging it moves the window.
-/// The sidebar group ends just before the sidebar’s edge, or, with the sidebar collapsed, starts just past the timeline’s edge. The window title lines up with the timeline cells’ content,
-/// the timeline group ends at the timeline’s trailing edge, and the article group ends at the search field.
-/// When the groups don’t fit there, as with labels, they’re laid out one after another, ignoring the dividers, and buttons that still don’t fit,
-/// last ones first, move to a menu just before the search field.
+/// The Toggle Sidebar button is always just past the traffic lights. The window title always lines up with the timeline cells’ unread indicator,
+/// except with the sidebar collapsed, when it moves right to make room for the Toggle Sidebar button.
+/// The sidebar group ends just before the sidebar’s edge, the timeline group just before the timeline’s trailing edge, and the article group at the search field.
+/// Timeline buttons that don’t fit over the timeline move just past its trailing edge, followed by sidebar buttons that don’t fit over the sidebar,
+/// or all of them with the sidebar collapsed. A group on a shared glass capsule moves as a whole. Otherwise buttons move one at a time, last ones first.
+/// Buttons that still don’t fit move to a menu just before the search field, rather than moving the title.
 /// Buttons send their actions through the responder chain.
 /// Subviews are laid out manually in `layout()`.
 final class MainWindowToolbarView: NSView, NSMenuItemValidation {
@@ -33,6 +35,21 @@ final class MainWindowToolbarView: NSView, NSMenuItemValidation {
 				needsDisplay = true
 			}
 		}
+	}
+
+	/// The narrowest the sidebar can be with the traffic lights and the Toggle Sidebar button, with its label, over it.
+	/// Fits Text Only’s label, the widest, in every display mode, so changing modes doesn’t resize the sidebar.
+	static func sidebarMinimumWidth(in window: NSWindow) -> CGFloat {
+		let labelTextWidth = (MainWindowToolbarItem.toggleSidebar.title as NSString).size(withAttributes: [.font: MainWindowToolbarButton.labelFont]).width.rounded(.up)
+		let buttonWidth = max(glassGroupHeight, labelTextWidth + (labelHorizontalPadding * 2))
+		return trafficLightsMaxX(in: window) + spaceAfterTrafficLights + buttonWidth + spaceAfterToggleSidebarButtonAtMinimumWidth
+	}
+
+	/// The narrowest the timeline can be with the title, at its minimum width, and the Mark All as Read and Read Articles Filter
+	/// control group, as in Icon Only, over it. The same in every display mode, so changing modes doesn’t resize the timeline.
+	static var timelineMinimumWidth: CGFloat {
+		let controlGroupWidth = (buttonSize * 2) + buttonSpacing + (glassGroupHorizontalPadding * 2)
+		return timelineUnreadIndicatorInset + titleMinimumWidth + spaceBetweenGroups + controlGroupWidth + spaceBeforeTimelineDivider
 	}
 
 	/// The width of the toolbar a full-height sidebar covers, or 0.
@@ -151,6 +168,7 @@ final class MainWindowToolbarView: NSView, NSMenuItemValidation {
 	private static let leadingMargin: CGFloat = 12
 	private static let trailingMargin: CGFloat = 12
 	private static let spaceAfterTrafficLights: CGFloat = 20
+	private static let spaceAfterToggleSidebarButtonAtMinimumWidth: CGFloat = 8
 	private static let spaceBeforeSidebarDivider: CGFloat = 8
 	// Plain buttons have no capsule to pad them, so they need more room.
 	private static let spaceBeforeSidebarDividerWithPlainButtons: CGFloat = 16
@@ -159,12 +177,13 @@ final class MainWindowToolbarView: NSView, NSMenuItemValidation {
 	private static let spaceAfterTimelineDivider: CGFloat = 8
 	private static let spaceBeforeSearchField: CGFloat = 12
 	private static let spaceBeforeGlassSearchField: CGFloat = 20
-	// With the sidebar collapsed, the timeline group moves right, past the timeline’s edge if need be, to leave the title
-	// the width it uses, up to this much.
-	private static let titleMaximumReservedWidthWithoutSidebar: CGFloat = 128
+	// The same for every title, so the buttons don’t move when the title changes.
+	private static let titleMinimumWidth: CGFloat = 96
+	// From the timeline’s leading edge: the inset table style’s 16 points, then the cell’s padding.
+	private static let timelineUnreadIndicatorInset: CGFloat = 20
 	private static let spaceBetweenGroups: CGFloat = 12
 	// In column layout, so the timeline and article groups read as two groups.
-	private static let spaceBeforeArticleGroupWithoutTimelineDivider: CGFloat = 24
+	private static let spaceBetweenButtonGroupsWithoutTimelineDivider: CGFloat = 24
 	private static let trafficLightButtonTypes: [NSWindow.ButtonType] = [.closeButton, .miniaturizeButton, .zoomButton]
 	// Where the shipping app, with a standard toolbar, centers the close button.
 	private static let closeButtonCenterXFromLeadingEdge: CGFloat = 26
@@ -427,6 +446,11 @@ private extension MainWindowToolbarView {
 			return false
 		}
 		return AppDefaults.toolbarButtonStyle == .glass && AppDefaults.toolbarDisplayMode != .textOnly
+	}
+
+	/// Whether each group of buttons shares one glass capsule. In Icon and Text, each button has its own glass instead.
+	var usesGroupGlass: Bool {
+		usesGlassButtons && AppDefaults.toolbarDisplayMode != .iconAndText
 	}
 
 	/// The title bar material a standard toolbar uses, blending with the content that scrolls under it.
@@ -728,210 +752,166 @@ private extension MainWindowToolbarView {
 		NSRect(x: x - hairlineThickness, y: bounds.minY, width: hairlineThickness, height: bounds.height).fill(using: .sourceOver)
 	}
 
+	/// Positions the Toggle Sidebar button and the title first, then fits everything else around them.
 	func layoutRow() {
-		overflowedButtons = []
-		overflowGroupGlassView.isHidden = true
+		sidebarGroupGlassView.isHidden = true
 		for glassView in buttonGlassViews.values {
 			glassView.isHidden = true
 		}
-		if !layoutRowAtDividers() {
-			layoutRowIgnoringDividers()
+
+		let iconMidY = bounds.maxY - Self.iconCenterYFromTop
+		let leadingEdge = leadingEdgeAfterTrafficLights()
+
+		// The Toggle Sidebar button is always plain, since a capsule beside the traffic lights looks crowded.
+		var toggleSidebarMaxX: CGFloat?
+		if isShown(toggleSidebarButton) {
+			toggleSidebarMaxX = place([toggleSidebarButton], x: leadingEdge, midY: iconMidY)
 		}
+
+		let titleX = titleLeadingEdge(minimumX: position(after: toggleSidebarMaxX, spacing: Self.spaceBetweenGroups, leadingEdge: leadingEdge))
+
+		var movedSidebarGroup = sidebarGroup
+		if let sidebarDividerPosition {
+			let minimumX = position(after: toggleSidebarMaxX, spacing: Self.buttonSpacing, leadingEdge: leadingEdge)
+			movedSidebarGroup = layoutSidebarGroup(minimumX: minimumX, dividerPosition: sidebarDividerPosition, midY: iconMidY)
+		}
+		layoutGroupsAfterTitle(titleX: titleX, movedSidebarGroup: movedSidebarGroup, midY: iconMidY)
+
 		updateButtonHiding()
 	}
 
-	/// Lines the groups up with the split view’s dividers. Returns false, leaving the layout for `layoutRowIgnoringDividers` to redo,
-	/// when a group can’t fit beside its divider or the article group can’t fit before the search field.
-	func layoutRowAtDividers() -> Bool {
-		let iconMidY = bounds.maxY - Self.iconCenterYFromTop
-		let leadingEdge = leadingEdgeAfterTrafficLights()
-		let sidebarGroup = self.sidebarGroup
-		let timelineGroup = self.timelineGroup
-		let articleGroup = self.articleGroup
-
-		// The Toggle Sidebar button is always plain, since a capsule beside the traffic lights looks crowded.
-		var leadingMaxX: CGFloat?
-		if isShown(toggleSidebarButton) {
-			leadingMaxX = place([toggleSidebarButton], x: leadingEdge, midY: iconMidY)
-		}
-
-		// The sidebar group ends just before the sidebar’s edge, but never overlaps the Toggle Sidebar button.
-		// With the sidebar collapsed, it moves just past the timeline divider, placed below. Without a timeline divider,
-		// as in column layout, it follows the Toggle Sidebar button instead.
-		let movesSidebarGroup = sidebarDividerPosition == nil && timelineDividerPosition != nil
-		// Beside a full-height sidebar, the sidebar group is plain, whatever the button style.
-		let isSidebarGroupOnGlass = usesGlassButtons && fullHeightSidebarWidth == 0
-		if !movesSidebarGroup && !sidebarGroup.isEmpty {
-			let minimumSidebarGroupX = position(after: leadingMaxX, spacing: Self.buttonSpacing, leadingEdge: leadingEdge)
-			var sidebarGroupX = minimumSidebarGroupX
-			if let sidebarDividerPosition {
-				let spaceBeforeSidebarDivider = isSidebarGroupOnGlass ? Self.spaceBeforeSidebarDivider : Self.spaceBeforeSidebarDividerWithPlainButtons
-				let sidebarGroupXAtDivider = sidebarDividerPosition - spaceBeforeSidebarDivider - groupWidth(sidebarGroup, isOnGlass: isSidebarGroupOnGlass)
-				guard sidebarGroupXAtDivider >= minimumSidebarGroupX else {
-					return false
-				}
-				sidebarGroupX = sidebarGroupXAtDivider
-			}
-			leadingMaxX = place(sidebarGroup, x: sidebarGroupX, midY: iconMidY, glassView: isSidebarGroupOnGlass ? sidebarGroupGlassView : nil)
-		}
-		if movesSidebarGroup || sidebarGroup.isEmpty || !isSidebarGroupOnGlass {
-			sidebarGroupGlassView.isHidden = true
-		}
-
-		// The title lines up with the timeline cells’ unread indicator, but stays clear of the buttons before it.
-		let contentX = position(after: leadingMaxX, spacing: Self.spaceBetweenGroups, leadingEdge: leadingEdge)
-		var titleX = contentX
+	/// Lined up with the timeline cells’ unread indicator, or at `minimumX` when the indicator is before it, as with the sidebar collapsed.
+	func titleLeadingEdge(minimumX: CGFloat) -> CGFloat {
 		if let timelineUnreadIndicatorPosition {
-			titleX = max(titleX, timelineUnreadIndicatorPosition)
-		} else if let sidebarDividerPosition {
-			titleX = max(titleX, sidebarDividerPosition + Self.spaceAfterSidebarDivider)
+			return max(minimumX, timelineUnreadIndicatorPosition)
 		}
-
-		// The timeline group ends at the timeline’s trailing edge. Without a timeline divider, as in column layout,
-		// it sits just before the article group instead.
-		let timelineGroupWidth = groupWidth(timelineGroup)
-		var minimumTimelineGroupX = contentX
-		if sidebarDividerPosition == nil {
-			let reservedTitleWidth = min(titleUsedWidth(), Self.titleMaximumReservedWidthWithoutSidebar)
-			minimumTimelineGroupX = max(minimumTimelineGroupX, titleX + reservedTitleWidth + Self.spaceBetweenGroups)
+		if let sidebarDividerPosition {
+			return max(minimumX, sidebarDividerPosition + Self.spaceAfterSidebarDivider)
 		}
-		var timelineGroupXAtDivider: CGFloat?
-		var sidebarGroupXPastDivider: CGFloat?
-		if let timelineDividerPosition {
-			// Pushed past the divider by the buttons before it, rather than by the title, it doesn’t fit.
-			guard timelineGroup.isEmpty || timelineDividerPosition - Self.spaceBeforeTimelineDivider - timelineGroupWidth >= contentX else {
-				return false
-			}
-			let timelineGroupX = max(minimumTimelineGroupX, timelineDividerPosition - Self.spaceBeforeTimelineDivider - timelineGroupWidth)
-			timelineGroupXAtDivider = timelineGroupX
-			// The moved sidebar group never overlaps the timeline group, which may itself be past the divider.
-			if movesSidebarGroup && !sidebarGroup.isEmpty {
-				var sidebarGroupX = timelineDividerPosition + Self.spaceAfterTimelineDivider
-				if !timelineGroup.isEmpty {
-					sidebarGroupX = max(sidebarGroupX, timelineGroupX + timelineGroupWidth + Self.spaceBetweenGroups)
-				}
-				sidebarGroupXPastDivider = sidebarGroupX
-			}
-		}
-
-		// The search field shrinks before the article group would overlap the timeline group or the moved sidebar group.
-		let spaceBeforeArticleGroup = timelineGroupXAtDivider == nil ? Self.spaceBeforeArticleGroupWithoutTimelineDivider : Self.spaceBetweenGroups
-		var minimumArticleGroupX = timelineGroupXAtDivider ?? minimumTimelineGroupX
-		if !timelineGroup.isEmpty {
-			minimumArticleGroupX += timelineGroupWidth + spaceBeforeArticleGroup
-		}
-		if let sidebarGroupXPastDivider {
-			minimumArticleGroupX = sidebarGroupXPastDivider + groupWidth(sidebarGroup) + Self.spaceBetweenGroups
-		}
-		let articleGroupWidth = groupWidth(articleGroup)
-		let searchFieldMaxX = bounds.maxX - Self.trailingMargin
-		let spaceBeforeSearchField = usesGlassButtons ? Self.spaceBeforeGlassSearchField : Self.spaceBeforeSearchField
-		let availableSearchFieldWidth = searchFieldMaxX - (minimumArticleGroupX + articleGroupWidth + spaceBeforeSearchField)
-		guard availableSearchFieldWidth >= Self.searchFieldMinimumWidth else {
-			return false
-		}
-		let searchFieldWidth = min(Self.searchFieldMaximumWidth, availableSearchFieldWidth)
-		layoutSearchField(maxX: searchFieldMaxX, width: searchFieldWidth, midY: iconMidY)
-		let searchFieldMinX = searchFieldMaxX - searchFieldWidth
-
-		// The article group ends at the search field, or at its glass capsule.
-		let articleGroupX = max(minimumArticleGroupX, searchFieldMinX - spaceBeforeSearchField - articleGroupWidth)
-		place(articleGroup, x: articleGroupX, midY: iconMidY, glassView: articleGroupGlassView)
-
-		let timelineGroupX = timelineGroupXAtDivider ?? articleGroupX - spaceBeforeArticleGroup - timelineGroupWidth
-		place(timelineGroup, x: timelineGroupX, midY: iconMidY, glassView: timelineGroupGlassView)
-		if let sidebarGroupXPastDivider {
-			place(sidebarGroup, x: sidebarGroupXPastDivider, midY: iconMidY, glassView: sidebarGroupGlassView)
-		}
-
-		// The title ends before whatever comes next.
-		var nextX = searchFieldMinX
-		if !articleGroup.isEmpty {
-			nextX = articleGroupX
-		}
-		if let sidebarGroupXPastDivider {
-			nextX = min(nextX, sidebarGroupXPastDivider)
-		}
-		if !timelineGroup.isEmpty {
-			nextX = min(nextX, timelineGroupX)
-		}
-		layoutTitle(x: titleX, maxX: nextX - Self.spaceBetweenGroups, midY: iconMidY)
-		return true
+		return minimumX
 	}
 
-	/// Lays the groups out one after another, ignoring the dividers: the sidebar group after the Toggle Sidebar button, then the title,
-	/// then the timeline and article groups ending at the search field. Buttons that still don’t fit, last ones first, move to the overflow menu,
-	/// whose button goes just before the search field.
-	func layoutRowIgnoringDividers() {
-		let iconMidY = bounds.maxY - Self.iconCenterYFromTop
-		let leadingEdge = leadingEdgeAfterTrafficLights()
-		var leadingMaxX: CGFloat?
-		if isShown(toggleSidebarButton) {
-			leadingMaxX = place([toggleSidebarButton], x: leadingEdge, midY: iconMidY)
-		}
-		let sidebarGroupX = position(after: leadingMaxX, spacing: Self.buttonSpacing, leadingEdge: leadingEdge)
-		let isSidebarGroupOnGlass = usesGlassButtons && fullHeightSidebarWidth == 0
-		let searchFieldMaxX = bounds.maxX - Self.trailingMargin
-		let spaceBeforeSearchField = usesGlassButtons ? Self.spaceBeforeGlassSearchField : Self.spaceBeforeSearchField
+	/// Ends the sidebar group just before the sidebar divider. Returns the buttons that don’t fit between `minimumX` and the divider.
+	func layoutSidebarGroup(minimumX: CGFloat, dividerPosition: CGFloat, midY: CGFloat) -> [NSView] {
+		// Beside a full-height sidebar, the sidebar group is plain, whatever the button style.
+		let isOnGlass = usesGlassButtons && fullHeightSidebarWidth == 0
+		let maxX = dividerPosition - (isOnGlass ? Self.spaceBeforeSidebarDivider : Self.spaceBeforeSidebarDividerWithPlainButtons)
+		let (group, movedGroup) = split(sidebarGroup, fittingWidth: maxX - minimumX, isOnGlass: isOnGlass)
+		place(group, x: maxX - groupWidth(group, isOnGlass: isOnGlass), midY: midY, glassView: isOnGlass ? sidebarGroupGlassView : nil)
+		return movedGroup
+	}
 
-		var sidebarGroup = self.sidebarGroup
-		var timelineGroup = self.timelineGroup
-		var articleGroup = self.articleGroup
+	/// The buttons that fit in `width`, and the rest, which are the last ones. Groups that share a glass capsule aren’t divided.
+	func split(_ group: [NSView], fittingWidth width: CGFloat, isOnGlass: Bool) -> (fitting: [NSView], remaining: [NSView]) {
+		if usesGroupGlass {
+			return groupWidth(group, isOnGlass: isOnGlass) <= width ? (group, []) : ([], group)
+		}
+		var fitting = group
+		var remaining = [NSView]()
+		while !fitting.isEmpty && groupWidth(fitting, isOnGlass: isOnGlass) > width {
+			remaining.insert(fitting.removeLast(), at: 0)
+		}
+		return (fitting, remaining)
+	}
+
+	/// Lays out the title, the groups after it, and the search field. `movedSidebarGroup` is the sidebar buttons that aren’t over the sidebar.
+	/// Timeline buttons that don’t fit between the title’s minimum width and the timeline divider go just past the divider, then the moved sidebar group.
+	/// When space past the divider is short, the search field shrinks first, then buttons move to the overflow menu, last ones first.
+	func layoutGroupsAfterTitle(titleX: CGFloat, movedSidebarGroup: [NSView], midY: CGFloat) {
 		var overflowedViews = [NSView]()
+		var movedTimelineGroup = timelineGroup
+		var movedSidebarGroup = movedSidebarGroup
+		var articleGroup = self.articleGroup
 
-		func contentX() -> CGFloat {
-			guard !sidebarGroup.isEmpty else {
-				return position(after: leadingMaxX, spacing: Self.spaceBetweenGroups, leadingEdge: leadingEdge)
+		let groupSpacing = timelineDividerPosition == nil ? Self.spaceBetweenButtonGroupsWithoutTimelineDivider : Self.spaceBeforeTimelineDivider + Self.spaceAfterTimelineDivider
+		let spaceBeforeSearchField = usesGlassButtons ? Self.spaceBeforeGlassSearchField : Self.spaceBeforeSearchField
+		let searchFieldMaxX = bounds.maxX - Self.trailingMargin
+
+		// Where the first group after the title may start, and the first group past the timeline divider.
+		let minimumTimelineGroupX = titleX + Self.titleMinimumWidth + Self.spaceBetweenGroups
+		var minimumGroupsX = minimumTimelineGroupX
+		// Nil when no buttons are over the timeline.
+		var timelineGroupX: CGFloat?
+		timelineGroupGlassView.isHidden = true
+		if let timelineDividerPosition {
+			minimumGroupsX = max(minimumGroupsX, timelineDividerPosition + Self.spaceAfterTimelineDivider)
+			let maxX = timelineDividerPosition - Self.spaceBeforeTimelineDivider
+			let (group, movedGroup) = split(timelineGroup, fittingWidth: maxX - minimumTimelineGroupX, isOnGlass: usesGlassButtons)
+			movedTimelineGroup = movedGroup
+			if !group.isEmpty {
+				let groupX = maxX - groupWidth(group)
+				place(group, x: groupX, midY: midY, glassView: timelineGroupGlassView)
+				timelineGroupX = groupX
 			}
-			return sidebarGroupX + groupWidth(sidebarGroup, isOnGlass: isSidebarGroupOnGlass) + Self.spaceBetweenGroups
 		}
 
-		// Right to left from the search field.
-		func trailingGroups() -> [([NSView], NSView)] {
-			[(overflowedViews.isEmpty ? [] : [overflowButton], overflowGroupGlassView), (articleGroup, articleGroupGlassView), (timelineGroup, timelineGroupGlassView)]
+		func overflowGroup() -> [NSView] {
+			overflowedViews.isEmpty ? [] : [overflowButton]
 		}
 
-		func trailingGroupsWidth() -> CGFloat {
-			let groups = trailingGroups().map { $0.0 }.filter { !$0.isEmpty }
-			let spacing = Self.spaceBetweenGroups * CGFloat(max(0, groups.count - 1))
-			return groups.reduce(spacing) { $0 + groupWidth($1) }
+		func allGroupsWidth() -> CGFloat {
+			totalWidth([movedTimelineGroup, movedSidebarGroup, articleGroup, overflowGroup()], spacing: groupSpacing)
 		}
 
-		while contentX() + trailingGroupsWidth() + spaceBeforeSearchField + Self.searchFieldMinimumWidth > searchFieldMaxX {
+		while minimumGroupsX + allGroupsWidth() + spaceBeforeSearchField + Self.searchFieldMinimumWidth > searchFieldMaxX {
 			if !articleGroup.isEmpty {
-				overflowedViews.insert(articleGroup.removeLast(), at: 0)
-			} else if !timelineGroup.isEmpty {
-				overflowedViews.insert(timelineGroup.removeLast(), at: 0)
-			} else if !sidebarGroup.isEmpty {
-				overflowedViews.insert(sidebarGroup.removeLast(), at: 0)
+				overflowedViews.append(articleGroup.removeLast())
+			} else if !movedSidebarGroup.isEmpty {
+				overflowedViews.append(movedSidebarGroup.removeLast())
+			} else if !movedTimelineGroup.isEmpty {
+				overflowedViews.append(movedTimelineGroup.removeLast())
 			} else {
 				break
 			}
 		}
-		overflowedButtons = overflowedViews.compactMap { $0 as? MainWindowToolbarButton }
+		// In toolbar order, for the menu.
+		overflowedButtons = buttonsByItem.map { $0.1 }.filter { button in
+			overflowedViews.contains { $0 === button }
+		}
 
-		let titleX = contentX()
-		let availableSearchFieldWidth = searchFieldMaxX - (titleX + trailingGroupsWidth() + spaceBeforeSearchField)
+		let availableSearchFieldWidth = searchFieldMaxX - spaceBeforeSearchField - allGroupsWidth() - minimumGroupsX
 		let searchFieldWidth = min(Self.searchFieldMaximumWidth, max(Self.searchFieldMinimumWidth, availableSearchFieldWidth))
-		layoutSearchField(maxX: searchFieldMaxX, width: searchFieldWidth, midY: iconMidY)
+		layoutSearchField(maxX: searchFieldMaxX, width: searchFieldWidth, midY: midY)
 		let searchFieldMinX = searchFieldMaxX - searchFieldWidth
+		let groupsMaxX = searchFieldMinX - spaceBeforeSearchField
 
-		place(sidebarGroup, x: sidebarGroupX, midY: iconMidY, glassView: isSidebarGroupOnGlass ? sidebarGroupGlassView : nil)
-		if sidebarGroup.isEmpty || !isSidebarGroupOnGlass {
-			sidebarGroupGlassView.isHidden = true
-		}
+		// Without a timeline divider, as in column layout, every group goes just before the search field.
+		// Otherwise the moved groups stay just past the divider.
+		let movedTimelineGroupX = timelineDividerPosition == nil ? groupsMaxX - allGroupsWidth() : minimumGroupsX
+		let movedSidebarGroupX = movedTimelineGroup.isEmpty ? movedTimelineGroupX : movedTimelineGroupX + groupWidth(movedTimelineGroup) + groupSpacing
+		let overflowGroupX = groupsMaxX - groupWidth(overflowGroup())
+		let articleGroupX = groupsMaxX - totalWidth([articleGroup, overflowGroup()], spacing: groupSpacing)
 
-		var groupMaxX = searchFieldMinX - spaceBeforeSearchField
-		var firstTrailingGroupX = searchFieldMinX
-		for (group, glassView) in trailingGroups() {
-			let groupX = groupMaxX - groupWidth(group)
-			place(group, x: groupX, midY: iconMidY, glassView: glassView)
-			if !group.isEmpty {
-				firstTrailingGroupX = groupX
-				groupMaxX = groupX - Self.spaceBetweenGroups
-			}
+		// Skipped when empty, since `place` would hide the glass view the group uses over the timeline or sidebar.
+		if !movedTimelineGroup.isEmpty {
+			place(movedTimelineGroup, x: movedTimelineGroupX, midY: midY, glassView: timelineGroupGlassView)
 		}
-		layoutTitle(x: titleX, maxX: firstTrailingGroupX - Self.spaceBetweenGroups, midY: iconMidY)
+		if !movedSidebarGroup.isEmpty {
+			place(movedSidebarGroup, x: movedSidebarGroupX, midY: midY, glassView: sidebarGroupGlassView)
+		}
+		place(articleGroup, x: articleGroupX, midY: midY, glassView: articleGroupGlassView)
+		place(overflowGroup(), x: overflowGroupX, midY: midY, glassView: overflowGroupGlassView)
+
+		// The title ends before whatever comes next.
+		var nextX = searchFieldMinX
+		if let timelineGroupX {
+			nextX = timelineGroupX
+		} else if !movedTimelineGroup.isEmpty {
+			nextX = movedTimelineGroupX
+		} else if !movedSidebarGroup.isEmpty {
+			nextX = movedSidebarGroupX
+		} else if !articleGroup.isEmpty {
+			nextX = articleGroupX
+		} else if !overflowGroup().isEmpty {
+			nextX = overflowGroupX
+		}
+		layoutTitle(x: titleX, maxX: nextX - Self.spaceBetweenGroups, midY: midY)
+	}
+
+	/// The width of the groups that have buttons, with `spacing` between them.
+	func totalWidth(_ groups: [[NSView]], spacing: CGFloat) -> CGFloat {
+		let widths = groups.filter { !$0.isEmpty }.map { groupWidth($0) }
+		return widths.reduce(0, +) + (spacing * CGFloat(max(0, widths.count - 1)))
 	}
 
 	/// Just past `maxX` by `spacing`, or `leadingEdge` when nothing comes before.
@@ -963,15 +943,6 @@ private extension MainWindowToolbarView {
 		let bottomY = midY - ((titleHeight + subtitleHeight) / 2)
 		subtitleLabel.frame = NSRect(x: x, y: bottomY, width: titleWidth, height: subtitleHeight)
 		titleLabel.frame = NSRect(x: x, y: bottomY + subtitleHeight, width: titleWidth, height: titleHeight)
-	}
-
-	/// The width the title and subtitle need, each on one line.
-	func titleUsedWidth() -> CGFloat {
-		let titleWidth = titleSize(boundedByWidth: .greatestFiniteMagnitude).width
-		guard !subtitleLabel.stringValue.isEmpty else {
-			return titleWidth.rounded(.up)
-		}
-		return max(titleWidth, subtitleLabel.intrinsicContentSize.width).rounded(.up)
 	}
 
 	/// The size the title needs, wrapping at `width`.
@@ -1048,6 +1019,14 @@ private extension MainWindowToolbarView {
 		}
 		let labelWidth = button.labelWidth + (Self.labelHorizontalPadding * 2)
 		return button.displayMode == .iconAndText ? max(buttonGlassWidth(button), labelWidth) : labelWidth
+	}
+
+	/// The trailing edge of the traffic lights as `positionTrafficLights` places them, whether or not it has yet.
+	static func trafficLightsMaxX(in window: NSWindow) -> CGFloat {
+		guard let closeButton = window.standardWindowButton(.closeButton), let zoomButton = window.standardWindowButton(.zoomButton) else {
+			return 0
+		}
+		return closeButtonCenterXFromLeadingEdge + zoomButton.frame.maxX - closeButton.frame.midX
 	}
 
 	/// Where buttons may start: past the traffic lights, or at the leading margin in full screen.
