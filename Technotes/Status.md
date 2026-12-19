@@ -1,7 +1,7 @@
 # NetNewsWire Status
 
-Current milestone: NetNewsWire 7.1.3 on main
-https://github.com/Ranchero-Software/NetNewsWire/milestone/74
+Current milestone: NetNewsWire 7.4.1 on main
+https://github.com/Ranchero-Software/NetNewsWire/milestone/80
 
 ## iOS
 
