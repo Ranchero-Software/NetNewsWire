@@ -740,11 +740,6 @@ private extension MainWindowToolbarView {
 		translucentMaterialView.frame = NSRect(x: bounds.minX + sidebarWidth, y: bounds.minY + hairlineThickness, width: bounds.width - sidebarWidth, height: bounds.height - hairlineThickness)
 	}
 
-	/// One pixel.
-	var hairlineThickness: CGFloat {
-		1 / (window?.backingScaleFactor ?? 1)
-	}
-
 	/// Continues the sidebar divider up through the toolbar, ending at `x`.
 	func drawFullHeightSidebarDivider(x: CGFloat) {
 		NSColor.separatorColor.setFill()

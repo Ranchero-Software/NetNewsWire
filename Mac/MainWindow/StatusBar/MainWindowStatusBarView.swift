@@ -57,7 +57,8 @@ final class MainWindowStatusBarView: NSView {
 	private var dragStartDividerPosition: CGFloat?
 
 	private static let fontSize: CGFloat = 12
-	private static let topLineThickness: CGFloat = 1
+	// Room for the top line.
+	private static let contentTopInset: CGFloat = 1
 	private static let leadingMargin: CGFloat = 15
 	// The standard window-edge margin, applied to the theme pop-up button’s alignment rect. It keeps the
 	// button clear of the window’s bottom-right resize area.
@@ -102,7 +103,7 @@ final class MainWindowStatusBarView: NSView {
 		super.layout()
 
 		// The content area is everything below the top line.
-		let contentHeight = bounds.height - Self.topLineThickness
+		let contentHeight = bounds.height - Self.contentTopInset
 
 		gearButton.frame = NSRect(x: Self.leadingMargin, y: 0, width: gearButton.intrinsicContentSize.width, height: contentHeight)
 
@@ -132,6 +133,11 @@ final class MainWindowStatusBarView: NSView {
 		place(linkLabel, x: linkX, width: linkMaxX - linkX, contentHeight: contentHeight)
 	}
 
+	override func viewDidChangeBackingProperties() {
+		super.viewDidChangeBackingProperties()
+		needsDisplay = true
+	}
+
 	override func draw(_ dirtyRect: NSRect) {
 		// Draw within bounds only: views don’t clip to bounds by default, and dirtyRect can extend past them.
 		// A full-height sidebar continues under the bar and shows through, with no fill or top line.
@@ -142,7 +148,7 @@ final class MainWindowStatusBarView: NSView {
 
 		// The border is translucent, so it blends with the fill under it.
 		Self.topLineColor.setFill()
-		NSRect(x: barRect.minX, y: bounds.maxY - Self.topLineThickness, width: barRect.width, height: Self.topLineThickness).fill(using: .sourceOver)
+		NSRect(x: barRect.minX, y: bounds.maxY - hairlineThickness, width: barRect.width, height: hairlineThickness).fill(using: .sourceOver)
 	}
 
 	// MARK: - Notifications
