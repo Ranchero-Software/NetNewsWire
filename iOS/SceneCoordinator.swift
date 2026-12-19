@@ -1981,12 +1981,13 @@ extension SceneCoordinator: UINavigationControllerDelegate {
 			mainTimelineViewController?.updateArticleSelection(animations: [.scroll, .select, .navigation])
 			activityManager.invalidateReading()
 
-			// Restore any bars hidden by the article controller. Use the sidebar’s navigation
-			// controller: the timeline’s own is nested inside it, and its bar must stay hidden.
+			// Restore any bars hidden by the article controller. The navigation bar on screen is the
+			// sidebar’s: the timeline’s own is nested inside it, and its bar must stay hidden.
+			// The toolbar on screen is the timeline’s own.
 			showStatusBar()
 			let collapsedNavigationController = mainFeedCollectionViewController?.navigationController ?? navigationController
 			collapsedNavigationController.setNavigationBarHidden(false, animated: true)
-			collapsedNavigationController.setToolbarHidden(false, animated: true)
+			navigationController.setToolbarHidden(false, animated: true)
 			return
 		}
 	}
