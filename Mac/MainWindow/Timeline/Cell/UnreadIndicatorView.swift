@@ -36,11 +36,13 @@ final class UnreadIndicatorView: NSView {
 	override init(frame frameRect: NSRect) {
 		super.init(frame: frameRect)
 		NotificationCenter.default.addObserver(self, selector: #selector(handleTimelineUnreadIndicatorDidChange(_:)), name: .timelineUnreadIndicatorDidChange, object: nil)
+		NotificationCenter.default.addObserver(self, selector: #selector(handleSelectionColorDidChange(_:)), name: .selectionColorDidChange, object: nil)
 	}
 
 	required init?(coder: NSCoder) {
 		super.init(coder: coder)
 		NotificationCenter.default.addObserver(self, selector: #selector(handleTimelineUnreadIndicatorDidChange(_:)), name: .timelineUnreadIndicatorDidChange, object: nil)
+		NotificationCenter.default.addObserver(self, selector: #selector(handleSelectionColorDidChange(_:)), name: .selectionColorDidChange, object: nil)
 	}
 
 	override func draw(_ dirtyRect: NSRect) {
@@ -56,6 +58,10 @@ final class UnreadIndicatorView: NSView {
 	}
 
 	@objc func handleTimelineUnreadIndicatorDidChange(_ notification: Notification) {
+		needsDisplay = true
+	}
+
+	@objc func handleSelectionColorDidChange(_ notification: Notification) {
 		needsDisplay = true
 	}
 }

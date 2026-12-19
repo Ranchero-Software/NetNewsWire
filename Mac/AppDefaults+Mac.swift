@@ -18,6 +18,7 @@ extension Notification.Name {
 	static let toolbarDisplayModeDidChange = Notification.Name("ToolbarDisplayModeDidChangeNotification")
 	static let fullHeightSidebarDidChange = Notification.Name("FullHeightSidebarDidChangeNotification")
 	static let sidebarBackgroundDidChange = Notification.Name("SidebarBackgroundDidChangeNotification")
+	static let selectionColorDidChange = Notification.Name("SelectionColorDidChangeNotification")
 	static let timelineUnreadIndicatorDidChange = Notification.Name("TimelineUnreadIndicatorDidChangeNotification")
 }
 
@@ -63,6 +64,7 @@ extension AppDefaults.Key {
 	static let toolbarDisplayMode = "toolbarDisplayMode"
 	static let fullHeightSidebar = "fullHeightSidebar"
 	static let sidebarBackground = "sidebarBackground"
+	static let selectionColor = "selectionColor"
 	static let timelineUnreadIndicator = "timelineUnreadIndicator"
 	static let didConvertNSToolbarConfiguration = "didConvertNSToolbarConfiguration"
 
@@ -347,6 +349,16 @@ extension AppDefaults {
 		}
 	}
 
+	static var selectionColor: SelectionColor {
+		get {
+			SelectionColor(rawValue: UserDefaults.standard.integer(forKey: Key.selectionColor)) ?? .mutedAccentColor
+		}
+		set {
+			UserDefaults.standard.set(newValue.rawValue, forKey: Key.selectionColor)
+			NotificationCenter.default.post(name: .selectionColorDidChange, object: nil)
+		}
+	}
+
 	static var timelineUnreadIndicator: TimelineUnreadIndicator {
 		get {
 			TimelineUnreadIndicator(rawValue: UserDefaults.standard.integer(forKey: Key.timelineUnreadIndicator)) ?? .accentColor
@@ -411,6 +423,7 @@ extension AppDefaults {
 			Key.toolbarDisplayMode: ToolbarDisplayMode.iconOnly.rawValue,
 			Key.fullHeightSidebar: true,
 			Key.sidebarBackground: SidebarBackground.niceBlue.rawValue,
+			Key.selectionColor: SelectionColor.mutedAccentColor.rawValue,
 			Key.timelineUnreadIndicator: TimelineUnreadIndicator.accentColor.rawValue
 		]
 

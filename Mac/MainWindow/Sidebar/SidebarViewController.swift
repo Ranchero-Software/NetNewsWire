@@ -459,6 +459,15 @@ extension Notification.Name {
 
 	// MARK: - NSOutlineViewDelegate
 
+	func outlineView(_ outlineView: NSOutlineView, rowViewForItem item: Any) -> NSTableRowView? {
+		if let rowView = outlineView.makeView(withIdentifier: Self.rowViewIdentifier, owner: nil) as? SidebarTableRowView {
+			return rowView
+		}
+		let rowView = SidebarTableRowView()
+		rowView.identifier = Self.rowViewIdentifier
+		return rowView
+	}
+
 	func outlineView(_ outlineView: NSOutlineView, viewFor tableColumn: NSTableColumn?, item: Any) -> NSView? {
 		let node = item as! Node
 

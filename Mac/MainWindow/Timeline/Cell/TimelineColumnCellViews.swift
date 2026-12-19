@@ -9,7 +9,7 @@
 import AppKit
 
 // Cell views for the timeline’s column layout. Selection state arrives through backgroundStyle,
-// which the standard NSTableRowView sets, so no custom row view is needed.
+// which NSTableRowView sets.
 
 private let columnCellHorizontalPadding: CGFloat = 8.0
 private let feedIconDimension: CGFloat = 16.0

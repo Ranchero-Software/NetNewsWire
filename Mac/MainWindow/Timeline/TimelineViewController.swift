@@ -1398,11 +1398,17 @@ extension TimelineViewController: TimelineTableViewRowHeightDelegate {
 
 extension TimelineViewController: NSTableViewDelegate {
 	private static let rowViewIdentifier = NSUserInterfaceItemIdentifier(rawValue: "timelineRow")
+	private static let columnRowViewIdentifier = NSUserInterfaceItemIdentifier(rawValue: "timelineColumnRow")
 
 	func tableView(_ tableView: NSTableView, rowViewForRow row: Int) -> NSTableRowView? {
 		if layout == .column {
-			// The standard row view suits column layout. TimelineTableRowView only knows the standard cell.
-			return nil
+			// TimelineTableRowView only knows the standard cell, so column layout gets only the muted selection.
+			if let reusedRowView = tableView.makeView(withIdentifier: TimelineViewController.columnRowViewIdentifier, owner: nil) as? MutedSelectionTableRowView {
+				return reusedRowView
+			}
+			let rowView = MutedSelectionTableRowView()
+			rowView.identifier = TimelineViewController.columnRowViewIdentifier
+			return rowView
 		}
 		let rowView: TimelineTableRowView
 		if let reusedRowView = tableView.makeView(withIdentifier: TimelineViewController.rowViewIdentifier, owner: nil) as? TimelineTableRowView {

@@ -248,7 +248,15 @@ enum SidebarBackground: Int, CaseIterable, Sendable {
 	case niceBlue = 2
 }
 
+/// The color of a focused selection in the sidebar and timeline.
+enum SelectionColor: Int, CaseIterable, Sendable {
+	case system = 0
+	/// Calculated from the system accent color.
+	case mutedAccentColor = 1
+}
+
 enum TimelineUnreadIndicator: Int, CaseIterable, Sendable {
+	/// Muted, to match the selection, when the selection color setting is.
 	case accentColor = 0
 	case gray = 1
 	/// No dot, though its space stays so titles don’t shift.
@@ -260,7 +268,7 @@ enum TimelineUnreadIndicator: Int, CaseIterable, Sendable {
 	@MainActor var color: NSColor? {
 		switch self {
 		case .accentColor:
-			.controlAccentColor
+			AppDefaults.selectionColor == .mutedAccentColor ? .mutedAccentSelection : .controlAccentColor
 		case .gray:
 			Self.grayColor
 		case .none:

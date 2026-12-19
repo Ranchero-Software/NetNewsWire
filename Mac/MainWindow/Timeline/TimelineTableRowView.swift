@@ -8,7 +8,7 @@
 
 import AppKit
 
-final class TimelineTableRowView: NSTableRowView {
+final class TimelineTableRowView: MutedSelectionTableRowView {
 
 	/// The last row has no separator below it.
 	var isLastRow = false {
@@ -37,14 +37,6 @@ final class TimelineTableRowView: NSTableRowView {
 		didSet {
 			cellView?.isSelected = isSelected
 		}
-	}
-
-	init() {
-		super.init(frame: NSRect.zero)
-	}
-
-	required init?(coder: NSCoder) {
-		super.init(coder: coder)
 	}
 
 	/// The table may set selection and emphasis before adding the cell view.

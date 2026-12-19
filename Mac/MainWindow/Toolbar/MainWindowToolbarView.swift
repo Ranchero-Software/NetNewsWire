@@ -19,8 +19,7 @@ import AppKit
 /// Subviews are laid out manually in `layout()`.
 final class MainWindowToolbarView: NSView, NSMenuItemValidation {
 
-	// Including the bottom line.
-	/// Taller in Icon and Text, for the labels under the icons.
+	/// Includes the bottom line. Taller in Icon and Text, for the labels under the icons.
 	static var height: CGFloat {
 		AppDefaults.toolbarDisplayMode == .iconAndText ? iconAndTextHeight : iconOnlyHeight
 	}
