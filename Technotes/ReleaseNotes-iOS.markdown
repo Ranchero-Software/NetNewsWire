@@ -1,5 +1,11 @@
 # iOS Release Notes
 
+### 7.4.1 build 7254 18 Dec 2026 - branch: main tag: iOS-7.4.1-7254
+
+Fixed bug where timeline toolbar could be missing
+Made marking-read-while-scrolling work more reliably on iPad
+Turned off the swipe-back-from-anywhere gesture in the article view when Swipe Between Articles is on, since it conflicted with swiping between articles. (Swiping from the left edge still goes back to the timeline)
+
 ### 7.4 build 7252 15 Dec 2026 - branch: main tag: iOS-7.4-7252
 
 Submitted to App Store 16 Dec. 2026. Originally a TestFlight release.
