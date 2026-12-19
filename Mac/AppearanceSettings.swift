@@ -246,6 +246,8 @@ enum SidebarBackground: Int, CaseIterable, Sendable {
 	case solidGray = 1
 	/// A wash of NetNewsWire’s own blue, never the system accent color.
 	case niceBlue = 2
+	/// A blue-gray, darker than Solid Gray in light mode and lighter in dark mode.
+	case slate = 3
 }
 
 /// The color of a focused selection in the sidebar and timeline.

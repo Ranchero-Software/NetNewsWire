@@ -313,6 +313,18 @@
         }
       }
     },
+    "sbM-bK-0m3.title" : {
+      "comment" : "Class = \"NSMenuItem\"; title = \"Slate\"; ObjectID = \"sbM-bK-0m3\";",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Slate"
+          }
+        }
+      }
+    },
     "sbM-tX-0m0.title" : {
       "comment" : "Class = \"NSMenuItem\"; title = \"System\"; ObjectID = \"sbM-tX-0m0\";",
       "extractionState" : "extracted_with_value",

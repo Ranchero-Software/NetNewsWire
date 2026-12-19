@@ -15,7 +15,7 @@ extension NSColor {
 	private static let darkSelectionLuminance = 0.124
 	private static let brightnessSearchIterationCount = 30
 
-	/// A muted version of the system accent color, for selected rows. Made each time, since the accent color can change.
+	/// A muted version of the system accent color. Made each time, since the accent color can change.
 	static var mutedAccentSelection: NSColor {
 		var accentColor = NSColor.controlAccentColor
 		// Both modes start from the accent’s light variant.

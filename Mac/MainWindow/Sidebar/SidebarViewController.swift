@@ -147,6 +147,8 @@ extension Notification.Name {
 		NotificationCenter.default.addObserver(self, selector: #selector(userDidAddFeed(_:)), name: .UserDidAddFeed, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(batchUpdateDidPerform(_:)), name: .BatchUpdateDidPerform, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(handleFeedIconImageDidChange(_:)), name: .feedIconImageDidChange, object: nil)
+		NotificationCenter.default.addObserver(self, selector: #selector(handleSelectionColorDidChange(_:)), name: .selectionColorDidChange, object: nil)
+		NotificationCenter.default.addObserver(self, selector: #selector(handleSystemColorsDidChange(_:)), name: NSColor.systemColorsDidChangeNotification, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(handleGrayscaleIconsDidChange(_:)), name: .grayscaleIconsDidChange, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(feedSettingDidChange(_:)), name: .feedSettingDidChange, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(displayNameDidChange(_:)), name: .DisplayNameDidChange, object: nil)
@@ -271,6 +273,14 @@ extension Notification.Name {
 
 	@objc func handleSidebarBackgroundDidChange(_ notification: Notification) {
 		updateBackgroundView()
+	}
+
+	@objc func handleSelectionColorDidChange(_ notification: Notification) {
+		applyToAvailableCells(configureFavicon)
+	}
+
+	@objc func handleSystemColorsDidChange(_ notification: Notification) {
+		applyToAvailableCells(configureFavicon)
 	}
 
 	@objc func handleTimelineUnreadIndicatorDidChange(_ notification: Notification) {
@@ -720,6 +730,8 @@ private struct SidebarColors {
 	/// The app’s own blue, not the system accent color, over white 248 at 12% in light mode and over white 28 at 10% in dark mode.
 	@MainActor static let niceBlue = NSColor.dynamicColor(light: NSColor(srgbRed: 219 / maximumComponent, green: 231 / maximumComponent, blue: 247 / maximumComponent, alpha: 1), dark: NSColor(srgbRed: 35 / maximumComponent, green: 41 / maximumComponent, blue: 50 / maximumComponent, alpha: 1))
 
+	@MainActor static let slate = NSColor.dynamicColor(light: NSColor(srgbRed: 200 / maximumComponent, green: 208 / maximumComponent, blue: 221 / maximumComponent, alpha: 1), dark: NSColor(srgbRed: 44 / maximumComponent, green: 54 / maximumComponent, blue: 70 / maximumComponent, alpha: 1))
+
 	private static let maximumComponent: CGFloat = 255
 }
 
@@ -750,6 +762,9 @@ private extension SidebarViewController {
 		case .niceBlue:
 			backgroundView.isHidden = false
 			backgroundView.fillColor = SidebarColors.niceBlue
+		case .slate:
+			backgroundView.isHidden = false
+			backgroundView.fillColor = SidebarColors.slate
 		}
 	}
 
@@ -1140,6 +1155,9 @@ private extension SidebarViewController {
 		if node.representedObject is UnreadFeed, AppDefaults.timelineUnreadIndicator == .gray {
 			return Self.grayUnreadFeedIcon
 		}
+		if let iconImage = mutedIconImage(node) {
+			return iconImage
+		}
 		if let sidebarItem = node.representedObject as? SidebarItem, let iconImage = IconImageCache.shared.imageForFeed(sidebarItem) {
 			return iconImage
 		}
@@ -1147,6 +1165,22 @@ private extension SidebarViewController {
 			return smallIconProvider.smallIcon
 		}
 		return nil
+	}
+
+	/// The folder or All Unread icon in the selection’s muted color, or nil when the node’s icon isn’t muted.
+	func mutedIconImage(_ node: Node) -> IconImage? {
+		guard AppDefaults.selectionColor == .mutedAccentColor, !AppDefaults.grayscaleIcons else {
+			return nil
+		}
+		let iconImage: IconImage
+		if node.representedObject is UnreadFeed {
+			iconImage = Assets.Images.unreadFeed
+		} else if node.representedObject is Folder {
+			iconImage = Assets.Images.mainFolder
+		} else {
+			return nil
+		}
+		return IconImage(iconImage.image, isSymbol: true, isBackgroundSuppressed: true, preferredColor: .mutedAccentSelection)
 	}
 
 	func nameFor(_ node: Node) -> String {
