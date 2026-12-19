@@ -1159,6 +1159,8 @@ private extension SidebarViewController {
 
 	func configureGroupCell(_ cell: NSTableCellView, _ node: Node) {
 		cell.textField?.stringValue = nameFor(node)
+		// The cell may be showing a copy of the text field’s text.
+		cell.needsDisplay = true
 	}
 
 	func imageFor(_ node: Node) -> IconImage? {

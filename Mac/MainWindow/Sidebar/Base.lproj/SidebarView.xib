@@ -43,7 +43,7 @@
                                         </textFieldCell>
                                         <tableColumnResizingMask key="resizingMask" resizeWithTable="YES"/>
                                         <prototypeCellViews>
-                                            <tableCellView identifier="HeaderCell" id="qkt-WA-5tB">
+                                            <tableCellView identifier="HeaderCell" id="qkt-WA-5tB" customClass="SidebarHeaderCell" customModule="NetNewsWire" customModuleProvider="target">
                                                 <rect key="frame" x="11" y="0.0" width="217" height="17"/>
                                                 <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
                                                 <subviews>
