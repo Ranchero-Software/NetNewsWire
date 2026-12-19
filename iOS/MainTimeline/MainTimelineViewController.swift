@@ -1227,7 +1227,9 @@ private extension MainTimelineViewController {
 			return 0
 		}
 		let numberOfItems = collectionView.numberOfSections > 0 ? collectionView.numberOfItems(inSection: 0) : 0
-		guard let indexPath = collectionView.indexPathForItem(at: CGPoint(x: collectionView.bounds.midX, y: visibleTop)), let attributes = collectionView.layoutAttributesForItem(at: indexPath) else {
+		// The timeline extends under the iPad sidebar, but its rows don’t.
+		let rowMidX = collectionView.safeAreaLayoutGuide.layoutFrame.midX
+		guard let indexPath = collectionView.indexPathForItem(at: CGPoint(x: rowMidX, y: visibleTop)), let attributes = collectionView.layoutAttributesForItem(at: indexPath) else {
 			// The top is past the last row, in the empty space after it.
 			return numberOfItems
 		}
