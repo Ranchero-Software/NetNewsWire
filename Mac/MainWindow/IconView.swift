@@ -28,6 +28,10 @@ final class IconView: NSView {
 
 	private var isDiscernable = true
 
+	private static let cornerRadius: CGFloat = 4
+	// Light enough for a black icon to show up on a dark background.
+	private static let darkIconBackingColor = NSColor(white: 1, alpha: 0.3)
+
 	nonisolated override var isFlipped: Bool {
 		return true
 	}
@@ -82,9 +86,8 @@ final class IconView: NSView {
 		guard !(iconImage?.isBackgroundSuppressed ?? false) else { return }
 		guard hasExposedVerticalBackground || !isDiscernable else { return }
 
-		// The fill is translucent, so it’s blended, not copied.
-		Assets.Colors.iconBackground.set()
-		dirtyRect.fill(using: .sourceOver)
+		backingColor.setFill()
+		NSBezierPath(roundedRect: bounds, xRadius: Self.cornerRadius, yRadius: Self.cornerRadius).fill()
 	}
 }
 
@@ -93,7 +96,11 @@ private extension IconView {
 	func commonInit() {
 		addSubview(imageView)
 		wantsLayer = true
-		layer?.cornerRadius = 4.0
+		layer?.cornerRadius = Self.cornerRadius
+	}
+
+	var backingColor: NSColor {
+		!isDiscernable && effectiveAppearance.isDarkMode ? Self.darkIconBackingColor : Assets.Colors.iconBackground
 	}
 
 	/// Whether the icon stands out from the background without a fill behind it.
