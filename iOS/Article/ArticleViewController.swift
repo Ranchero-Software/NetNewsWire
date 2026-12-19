@@ -270,6 +270,7 @@ final class ArticleViewController: UIViewController {
 			poppableDelegate.navigationController = parentNavController
 			gestureRecognizer.delegate = poppableDelegate
 		}
+		updateContentPopGestureRecognizer()
 	}
 
 	override func viewWillDisappear(_ animated: Bool) {
@@ -282,6 +283,7 @@ final class ArticleViewController: UIViewController {
 	override func viewDidDisappear(_ animated: Bool) {
 		super.viewDidDisappear(animated)
 		restoreOriginalPopGestureRecognizerDelegate()
+		setContentPopGestureRecognizerEnabled(true)
 	}
 
 	override func viewSafeAreaInsetsDidChange() {
@@ -357,6 +359,9 @@ final class ArticleViewController: UIViewController {
 
 	@objc func handleArticleSwipeNavigationEnabledDidChange(_ notification: Notification) {
 		updatePageViewControllerDataSource()
+		if viewIfLoaded?.window != nil {
+			updateContentPopGestureRecognizer()
+		}
 	}
 
 	/// A nil data source turns off swipe paging. `setViewControllers` still works.
@@ -684,6 +689,18 @@ private extension ArticleViewController {
 			return
 		}
 		gestureRecognizer.delegate = originalPopGestureRecognizerDelegate
+	}
+
+	/// Swiping right anywhere in the content area goes back, which conflicts with swiping to the previous article.
+	/// Swiping from the left edge still goes back.
+	func updateContentPopGestureRecognizer() {
+		setContentPopGestureRecognizerEnabled(!AppDefaults.articleSwipeNavigationEnabled)
+	}
+
+	func setContentPopGestureRecognizerEnabled(_ enabled: Bool) {
+		if #available(iOS 26, *) {
+			poppableDelegate.navigationController?.interactiveContentPopGestureRecognizer?.isEnabled = enabled
+		}
 	}
 
 }
