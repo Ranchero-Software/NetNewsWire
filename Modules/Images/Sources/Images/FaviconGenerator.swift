@@ -6,18 +6,19 @@
 //  Copyright © 2019 Ranchero Software. All rights reserved.
 //
 
-import Foundation
+#if os(macOS)
+import AppKit
+#else
+import UIKit
+#endif
 import RSCore
 import Account
 
+/// Makes an icon for a feed without one: the first letter of its name on a tile in a color chosen by its URL.
 @MainActor public final class FaviconGenerator {
 	public static let shared = FaviconGenerator()
 
-	/// The template image used to synthesize colored placeholders. The app must
-	/// set this at launch (see Mac/iOS AppDelegate) before any feed is shown.
-	public static var templateImage: RSImage?
-
-	private var cache = [String: IconImage]() // feedURL: IconImage
+	private var cache = [Tile: IconImage]()
 
 	private init() {
 		NotificationCenter.default.addObserver(self, selector: #selector(handleLowMemory(_:)), name: .lowMemory, object: nil)
@@ -33,21 +34,150 @@ import Account
 	}
 
 	public func favicon(_ feed: Feed) -> IconImage {
-		guard let template = Self.templateImage else {
-			preconditionFailure("FaviconGenerator.templateImage must be set at app launch")
-		}
-
-		if let favicon = cache[feed.url] {
-			return favicon
-		}
-
-		let colorHash = ColorHash(feed.url)
-		if let favicon = template.maskWithColor(color: colorHash.color.cgColor) {
-			let iconImage = IconImage(favicon, isBackgroundSuppressed: true)
-			cache[feed.url] = iconImage
+		let tile = Tile(character: Self.character(for: feed.nameForDisplay), color: Self.color(for: feed.url))
+		if let iconImage = cache[tile] {
 			return iconImage
-		} else {
-			return IconImage(template, isBackgroundSuppressed: true)
 		}
+
+		guard let image = Self.image(for: tile) else {
+			return IconImage(RSImage(), isBackgroundSuppressed: true)
+		}
+		let iconImage = IconImage(image, isBackgroundSuppressed: true)
+		cache[tile] = iconImage
+		return iconImage
+	}
+}
+
+extension FaviconGenerator {
+
+	struct Tile: Hashable {
+		/// Nil when the feed’s name is blank.
+		let character: String?
+		let color: TileColor
+	}
+
+	struct TileColor: Hashable {
+		let red: Int
+		let green: Int
+		let blue: Int
+
+		init(_ red: Int, _ green: Int, _ blue: Int) {
+			self.red = red
+			self.green = green
+			self.blue = blue
+		}
+
+		var cgColor: CGColor {
+			let maximumComponent: CGFloat = 255
+			return CGColor(srgbRed: CGFloat(red) / maximumComponent, green: CGFloat(green) / maximumComponent, blue: CGFloat(blue) / maximumComponent, alpha: 1)
+		}
+	}
+
+	/// The first letter or number, uppercased, skipping punctuation, symbols, and a leading “The”: “R” for “#rss”, “V” for “The Verge”.
+	/// The first character of any kind when the name has no letters or numbers.
+	static func character(for name: String) -> String? {
+		// Each word starts with its first letter or number.
+		let words = name.split(whereSeparator: \.isWhitespace)
+			.map { $0.drop { !$0.isLetter && !$0.isNumber } }
+			.filter { !$0.isEmpty }
+		let startsWithThe = words.first?.lowercased() == "the"
+		guard let word = startsWithThe && words.count > 1 ? words[1] : words.first else {
+			return name.first { !$0.isWhitespace }.map { String($0) }
+		}
+		return String(word.uppercased().prefix(1))
+	}
+
+	static func image(for tile: Tile) -> RSImage? {
+		#if os(macOS)
+		// Several sizes, because a large bitmap has jagged edges when drawn at sidebar size.
+		let size = NSSize(width: tileDimension, height: tileDimension)
+		let image = NSImage(size: size)
+		for dimension in smallerTileDimensions + [tileDimension] {
+			guard let cgImage = cgImage(for: tile, dimension: dimension) else {
+				return nil
+			}
+			let imageRep = NSBitmapImageRep(cgImage: cgImage)
+			imageRep.size = size
+			image.addRepresentation(imageRep)
+		}
+		return image
+		#else
+		guard let cgImage = cgImage(for: tile, dimension: tileDimension) else {
+			return nil
+		}
+		return UIImage(cgImage: cgImage)
+		#endif
+	}
+}
+
+private extension FaviconGenerator {
+
+	static let tileDimension = 144
+	#if os(macOS)
+	static let smallerTileDimensions = [16, 20, 24, 32, 40, 48, 56, 64, 80, 96]
+	#endif
+
+	// Fractions of the tile’s width.
+	static let cornerRadiusFraction: CGFloat = 0.2
+	static let fontSizeFraction: CGFloat = 0.62
+
+	static let white = CGColor(srgbRed: 1, green: 1, blue: 1, alpha: 1)
+
+	// No blue, since it would disappear into a selected row.
+	static let tileColors = [
+		TileColor(108, 111, 207), // Indigo
+		TileColor(149, 104, 189), // Purple
+		TileColor(171, 99, 156), // Plum
+		TileColor(196, 94, 119), // Rose
+		TileColor(202, 108, 85), // Coral
+		TileColor(58, 146, 176), // Cyan
+		TileColor(78, 142, 100), // Green
+		TileColor(60, 142, 136), // Teal
+		TileColor(109, 125, 146) // Slate
+	]
+
+	/// Always the same color for a given URL. `hashValue` differs at each launch.
+	static func color(for feedURL: String) -> TileColor {
+		// FNV-1a
+		var hash: UInt64 = 0xcbf29ce484222325
+		for byte in feedURL.utf8 {
+			hash = (hash ^ UInt64(byte)) &* 0x100000001b3
+		}
+		return tileColors[Int(hash % UInt64(tileColors.count))]
+	}
+
+	static func cgImage(for tile: Tile, dimension: Int) -> CGImage? {
+		guard let colorSpace = CGColorSpace(name: CGColorSpace.sRGB), let context = CGContext(data: nil, width: dimension, height: dimension, bitsPerComponent: 8, bytesPerRow: 0, space: colorSpace, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else {
+			return nil
+		}
+		let bounds = CGRect(x: 0, y: 0, width: dimension, height: dimension)
+		let cornerRadius = bounds.width * cornerRadiusFraction
+		context.addPath(CGPath(roundedRect: bounds, cornerWidth: cornerRadius, cornerHeight: cornerRadius, transform: nil))
+		context.setFillColor(tile.color.cgColor)
+		context.fillPath()
+
+		if let character = tile.character {
+			context.setFillColor(white)
+			drawCharacter(character, in: bounds, context: context)
+		}
+		return context.makeImage()
+	}
+
+	static func drawCharacter(_ character: String, in bounds: CGRect, context: CGContext) {
+		let fontSize = bounds.width * fontSizeFraction
+		#if os(macOS)
+		let font = NSFont.systemFont(ofSize: fontSize, weight: .semibold)
+		#else
+		let font = UIFont.systemFont(ofSize: fontSize, weight: .semibold)
+		#endif
+		let useContextColor = NSAttributedString.Key(kCTForegroundColorFromContextAttributeName as String)
+		let line = CTLineCreateWithAttributedString(NSAttributedString(string: character, attributes: [.font: font, useContextColor: true]))
+		let characterBounds = CTLineGetBoundsWithOptions(line, .useGlyphPathBounds)
+
+		// Centered by cap height when there’s a case, so that a Q’s tail doesn’t move it up.
+		let isCased = character.first?.isCased ?? false
+		let middleY = isCased ? font.capHeight / 2 : characterBounds.midY
+		context.textPosition = CGPoint(x: bounds.midX - characterBounds.midX, y: bounds.midY - middleY)
+		CTLineDraw(line, context)
 	}
 }

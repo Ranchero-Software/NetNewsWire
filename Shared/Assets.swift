@@ -41,7 +41,6 @@ struct Assets {
 		static let nextUnread = RSImage(symbol: "chevron.down.circle")!
 
 		nonisolated static var nnwFeedIcon: RSImage { RSImage(named: "nnwFeedIcon")! }
-		static var faviconTemplate: RSImage { RSImage(named: "faviconTemplateImage")! }
 
 		static let articleExtractorOff: RSImage = RSImage(symbol: "text.page")!
 		static let articleExtractorOn: RSImage = RSImage(symbol: "text.page.fill")!

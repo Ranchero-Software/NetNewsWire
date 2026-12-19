@@ -151,7 +151,6 @@ let appName = "NetNewsWire"
 	// MARK: - NSApplicationDelegate
 
 	func applicationWillFinishLaunching(_ notification: Notification) {
-		FaviconGenerator.templateImage = Assets.Images.faviconTemplate
 		applyUserInterfaceColorPalette()
 
 		installAppleEventHandlers()
