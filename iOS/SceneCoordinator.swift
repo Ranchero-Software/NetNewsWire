@@ -289,7 +289,7 @@ struct SidebarItemNode: Hashable, Sendable {
 		guard let article = currentArticle else {
 			return nil
 		}
-		return articles.firstIndex(of: article)
+		return articles.row(for: article)
 	}
 
 	var isTimelineUnreadAvailable: Bool {
@@ -1399,14 +1399,14 @@ struct SidebarItemNode: Hashable, Sendable {
 	}
 
 	func findPrevArticle(_ article: Article) -> Article? {
-		guard let index = articles.firstIndex(of: article), index > 0 else {
+		guard let index = articles.row(for: article), index > 0 else {
 			return nil
 		}
 		return articles[index - 1]
 	}
 
 	func findNextArticle(_ article: Article) -> Article? {
-		guard let index = articles.firstIndex(of: article), index + 1 != articles.count else {
+		guard let index = articles.row(for: article), index + 1 != articles.count else {
 			return nil
 		}
 		return articles[index + 1]

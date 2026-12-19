@@ -20,6 +20,12 @@ typealias ArticleArray = [Article]
 		return self[row]
 	}
 
+	/// Matches by identity, since an article’s content may have changed in a refresh.
+	func row(for article: Article) -> Int? {
+		let articleKey = ArticleIdentityKey(article)
+		return firstIndex { ArticleIdentityKey($0) == articleKey }
+	}
+
 	func article(matching articleSpecifier: ArticleSpecifier) -> Article? {
 		first { articleSpecifier.matchesArticle($0) }
 	}
@@ -112,7 +118,7 @@ typealias ArticleArray = [Article]
 	}
 
 	func articlesAbove(article: Article) -> [Article] {
-		guard let position = firstIndex(of: article) else {	return [] }
+		guard let position = row(for: article) else {	return [] }
 		return articlesAbove(position: position)
 	}
 
@@ -123,7 +129,7 @@ typealias ArticleArray = [Article]
 	}
 
 	func articlesBelow(article: Article) -> [Article] {
-		guard let position = firstIndex(of: article) else {	return [] }
+		guard let position = row(for: article) else {	return [] }
 		return articlesBelow(position: position)
 	}
 
