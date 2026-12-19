@@ -19,22 +19,7 @@ final class IconView: NSView {
 					imageView.contentTintColor = tintColor
 				}
 
-				if iconImage?.isBackgroundSuppressed ?? false {
-					isDiscernable = true
-				} else if NSApplication.shared.effectiveAppearance.isDarkMode {
-					if iconImage?.isDark ?? false {
-						isDiscernable = false
-					} else {
-						isDiscernable = true
-					}
-				} else {
-					if iconImage?.isBright ?? false {
-						isDiscernable = false
-					} else {
-						isDiscernable = true
-					}
-				}
-
+				updateIsDiscernable()
 				needsDisplay = true
 				needsLayout = true
 			}
@@ -73,6 +58,13 @@ final class IconView: NSView {
 		self.init(frame: NSRect.zero)
 	}
 
+	/// The sidebar can be dark when the app isn’t, and a cell gets its icon before it’s in the sidebar.
+	override func viewDidChangeEffectiveAppearance() {
+		super.viewDidChangeEffectiveAppearance()
+		updateIsDiscernable()
+		needsDisplay = true
+	}
+
 	override func viewDidMoveToSuperview() {
 		needsLayout = true
 		needsDisplay = true
@@ -102,6 +94,15 @@ private extension IconView {
 		addSubview(imageView)
 		wantsLayer = true
 		layer?.cornerRadius = 4.0
+	}
+
+	/// Whether the icon stands out from the background without a fill behind it.
+	func updateIsDiscernable() {
+		guard let iconImage, !iconImage.isBackgroundSuppressed else {
+			isDiscernable = true
+			return
+		}
+		isDiscernable = effectiveAppearance.isDarkMode ? !iconImage.isDark : !iconImage.isBright
 	}
 
 	func rectForImageView() -> NSRect {

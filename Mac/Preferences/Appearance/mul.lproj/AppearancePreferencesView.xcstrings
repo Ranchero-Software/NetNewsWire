@@ -325,6 +325,18 @@
         }
       }
     },
+    "sbM-bK-0m4.title" : {
+      "comment" : "Class = \"NSMenuItem\"; title = \"Ink\"; ObjectID = \"sbM-bK-0m4\";",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Ink"
+          }
+        }
+      }
+    },
     "sbM-tX-0m0.title" : {
       "comment" : "Class = \"NSMenuItem\"; title = \"System\"; ObjectID = \"sbM-tX-0m0\";",
       "extractionState" : "extracted_with_value",

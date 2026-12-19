@@ -248,6 +248,18 @@ enum SidebarBackground: Int, CaseIterable, Sendable {
 	case niceBlue = 2
 	/// A blue-gray, darker than Solid Gray in light mode and lighter in dark mode.
 	case slate = 3
+	/// A dark blue-gray, even in light mode.
+	case ink = 4
+
+	/// For the sidebar’s content, and whatever sits over a full-height sidebar. Nil to inherit.
+	@MainActor var appearance: NSAppearance? {
+		switch self {
+		case .ink:
+			NSAppearance(named: .darkAqua)
+		case .system, .solidGray, .niceBlue, .slate:
+			nil
+		}
+	}
 }
 
 /// The color of a focused selection in the sidebar and timeline.

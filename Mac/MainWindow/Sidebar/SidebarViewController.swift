@@ -460,6 +460,8 @@ extension Notification.Name {
 	// MARK: - NSMenuDelegate
 
 	public func menuNeedsUpdate(_ menu: NSMenu) {
+		// The app’s appearance, even when the sidebar is dark.
+		menu.appearance = NSApp.effectiveAppearance
 		menu.removeAllItems()
 		guard let contextualMenu = contextualMenuForClickedRows() else {
 			return
@@ -732,6 +734,8 @@ private struct SidebarColors {
 
 	@MainActor static let slate = NSColor.dynamicColor(light: NSColor(srgbRed: 200 / maximumComponent, green: 208 / maximumComponent, blue: 221 / maximumComponent, alpha: 1), dark: NSColor(srgbRed: 44 / maximumComponent, green: 54 / maximumComponent, blue: 70 / maximumComponent, alpha: 1))
 
+	@MainActor static let ink = NSColor.dynamicColor(light: NSColor(srgbRed: 44 / maximumComponent, green: 54 / maximumComponent, blue: 70 / maximumComponent, alpha: 1), dark: NSColor(srgbRed: 27 / maximumComponent, green: 34 / maximumComponent, blue: 45 / maximumComponent, alpha: 1))
+
 	private static let maximumComponent: CGFloat = 255
 }
 
@@ -765,7 +769,14 @@ private extension SidebarViewController {
 		case .slate:
 			backgroundView.isHidden = false
 			backgroundView.fillColor = SidebarColors.slate
+		case .ink:
+			backgroundView.isHidden = false
+			backgroundView.fillColor = SidebarColors.ink
 		}
+		// Not the background view, whose color follows the app’s appearance.
+		let appearance = AppDefaults.sidebarBackground.appearance
+		outlineView.enclosingScrollView?.appearance = appearance
+		progressView?.appearance = appearance
 	}
 
 	/// Under a translucent toolbar, the outline starts at the top and scrolls under it.

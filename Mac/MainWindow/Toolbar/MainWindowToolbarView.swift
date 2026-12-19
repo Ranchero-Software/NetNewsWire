@@ -229,6 +229,7 @@ final class MainWindowToolbarView: NSView, NSMenuItemValidation {
 		layoutTranslucentMaterialView()
 		// The traffic lights first, since the row starts after them.
 		positionTrafficLights()
+		updateTrafficLightsAppearance()
 		layoutRow()
 		updateKeyViewLoopIfNeeded()
 	}
@@ -333,6 +334,10 @@ final class MainWindowToolbarView: NSView, NSMenuItemValidation {
 	@objc func handleFullHeightSidebarDidChange(_ notification: Notification) {
 		needsLayout = true
 		needsDisplay = true
+	}
+
+	@objc func handleSidebarBackgroundDidChange(_ notification: Notification) {
+		needsLayout = true
 	}
 
 	@objc func handleWindowDidBecomeMain(_ notification: Notification) {
@@ -601,6 +606,7 @@ private extension MainWindowToolbarView {
 		NotificationCenter.default.addObserver(self, selector: #selector(handleToolbarBackgroundDidChange(_:)), name: .toolbarBackgroundDidChange, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(handleToolbarDisplayModeDidChange(_:)), name: .toolbarDisplayModeDidChange, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(handleFullHeightSidebarDidChange(_:)), name: .fullHeightSidebarDidChange, object: nil)
+		NotificationCenter.default.addObserver(self, selector: #selector(handleSidebarBackgroundDidChange(_:)), name: .sidebarBackgroundDidChange, object: nil)
 	}
 
 	func visible(_ views: [NSView]) -> [NSView] {
@@ -769,9 +775,25 @@ private extension MainWindowToolbarView {
 			let minimumX = position(after: toggleSidebarMaxX, spacing: Self.buttonSpacing, leadingEdge: leadingEdge)
 			movedSidebarGroup = layoutSidebarGroup(minimumX: minimumX, dividerPosition: sidebarDividerPosition, midY: iconMidY)
 		}
+		updateButtonAppearances(movedSidebarGroup: movedSidebarGroup)
 		layoutGroupsAfterTitle(titleX: titleX, movedSidebarGroup: movedSidebarGroup, midY: iconMidY)
 
 		updateButtonHiding()
+	}
+
+	/// The sidebar’s appearance when a full-height sidebar is under part of the toolbar. Nil to inherit.
+	var fullHeightSidebarAppearance: NSAppearance? {
+		fullHeightSidebarWidth > 0 ? AppDefaults.sidebarBackground.appearance : nil
+	}
+
+	/// Buttons over a full-height sidebar use its appearance. Sidebar buttons that don’t fit over it are elsewhere in the toolbar.
+	func updateButtonAppearances(movedSidebarGroup: [NSView]) {
+		let sidebarAppearance = fullHeightSidebarAppearance
+		toggleSidebarButton.setAppearanceIfNotEqual(sidebarAppearance)
+		for button in [refreshButton, addMenuButton] {
+			let isMoved = movedSidebarGroup.contains { $0 === button }
+			button.setAppearanceIfNotEqual(isMoved ? nil : sidebarAppearance)
+		}
 	}
 
 	/// Lined up with the timeline cells’ unread indicator, or at `minimumX` when the indicator is before it, as with the sidebar collapsed.
@@ -1059,6 +1081,17 @@ private extension MainWindowToolbarView {
 			if button.frame.origin != origin {
 				button.setFrameOrigin(origin)
 			}
+		}
+	}
+
+	/// The traffic lights use a full-height sidebar’s appearance, except in full screen, when they aren’t over it.
+	func updateTrafficLightsAppearance() {
+		guard let window else {
+			return
+		}
+		let appearance = window.styleMask.contains(.fullScreen) ? nil : fullHeightSidebarAppearance
+		for buttonType in Self.trafficLightButtonTypes {
+			window.standardWindowButton(buttonType)?.setAppearanceIfNotEqual(appearance)
 		}
 	}
 

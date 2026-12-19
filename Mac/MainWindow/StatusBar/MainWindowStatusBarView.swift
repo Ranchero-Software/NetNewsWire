@@ -102,6 +102,8 @@ final class MainWindowStatusBarView: NSView {
 	override func layout() {
 		super.layout()
 
+		updateLeftSectionAppearance()
+
 		// The content area is everything below the top line.
 		let contentHeight = bounds.height - Self.contentTopInset
 
@@ -154,7 +156,12 @@ final class MainWindowStatusBarView: NSView {
 	// MARK: - Notifications
 
 	@objc func handleFullHeightSidebarDidChange(_ notification: Notification) {
+		needsLayout = true
 		needsDisplay = true
+	}
+
+	@objc func handleSidebarBackgroundDidChange(_ notification: Notification) {
+		needsLayout = true
 	}
 
 	@objc func handleUnreadCountDidChange(_ notification: Notification) {
@@ -293,6 +300,14 @@ private extension MainWindowStatusBarView {
 		return min(max(sidebarDividerPosition, 0), bounds.width)
 	}
 
+	/// The left section uses a full-height sidebar’s appearance, since it’s over the sidebar.
+	func updateLeftSectionAppearance() {
+		let appearance = fullHeightSidebarWidth > 0 ? AppDefaults.sidebarBackground.appearance : nil
+		for view in [gearButton, progressIndicator, countLabel] {
+			view.setAppearanceIfNotEqual(appearance)
+		}
+	}
+
 	func commonInit() {
 		heightAnchor.constraint(equalToConstant: Self.height).isActive = true
 
@@ -353,6 +368,7 @@ private extension MainWindowStatusBarView {
 		NotificationCenter.default.addObserver(self, selector: #selector(handleCurrentArticleThemeDidChange(_:)), name: .CurrentArticleThemeDidChangeNotification, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(handleUserDefaultsDidChange(_:)), name: UserDefaults.didChangeNotification, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(handleFullHeightSidebarDidChange(_:)), name: .fullHeightSidebarDidChange, object: nil)
+		NotificationCenter.default.addObserver(self, selector: #selector(handleSidebarBackgroundDidChange(_:)), name: .sidebarBackgroundDidChange, object: nil)
 	}
 
 	/// Text for the count and the link.

@@ -141,6 +141,7 @@
                                         <menuItem title="Solid Gray" tag="1" id="sbM-bK-0m1"/>
                                         <menuItem title="Nice Blue" state="on" tag="2" id="sbM-bK-0m2"/>
                                         <menuItem title="Slate" tag="3" id="sbM-bK-0m3"/>
+                                        <menuItem title="Ink" tag="4" id="sbM-bK-0m4"/>
                                     </items>
                                 </menu>
                             </popUpButtonCell>

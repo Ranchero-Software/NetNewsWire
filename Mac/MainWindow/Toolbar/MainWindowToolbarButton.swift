@@ -262,6 +262,8 @@ final class MainWindowToolbarMenuButton: MainWindowToolbarButton {
 			return
 		}
 		let menuY = isFlipped ? bounds.maxY + Self.menuOffset : bounds.minY - Self.menuOffset
+		// The app’s appearance, even when the button is over a dark sidebar.
+		pullDownMenu.appearance = NSApp.effectiveAppearance
 		highlight(true)
 		pullDownMenu.popUp(positioning: nil, at: NSPoint(x: bounds.minX, y: menuY), in: self)
 		highlight(false)
