@@ -73,9 +73,9 @@ private extension CustomizeToolbarView {
 					Text(NSLocalizedString("Gradient", comment: "Gradient")).tag(ToolbarBackground.gradient)
 				}
 				Picker(NSLocalizedString("Buttons show", comment: "Label for the Customize Toolbar setting that chooses icons, text, or both"), selection: displayModeBinding) {
-					Text(NSLocalizedString("Icon and Text", comment: "Icon and Text")).tag(ToolbarDisplayMode.iconAndText)
-					Text(NSLocalizedString("Icon Only", comment: "Icon Only")).tag(ToolbarDisplayMode.iconOnly)
-					Text(NSLocalizedString("Text Only", comment: "Text Only")).tag(ToolbarDisplayMode.textOnly)
+					ForEach(ToolbarDisplayMode.allCases, id: \.self) { displayMode in
+						Text(displayMode.title).tag(displayMode)
+					}
 				}
 				Toggle(NSLocalizedString("Full-height sidebar", comment: "Full-height sidebar"), isOn: fullHeightSidebarBinding)
 					.toggleStyle(.switch)

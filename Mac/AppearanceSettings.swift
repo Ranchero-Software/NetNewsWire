@@ -227,6 +227,17 @@ enum ToolbarDisplayMode: Int, CaseIterable, Sendable {
 	case iconAndText = 1
 	case iconOnly = 2
 	case textOnly = 3
+
+	var title: String {
+		switch self {
+		case .iconAndText:
+			NSLocalizedString("Icon and Text", comment: "Icon and Text")
+		case .iconOnly:
+			NSLocalizedString("Icon Only", comment: "Icon Only")
+		case .textOnly:
+			NSLocalizedString("Text Only", comment: "Text Only")
+		}
+	}
 }
 
 enum SidebarBackground: Int, CaseIterable, Sendable {

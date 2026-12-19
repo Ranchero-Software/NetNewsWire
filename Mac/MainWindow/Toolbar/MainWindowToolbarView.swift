@@ -15,7 +15,7 @@ import AppKit
 /// last ones first, move to a menu just before the search field.
 /// Buttons send their actions through the responder chain.
 /// Subviews are laid out manually in `layout()`.
-final class MainWindowToolbarView: NSView {
+final class MainWindowToolbarView: NSView, NSMenuItemValidation {
 
 	// Including the bottom line.
 	/// Taller in Icon and Text, for the labels under the icons.
@@ -342,6 +342,24 @@ final class MainWindowToolbarView: NSView {
 		// AppKit posts these late and out of order while it lays out the title bar, so the traffic lights move in the next layout pass, before drawing.
 		needsLayout = true
 	}
+
+	// MARK: - Actions
+
+	@objc func chooseDisplayMode(_ sender: NSMenuItem) {
+		guard let displayMode = sender.representedObject as? ToolbarDisplayMode else {
+			return
+		}
+		AppDefaults.toolbarDisplayMode = displayMode
+	}
+
+	// MARK: - NSMenuItemValidation
+
+	func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
+		if menuItem.action == #selector(chooseDisplayMode(_:)), let displayMode = menuItem.representedObject as? ToolbarDisplayMode {
+			menuItem.state = displayMode == AppDefaults.toolbarDisplayMode ? .on : .off
+		}
+		return true
+	}
 }
 
 // MARK: - Colors
@@ -506,8 +524,7 @@ private extension MainWindowToolbarView {
 		setAccessibilityLabel(NSLocalizedString("Toolbar", comment: "Toolbar"))
 
 		// Right-clicks on the buttons reach this menu too, since they have none of their own.
-		menu = NSMenu()
-		menu?.addItem(withTitle: NSLocalizedString("Customize Toolbar…", comment: "Customize Toolbar…"), action: #selector(AppDelegate.showCustomizeToolbarWindow(_:)), keyEquivalent: "")
+		menu = makeContextualMenu()
 
 		addSubview(translucentMaterialView)
 
@@ -623,6 +640,20 @@ private extension MainWindowToolbarView {
 			button.displayMode = displayMode
 		}
 		updateButtonStyle()
+	}
+
+	/// The display modes, as in a standard toolbar’s contextual menu, then Customize Toolbar.
+	func makeContextualMenu() -> NSMenu {
+		let menu = NSMenu()
+		for displayMode in ToolbarDisplayMode.allCases {
+			let menuItem = NSMenuItem(title: displayMode.title, action: #selector(chooseDisplayMode(_:)), keyEquivalent: "")
+			menuItem.target = self
+			menuItem.representedObject = displayMode
+			menu.addItem(menuItem)
+		}
+		menu.addItem(.separator())
+		menu.addItem(withTitle: NSLocalizedString("Customize Toolbar…", comment: "Customize Toolbar…"), action: #selector(AppDelegate.showCustomizeToolbarWindow(_:)), keyEquivalent: "")
+		return menu
 	}
 
 	/// A menu item for each button that doesn’t fit, with the button’s action, or its menu as a submenu.
