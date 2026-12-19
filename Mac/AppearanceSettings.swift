@@ -258,7 +258,7 @@ enum SelectionColor: Int, CaseIterable, Sendable {
 }
 
 enum TimelineUnreadIndicator: Int, CaseIterable, Sendable {
-	/// Muted, to match the selection, when the selection color setting is.
+	/// Muted when the selection color setting is.
 	case accentColor = 0
 	case gray = 1
 	/// No dot, though its space stays so titles don’t shift.
@@ -270,7 +270,7 @@ enum TimelineUnreadIndicator: Int, CaseIterable, Sendable {
 	@MainActor var color: NSColor? {
 		switch self {
 		case .accentColor:
-			AppDefaults.selectionColor == .mutedAccentColor ? .mutedAccentSelection : .controlAccentColor
+			AppDefaults.selectionColor == .mutedAccentColor ? .mutedAccentMark : .controlAccentColor
 		case .gray:
 			Self.grayColor
 		case .none:

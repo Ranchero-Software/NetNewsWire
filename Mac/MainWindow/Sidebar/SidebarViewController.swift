@@ -1167,7 +1167,7 @@ private extension SidebarViewController {
 		return nil
 	}
 
-	/// The folder or All Unread icon in the selection’s muted color, or nil when the node’s icon isn’t muted.
+	/// The folder or All Unread icon in the muted accent color, or nil when the node’s icon isn’t muted.
 	func mutedIconImage(_ node: Node) -> IconImage? {
 		guard AppDefaults.selectionColor == .mutedAccentColor, !AppDefaults.grayscaleIcons else {
 			return nil
@@ -1180,7 +1180,7 @@ private extension SidebarViewController {
 		} else {
 			return nil
 		}
-		return IconImage(iconImage.image, isSymbol: true, isBackgroundSuppressed: true, preferredColor: .mutedAccentSelection)
+		return IconImage(iconImage.image, isSymbol: true, isBackgroundSuppressed: true, preferredColor: .mutedAccentMark)
 	}
 
 	func nameFor(_ node: Node) -> String {
