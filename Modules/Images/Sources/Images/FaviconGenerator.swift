@@ -14,7 +14,8 @@ import UIKit
 import RSCore
 import Account
 
-/// Makes an icon for a feed without one: the first letter of its name on a tile in a color chosen by its URL.
+/// Makes an icon for a feed without one: the first letter of its name on a tile.
+/// The color and typeface are chosen by the feed’s URL, so they’re always the same for a given feed.
 @MainActor public final class FaviconGenerator {
 	public static let shared = FaviconGenerator()
 
@@ -34,7 +35,7 @@ import Account
 	}
 
 	public func favicon(_ feed: Feed) -> IconImage {
-		let tile = Tile(character: Self.character(for: feed.nameForDisplay), color: Self.color(for: feed.url))
+		let tile = Self.tile(name: feed.nameForDisplay, feedURL: feed.url)
 		if let iconImage = cache[tile] {
 			return iconImage
 		}
@@ -54,6 +55,13 @@ extension FaviconGenerator {
 		/// Nil when the feed’s name is blank.
 		let character: String?
 		let color: TileColor
+		let typeface: Typeface
+	}
+
+	enum Typeface: CaseIterable {
+		case sansSerif
+		case serif
+		case serifItalic
 	}
 
 	struct TileColor: Hashable {
@@ -71,6 +79,18 @@ extension FaviconGenerator {
 			let maximumComponent: CGFloat = 255
 			return CGColor(srgbRed: CGFloat(red) / maximumComponent, green: CGFloat(green) / maximumComponent, blue: CGFloat(blue) / maximumComponent, alpha: 1)
 		}
+	}
+
+	static func tile(name: String, feedURL: String) -> Tile {
+		let hash = hash(feedURL)
+		let colorCount = UInt64(tileColors.count)
+		let color = tileColors[Int(hash % colorCount)]
+
+		// A different part of the hash, so that color doesn’t determine typeface.
+		let typefaces = Typeface.allCases
+		let typeface = typefaces[Int((hash / colorCount) % UInt64(typefaces.count))]
+
+		return Tile(character: character(for: name), color: color, typeface: typeface)
 	}
 
 	/// The first letter or number, uppercased, skipping punctuation, symbols, and a leading “The”: “R” for “#rss”, “V” for “The Verge”.
@@ -136,14 +156,13 @@ private extension FaviconGenerator {
 		TileColor(109, 125, 146) // Slate
 	]
 
-	/// Always the same color for a given URL. `hashValue` differs at each launch.
-	static func color(for feedURL: String) -> TileColor {
-		// FNV-1a
-		var hash: UInt64 = 0xcbf29ce484222325
-		for byte in feedURL.utf8 {
-			hash = (hash ^ UInt64(byte)) &* 0x100000001b3
-		}
-		return tileColors[Int(hash % UInt64(tileColors.count))]
+	// Standard values for 64-bit FNV-1a.
+	static let fnvOffsetBasis: UInt64 = 0xcbf29ce484222325
+	static let fnvPrime: UInt64 = 0x100000001b3
+
+	/// FNV-1a. Always the same for a given string, unlike `hashValue`, which differs at each launch.
+	static func hash(_ string: String) -> UInt64 {
+		string.utf8.reduce(fnvOffsetBasis) { ($0 ^ UInt64($1)) &* fnvPrime }
 	}
 
 	static func cgImage(for tile: Tile, dimension: Int) -> CGImage? {
@@ -158,26 +177,45 @@ private extension FaviconGenerator {
 
 		if let character = tile.character {
 			context.setFillColor(white)
-			drawCharacter(character, in: bounds, context: context)
+			drawCharacter(character, typeface: tile.typeface, in: bounds, context: context)
 		}
 		return context.makeImage()
 	}
 
-	static func drawCharacter(_ character: String, in bounds: CGRect, context: CGContext) {
-		let fontSize = bounds.width * fontSizeFraction
-		#if os(macOS)
-		let font = NSFont.systemFont(ofSize: fontSize, weight: .semibold)
-		#else
-		let font = UIFont.systemFont(ofSize: fontSize, weight: .semibold)
-		#endif
+	static func drawCharacter(_ character: String, typeface: Typeface, in bounds: CGRect, context: CGContext) {
+		let font = font(typeface, size: bounds.width * fontSizeFraction)
 		let useContextColor = NSAttributedString.Key(kCTForegroundColorFromContextAttributeName as String)
 		let line = CTLineCreateWithAttributedString(NSAttributedString(string: character, attributes: [.font: font, useContextColor: true]))
 		let characterBounds = CTLineGetBoundsWithOptions(line, .useGlyphPathBounds)
 
-		// Centered by cap height when there’s a case, so that a Q’s tail doesn’t move it up.
-		let isCased = character.first?.isCased ?? false
-		let middleY = isCased ? font.capHeight / 2 : characterBounds.midY
+		// Capitals are centered by cap height, so that a Q’s tail doesn’t move it up.
+		let isUppercase = character.first?.isUppercase ?? false
+		let middleY = isUppercase ? font.capHeight / 2 : characterBounds.midY
 		context.textPosition = CGPoint(x: bounds.midX - characterBounds.midX, y: bounds.midY - middleY)
 		CTLineDraw(line, context)
 	}
+
+	#if os(macOS)
+	static func font(_ typeface: Typeface, size: CGFloat) -> NSFont {
+		let systemFont = NSFont.systemFont(ofSize: size, weight: .semibold)
+		guard typeface != .sansSerif, var descriptor = systemFont.fontDescriptor.withDesign(.serif) else {
+			return systemFont
+		}
+		if typeface == .serifItalic {
+			descriptor = descriptor.withSymbolicTraits(descriptor.symbolicTraits.union(.italic))
+		}
+		return NSFont(descriptor: descriptor, size: size) ?? systemFont
+	}
+	#else
+	static func font(_ typeface: Typeface, size: CGFloat) -> UIFont {
+		let systemFont = UIFont.systemFont(ofSize: size, weight: .semibold)
+		guard typeface != .sansSerif, var descriptor = systemFont.fontDescriptor.withDesign(.serif) else {
+			return systemFont
+		}
+		if typeface == .serifItalic {
+			descriptor = descriptor.withSymbolicTraits(descriptor.symbolicTraits.union(.traitItalic)) ?? descriptor
+		}
+		return UIFont(descriptor: descriptor, size: size)
+	}
+	#endif
 }
