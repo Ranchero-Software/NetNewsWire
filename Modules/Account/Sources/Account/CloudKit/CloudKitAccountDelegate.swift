@@ -635,7 +635,7 @@ enum CloudKitAccountDelegateError: LocalizedError, Sendable {
 		}
 		Self.logger.debug("CloudKitAccountDelegate: \(#function, privacy: .public)")
 
-		let changedArticleIDs = await account.updateStatusesAsync(articleIDs: articleIDs, statusKey: statusKey, flag: flag)
+		let changedArticleIDs = await account.updateStatusesAsync(articleIDs: articleIDs, statusKey: statusKey, flag: flag, isFromSyncService: false)
 		let syncStatuses = Set(changedArticleIDs.map { articleID in
 			SyncStatus(articleID: articleID, key: SyncStatus.Key(statusKey), flag: flag)
 		})

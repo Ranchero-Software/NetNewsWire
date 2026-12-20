@@ -494,7 +494,7 @@ import Secrets
 		guard let account else {
 			return
 		}
-		_ = await account.updateStatusesAsync(articleIDs: articleIDs, statusKey: statusKey, flag: flag)
+		_ = await account.updateStatusesAsync(articleIDs: articleIDs, statusKey: statusKey, flag: flag, isFromSyncService: false)
 		let syncStatuses = Set(articleIDs.map { articleID in
 			SyncStatus(articleID: articleID, key: SyncStatus.Key(statusKey), flag: flag)
 		})

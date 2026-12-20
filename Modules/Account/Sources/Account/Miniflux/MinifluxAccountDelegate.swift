@@ -515,7 +515,7 @@ import Secrets
 		guard let account else {
 			return
 		}
-		let changedArticleIDs = await account.updateStatusesAsync(articleIDs: articleIDs, statusKey: statusKey, flag: flag)
+		let changedArticleIDs = await account.updateStatusesAsync(articleIDs: articleIDs, statusKey: statusKey, flag: flag, isFromSyncService: false)
 		let syncStatuses = Set(changedArticleIDs.map { articleID in
 			SyncStatus(articleID: articleID, key: SyncStatus.Key(statusKey), flag: flag)
 		})
@@ -957,12 +957,12 @@ private extension MinifluxAccountDelegate {
 
 		var changedCount = 0
 		if let pendingReadArticleIDs {
-			changedCount += await account.updateStatusesAsync(articleIDs: unreadIDs.subtracting(pendingReadArticleIDs), statusKey: .read, flag: false).count
-			changedCount += await account.updateStatusesAsync(articleIDs: readIDs.subtracting(pendingReadArticleIDs), statusKey: .read, flag: true).count
+			changedCount += await account.updateStatusesAsync(articleIDs: unreadIDs.subtracting(pendingReadArticleIDs), statusKey: .read, flag: false, isFromSyncService: true).count
+			changedCount += await account.updateStatusesAsync(articleIDs: readIDs.subtracting(pendingReadArticleIDs), statusKey: .read, flag: true, isFromSyncService: true).count
 		}
 		if let pendingStarredArticleIDs {
-			changedCount += await account.updateStatusesAsync(articleIDs: starredIDs.subtracting(pendingStarredArticleIDs), statusKey: .starred, flag: true).count
-			changedCount += await account.updateStatusesAsync(articleIDs: unstarredIDs.subtracting(pendingStarredArticleIDs), statusKey: .starred, flag: false).count
+			changedCount += await account.updateStatusesAsync(articleIDs: starredIDs.subtracting(pendingStarredArticleIDs), statusKey: .starred, flag: true, isFromSyncService: true).count
+			changedCount += await account.updateStatusesAsync(articleIDs: unstarredIDs.subtracting(pendingStarredArticleIDs), statusKey: .starred, flag: false, isFromSyncService: true).count
 		}
 		return changedCount
 	}
