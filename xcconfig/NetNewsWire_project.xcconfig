@@ -51,8 +51,6 @@ IPHONEOS_DEPLOYMENT_TARGET = 18.0
 //SDKROOT = macosx
 SWIFT_EMIT_LOC_STRINGS = YES
 
-// Build only the languages listed in the project’s knownRegions, even when string catalogs contain others.
-BUILD_ONLY_KNOWN_LOCALIZATIONS = YES
 SWIFT_SWIFT3_OBJC_INFERENCE = Off
 SWIFT_VERSION = 6.2
 SWIFT_TREAT_WARNINGS_AS_ERRORS = YES

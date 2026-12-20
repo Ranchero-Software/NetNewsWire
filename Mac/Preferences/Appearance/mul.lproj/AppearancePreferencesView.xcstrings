@@ -10,12 +10,6 @@
             "state" : "new",
             "value" : "Extra Extra Large"
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Extra extra grande"
-          }
         }
       }
     },
@@ -76,12 +70,6 @@
             "state" : "new",
             "value" : "Large"
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Grande"
-          }
         }
       }
     },
@@ -106,12 +94,6 @@
             "state" : "new",
             "value" : "Medium"
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mediano"
-          }
         }
       }
     },
@@ -123,12 +105,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Article Theme:"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tema del artículo:"
           }
         }
       }
@@ -154,12 +130,6 @@
             "state" : "new",
             "value" : "Extra Large"
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Extra grande"
-          }
         }
       }
     },
@@ -171,12 +141,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Small"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pequeño"
           }
         }
       }
@@ -346,12 +310,6 @@
             "state" : "new",
             "value" : "Article Text Size:"
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tamaño del texto:"
-          }
         }
       }
     },
@@ -363,12 +321,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Open Themes Folder"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abrir carpeta de temas"
           }
         }
       }

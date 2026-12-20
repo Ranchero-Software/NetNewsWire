@@ -10,12 +10,6 @@
             "state" : "new",
             "value" : "Show feeds that haven’t updated in"
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mostrar fuentes que no se han actualizado en"
-          }
         }
       }
     },
@@ -27,12 +21,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Open Home Page"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abrir página de inicio"
           }
         }
       }
@@ -46,12 +34,6 @@
             "state" : "new",
             "value" : "Copy Feed URL"
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Copiar URL de la fuente"
-          }
         }
       }
     },
@@ -63,12 +45,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Go to Feed"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ir a la fuente"
           }
         }
       }
@@ -82,12 +58,6 @@
             "state" : "new",
             "value" : "Delete"
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Eliminar"
-          }
         }
       }
     },
@@ -99,12 +69,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "months"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "meses"
           }
         }
       }
@@ -118,12 +82,6 @@
             "state" : "new",
             "value" : "Account"
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cuenta"
-          }
         }
       }
     },
@@ -135,12 +93,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Feed"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fuente"
           }
         }
       }
@@ -154,12 +106,6 @@
             "state" : "new",
             "value" : "Last Article"
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Último artículo"
-          }
         }
       }
     },
@@ -170,12 +116,6 @@
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "URL"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
             "value" : "URL"
           }
         }
@@ -190,12 +130,6 @@
             "state" : "new",
             "value" : "Dinosaurs"
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dinosaurios"
-          }
         }
       }
     },
@@ -207,12 +141,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Last Response"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Última respuesta"
           }
         }
       }

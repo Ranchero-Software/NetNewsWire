@@ -10,12 +10,6 @@
             "state" : "new",
             "value" : "Feeds"
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fuentes"
-          }
         }
       }
     }

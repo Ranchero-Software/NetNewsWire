@@ -10,12 +10,6 @@
             "state" : "new",
             "value" : "Copy Contents"
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Copiar contenido"
-          }
         }
       }
     },
@@ -28,12 +22,6 @@
             "state" : "new",
             "value" : "Errors may contain feed URLs and other information you may not want to share publicly."
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Los errores pueden contener URL de fuentes y otra información que quizás no quieras compartir públicamente."
-          }
         }
       }
     },
@@ -45,12 +33,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Error Log"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Registro de errores"
           }
         }
       }

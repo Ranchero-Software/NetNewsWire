@@ -10,12 +10,6 @@
             "state" : "new",
             "value" : "Every 4 hours"
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cada 4 horas"
-          }
         }
       }
     },
@@ -27,12 +21,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Every 8 hours"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cada 8 horas"
           }
         }
       }
@@ -46,12 +34,6 @@
             "state" : "new",
             "value" : "Article Content:"
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Contenido del artículo:"
-          }
         }
       }
     },
@@ -63,12 +45,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Browser:"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Navegador:"
           }
         }
       }
@@ -82,12 +58,6 @@
             "state" : "new",
             "value" : "Manually only"
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Solo manualmente"
-          }
         }
       }
     },
@@ -99,12 +69,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Press the Shift key to do the opposite."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pulsa la tecla Mayúsculas para hacer lo contrario."
           }
         }
       }
@@ -118,12 +82,6 @@
             "state" : "new",
             "value" : "Safari Extension:"
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Extensión de Safari:"
-          }
         }
       }
     },
@@ -135,12 +93,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Refresh Feeds:"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Actualizar fuentes:"
           }
         }
       }
@@ -154,12 +106,6 @@
             "state" : "new",
             "value" : "Some content, such as videos and embedded social media posts, may require JavaScript to work correctly."
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Parte del contenido, como vídeos y publicaciones de redes sociales incrustadas, puede requerir JavaScript para funcionar correctamente."
-          }
         }
       }
     },
@@ -171,12 +117,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Enable JavaScript"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Activar JavaScript"
           }
         }
       }
@@ -238,12 +178,6 @@
             "state" : "new",
             "value" : "Every 2 hours"
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cada 2 horas"
-          }
         }
       }
     },
@@ -268,12 +202,6 @@
             "state" : "new",
             "value" : "Every hour"
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cada hora"
-          }
         }
       }
     },
@@ -285,12 +213,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Every 30 minutes"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cada 30 minutos"
           }
         }
       }
@@ -304,12 +226,6 @@
             "state" : "new",
             "value" : "Open feeds in default news reader"
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abrir fuentes en el lector predeterminado"
-          }
         }
       }
     },
@@ -321,12 +237,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Open web pages in background in browser"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abrir páginas web en segundo plano"
           }
         }
       }
@@ -340,12 +250,6 @@
             "state" : "new",
             "value" : "Show"
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mostrar"
-          }
         }
       }
     },
@@ -357,12 +261,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Show dot"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mostrar punto"
           }
         }
       }
@@ -376,12 +274,6 @@
             "state" : "new",
             "value" : "Hide"
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ocultar"
-          }
         }
       }
     },
@@ -394,12 +286,6 @@
             "state" : "new",
             "value" : "Open feeds in NetNewsWire"
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abrir fuentes en NetNewsWire"
-          }
         }
       }
     },
@@ -411,12 +297,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Unread Counts:"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Contadores de no leídos:"
           }
         }
       }
