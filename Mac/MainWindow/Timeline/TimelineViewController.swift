@@ -403,18 +403,16 @@ final class TimelineViewController: NSViewController, UndoableCommandRunner, Unr
 		}
 	}
 
-	// The marked articles are in the timeline. Remove them. Undo brings them back.
+	// The marked articles are in the timeline. Remove them, except for selected articles. Undo brings them back.
 	func markAllAsReadInTimeline(_ articlesToMark: [Article], completion: (() -> Void)? = nil) {
 		let articleKeys = articlesToMark.articleIdentityKeys()
 		let markedRepresentedObjects = representedObjects
-		// A selection that isn’t being marked isn’t removed, so undo has nothing to restore.
-		let markedSelectedArticles = selectedArticles.contains { articleKeys.contains(ArticleIdentityKey($0)) } ? selectedArticles : []
 
 		let didMark: (Bool) -> Void = { [weak self] markedAsRead in
 			if markedAsRead {
 				self?.removeArticlesHiddenByReadFilter(among: articleKeys, representedObjects: markedRepresentedObjects)
 			} else {
-				self?.restoreArticlesToTimeline(selecting: markedSelectedArticles, representedObjects: markedRepresentedObjects)
+				self?.restoreArticlesToTimeline()
 			}
 		}
 
@@ -1702,14 +1700,17 @@ private extension TimelineViewController {
 	}
 
 	// Marking one feed read shouldn’t make another feed’s already-read rows disappear.
+	// Selected articles stay, so the article view doesn’t lose what the user is reading.
 	func removeArticlesHiddenByReadFilter(among articleKeys: Set<ArticleIdentityKey>, representedObjects markedRepresentedObjects: [AnyObject]?) {
 		// If the timeline moved on, it’s not the one the user acted on.
 		guard isReadFiltered == true, representedObjectArraysAreEqual(markedRepresentedObjects, representedObjects) else {
 			return
 		}
 
+		let keptArticleKeys = selectedArticleKeys()
 		let remainingArticles = articles.filter { article in
-			!article.status.read || !articleKeys.contains(ArticleIdentityKey(article))
+			let articleKey = ArticleIdentityKey(article)
+			return !article.status.read || !articleKeys.contains(articleKey) || keptArticleKeys.contains(articleKey)
 		}
 		guard remainingArticles.count != articles.count else {
 			return
@@ -1719,32 +1720,12 @@ private extension TimelineViewController {
 		}
 	}
 
-	// Cleanup dropped these articles, so fetching is the only way to get the rows back.
-	// Articles that were selected come back selected, unless the user has since selected something else.
-	func restoreArticlesToTimeline(selecting articlesToSelect: [Article], representedObjects markedRepresentedObjects: [AnyObject]?) {
+	// Cleanup dropped the marked articles, so fetching is the only way to get the rows back.
+	func restoreArticlesToTimeline() {
 		guard isReadFiltered == true else {
 			return
 		}
-
-		// Selected articles that weren’t removed are still selected, so a subset of the marked selection counts as unchanged.
-		let keysToSelect = articlesToSelect.articleIdentityKeys()
-		guard let representedObjects, !keysToSelect.isEmpty, representedObjectArraysAreEqual(markedRepresentedObjects, representedObjects), selectedArticleKeys().isSubset(of: keysToSelect) else {
-			queueFetchAndMergeArticles()
-			return
-		}
-
-		// Already-read articles aren’t in the filtered fetch, so fetch them individually.
-		// Undo made the rest unread again, so the timeline fetch includes them.
-		var fetchers: [Any] = representedObjects
-		for article in articlesToSelect where article.status.read {
-			if let account = article.account {
-				fetchers.append(SingleArticleFetcher(account: account, articleID: article.articleID))
-			}
-		}
-
-		// Synchronous, and it cancels fetches in flight, so none can overtake the restore.
-		mergeFetchedArticles(fetchUnsortedArticlesSync(for: fetchers))
-		restoreSelection(keysToSelect, markingShrunkSelectionRead: false)
+		queueFetchAndMergeArticles()
 	}
 
 	func updateUnreadCount() {
@@ -1830,14 +1811,13 @@ private extension TimelineViewController {
 	}
 
 	// Restoring a selection isn’t the user selecting, so it doesn’t mark anything read.
-	// Pass markingShrunkSelectionRead: false when the selection is being put back, as on undo, rather than surviving a change.
-	func restoreSelection(_ articleKeys: Set<ArticleIdentityKey>, markingShrunkSelectionRead: Bool) {
+	func restoreSelection(_ articleKeys: Set<ArticleIdentityKey>) {
 		isRestoringSelection = true
 		selectArticles(articleKeys)
 		isRestoringSelection = false
 
 		// A selection that shrank to one article now shows that article, so it’s marked read like a user selection.
-		if markingShrunkSelectionRead, selectedArticleKeys() != articleKeys {
+		if selectedArticleKeys() != articleKeys {
 			markSingleSelectedArticleReadIfNeeded()
 		}
 
@@ -1855,7 +1835,7 @@ private extension TimelineViewController {
 		// Replacing rows can shift the selection by itself. That isn’t the user selecting, so it doesn’t mark anything read.
 		isRestoringSelection = true
 		block()
-		restoreSelection(savedSelection, markingShrunkSelectionRead: true)
+		restoreSelection(savedSelection)
 	}
 
 	func rows(for articleID: String) -> [Int]? {
