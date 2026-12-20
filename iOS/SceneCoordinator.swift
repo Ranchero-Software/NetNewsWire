@@ -900,13 +900,13 @@ struct SidebarItemNode: Hashable, Sendable {
 			rebuildBackingStores()
 		}
 		if AppDefaults.refreshClearsReadArticles || !conditional {
-			// The cleanup that follows a refresh keeps the open article. Only Clean Up removes it.
-			removeArticlesHiddenByReadFilter(keepingCurrentArticle: conditional || keepsCurrentArticleInTimeline)
+			removeArticlesHiddenByReadFilter()
 		}
 	}
 
-	func removeArticlesHiddenByReadFilter(keepingCurrentArticle: Bool) {
-		removeReadArticles(keepingCurrentArticle: keepingCurrentArticle) { _ in true }
+	// The current article stays, so the article view doesn’t lose what the user is reading.
+	func removeArticlesHiddenByReadFilter() {
+		removeReadArticles(keepingCurrentArticle: true) { _ in true }
 	}
 
 	// Marking one feed read shouldn’t make another feed’s already-read rows disappear.

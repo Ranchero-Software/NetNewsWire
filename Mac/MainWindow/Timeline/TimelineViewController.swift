@@ -443,9 +443,17 @@ final class TimelineViewController: NSViewController, UndoableCommandRunner, Unr
 		return representedObjects.first! === object
 	}
 
+	// Selected articles stay, so the article view doesn’t lose what the user is reading.
 	func cleanUp() {
+		let keptArticleKeys = selectedArticleKeys()
+		let remainingArticles = articles.filter { article in
+			!article.status.read || keptArticleKeys.contains(ArticleIdentityKey(article))
+		}
+		guard remainingArticles.count != articles.count else {
+			return
+		}
 		performBlockAndRestoreSelection {
-			fetchAndReplaceArticlesSync()
+			articles = remainingArticles
 		}
 	}
 
