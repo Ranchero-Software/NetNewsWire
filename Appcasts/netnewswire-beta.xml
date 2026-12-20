@@ -7,6 +7,19 @@
     <language>en</language>
 
 <item>
+	<title>NetNewsWire 7.4.1b1</title>
+	<description><![CDATA[
+<ul>
+<li>Kept the selected article in the timeline and in the article view when hiding read articles, cleaning up, or marking all, above, or below as read, so you don’t lose what you’re reading or lose your place
+<li>Kept the selected article in the Starred smart feed when unstarring
+</ul>
+	]]></description>
+	<pubDate>Sat, 19 Dec 2026 22:15:00 -0800</pubDate>
+	<enclosure url="https://github.com/Ranchero-Software/NetNewsWire/releases/download/mac-7.4.1b1/NetNewsWire7.4.1b1.zip" sparkle:version="7255" sparkle:shortVersionString="7.4.1b1" length="10773172" type="application/zip" />
+	<sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
+</item>
+
+<item>
 	<title>NetNewsWire 7.4</title>
 	<description><![CDATA[
 <p><b>Changes since 7.3.1</b>
