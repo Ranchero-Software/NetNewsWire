@@ -1069,14 +1069,10 @@ struct SidebarItemNode: Hashable, Sendable {
 		return 0
 	}
 
+	// The current article stays, so the article view doesn’t lose what the user is reading.
 	func refreshTimeline(resetScroll: Bool) {
-		// Decided once, so a layout change during the fetch can’t split the decision.
-		let keepsCurrentArticle = keepsCurrentArticleInTimeline
-		fetchAndReplaceArticlesAsync(animated: true, emptyFirst: false, keepingCurrentArticle: keepsCurrentArticle) {
+		fetchAndReplaceArticlesAsync(animated: true, emptyFirst: false) {
 			self.mainTimelineViewController?.reinitializeArticles(resetScroll: resetScroll)
-			if !keepsCurrentArticle, self.currentArticle != nil, !self.articles.contains(where: self.isCurrentArticle) {
-				self.selectArticle(nil, changingColumns: false)
-			}
 		}
 	}
 
@@ -2675,13 +2671,13 @@ private extension SceneCoordinator {
 		fetchRequestQueue.cancelAllRequests()
 	}
 
-	func fetchAndReplaceArticlesAsync(animated: Bool, emptyFirst: Bool = true, keepingCurrentArticle: Bool = false, completion: @escaping () -> Void) {
+	func fetchAndReplaceArticlesAsync(animated: Bool, emptyFirst: Bool = true, completion: @escaping () -> Void) {
 		// To be called when we need to do an entire fetch, but an async delay is okay.
 		// Example: we have the Today feed selected, and the calendar day just changed.
 		cancelPendingAsyncFetches()
 		if emptyFirst {
 			emptyTheTimeline()
-		} else if keepingCurrentArticle, let article = currentArticle, let account = article.account {
+		} else if let article = currentArticle, let account = article.account {
 			// The read filter would otherwise drop the article that’s showing.
 			exceptionArticleFetcher = SingleArticleFetcher(account: account, articleID: article.articleID)
 		}

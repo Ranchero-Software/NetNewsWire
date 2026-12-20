@@ -443,18 +443,8 @@ final class TimelineViewController: NSViewController, UndoableCommandRunner, Unr
 		return representedObjects.first! === object
 	}
 
-	// Selected articles stay, so the article view doesn’t lose what the user is reading.
 	func cleanUp() {
-		let keptArticleKeys = selectedArticleKeys()
-		let remainingArticles = articles.filter { article in
-			!article.status.read || keptArticleKeys.contains(ArticleIdentityKey(article))
-		}
-		guard remainingArticles.count != articles.count else {
-			return
-		}
-		performBlockAndRestoreSelection {
-			articles = remainingArticles
-		}
+		fetchAndReplaceKeepingSelectedArticlesSync()
 	}
 
 	func toggleReadFilter() {
@@ -468,9 +458,7 @@ final class TimelineViewController: NSViewController, UndoableCommandRunner, Unr
 			noteSidebarItemHidesReadArticles(sidebarItemID)
 		}
 		delegate?.timelineInvalidatedRestorationState(self)
-		performBlockAndRestoreSelection {
-			fetchAndReplaceArticlesSync()
-		}
+		fetchAndReplaceKeepingSelectedArticlesSync()
 	}
 
 	// MARK: State Restoration
@@ -1979,6 +1967,21 @@ private extension TimelineViewController {
 
 		let fetchedArticles = fetchUnsortedArticlesSync(for: representedObjects)
 		replaceArticles(with: fetchedArticles)
+	}
+
+	// Selected articles stay, even when the read filter excludes them, so the article view doesn’t lose what the user is reading.
+	func fetchAndReplaceKeepingSelectedArticlesSync() {
+		guard let representedObjects else {
+			return
+		}
+		var updatedArticles = fetchUnsortedArticlesSync(for: representedObjects)
+		let fetchedArticleKeys = updatedArticles.articleIdentityKeys()
+		for article in selectedArticles where !fetchedArticleKeys.contains(ArticleIdentityKey(article)) {
+			updatedArticles.insert(article)
+		}
+		performBlockAndRestoreSelection {
+			replaceArticles(with: updatedArticles)
+		}
 	}
 
 	func fetchAndReplaceArticlesAsync(preservingSelection: Bool = false) {
