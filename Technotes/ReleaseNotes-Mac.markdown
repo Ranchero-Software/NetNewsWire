@@ -1,5 +1,10 @@
 # Mac Release Notes
 
+### 7.4.1b1 7255 19 Dec 2026 - branch: main tag: mac-7.4.1b1
+
+Kept the selected article in the timeline and in the article view when hiding read articles, cleaning up, or marking all, above, or below as read, so you don’t lose what you’re reading or lose your place
+Kept the selected article in the Starred smart feed when unstarring
+
 ### 7.4 7253 16 Dec 2026 - branch: main tag: mac-7.4
 
 Changes since 7.3.1:

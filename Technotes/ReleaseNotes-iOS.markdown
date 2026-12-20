@@ -1,5 +1,11 @@
 # iOS Release Notes
 
+### 7.4.1 build 7255 19 Dec 2026 - branch: main tag: iOS-7.4.1-7255
+
+Kept the selected article in the timeline and in the article view when hiding read articles, cleaning up, or marking all, above, or below as read, so you don’t lose what you’re reading or lose your place
+Kept the selected article in the Starred smart feed when unstarring
+Fixed (we hope, again) a crash when the article view hides or shows the navigation bar and toolbar
+
 ### 7.4.1 build 7254 18 Dec 2026 - branch: main tag: iOS-7.4.1-7254
 
 Fixed bug where timeline toolbar could be missing
