@@ -897,8 +897,7 @@ struct SidebarItemNode: Hashable, Sendable {
 		}
 		if AppDefaults.refreshClearsReadArticles || !conditional {
 			// Unstarred articles stay in the Starred feed until the user does Clean Up.
-			// The cleanup that follows a refresh always keeps the open article, since it’s not something the user asked for.
-			removeArticlesHiddenByFilters(includingUnstarredArticles: !conditional, keepingCurrentArticle: conditional || keepsCurrentArticleInTimeline)
+			removeArticlesHiddenByFilters(includingUnstarredArticles: !conditional, keepingCurrentArticle: keepsCurrentArticleInTimeline)
 		}
 	}
 
