@@ -565,12 +565,8 @@ struct SidebarItemNode: Hashable, Sendable {
 	@objc func statusesDidChange(_ note: Notification) {
 		updateUnreadCount()
 
-		if isTimelineStarredFeed, let account = note.object as? Account, let articleIDs = note.userInfo?[Account.UserInfoKey.articleIDs] as? Set<String>, let statusKey = note.userInfo?[Account.UserInfoKey.statusKey] as? ArticleStatus.Key, statusKey == .starred, let starred = note.userInfo?[Account.UserInfoKey.statusFlag] as? Bool {
-			if starred {
-				queueFetchAndMergeArticles()
-			} else {
-				removeUnstarredArticles(articleIDs, accountID: account.accountID)
-			}
+		if isTimelineStarredFeed, let statusKey = note.userInfo?[Account.UserInfoKey.statusKey] as? ArticleStatus.Key, statusKey == .starred, let starred = note.userInfo?[Account.UserInfoKey.statusFlag] as? Bool, starred {
+			queueFetchAndMergeArticles()
 		}
 	}
 
@@ -900,23 +896,23 @@ struct SidebarItemNode: Hashable, Sendable {
 			rebuildBackingStores()
 		}
 		if AppDefaults.refreshClearsReadArticles || !conditional {
-			removeArticlesHiddenByReadFilter()
+			// Unstarred articles stay in the Starred feed until the user does Clean Up.
+			removeArticlesHiddenByFilters(includingUnstarredArticles: !conditional)
 		}
 	}
 
-	func removeArticlesHiddenByReadFilter() {
-		removeReadArticles { _ in true }
+	func removeArticlesHiddenByFilters(includingUnstarredArticles: Bool) {
+		removeArticles(isTimelineEligible: self.isReadArticlesFiltered || self.isTimelineStarredFeed) { article in
+			if self.isReadArticlesFiltered && article.status.read {
+				return true
+			}
+			return includingUnstarredArticles && self.isTimelineStarredFeed && !article.status.starred
+		}
 	}
 
 	// Marking one feed read shouldn’t make another feed’s already-read rows disappear.
 	func removeArticlesHiddenByReadFilter(among articleKeys: Set<ArticleIdentityKey>) {
 		removeReadArticles { articleKeys.contains(ArticleIdentityKey($0)) }
-	}
-
-	func removeUnstarredArticles(_ articleIDs: Set<String>, accountID: String) {
-		removeArticles(isTimelineEligible: self.isTimelineStarredFeed) { article in
-			!article.status.starred && article.accountID == accountID && articleIDs.contains(article.articleID)
-		}
 	}
 
 	// Cleanup dropped the marked articles, so fetching is the only way to get the rows back.

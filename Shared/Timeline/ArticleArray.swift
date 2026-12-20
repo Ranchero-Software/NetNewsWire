@@ -54,6 +54,22 @@ typealias ArticleArray = [Article]
 		return nil
 	}
 
+	/// The article to select after removing the selected articles: the closest remaining one below them, or else above.
+	/// Nil if any of the removed articles is still in the remaining articles.
+	func nextArticle(afterRemoved removedArticleKeys: Set<ArticleIdentityKey>, in remainingArticles: ArticleArray) -> Article? {
+		guard removedArticleKeys.isDisjoint(with: remainingArticles.articleIdentityKeys()), let lastRemovedRow = lastIndex(where: { removedArticleKeys.contains(ArticleIdentityKey($0)) }) else {
+			return nil
+		}
+		let remainingArticlesByKey = Dictionary(remainingArticles.map { (ArticleIdentityKey($0), $0) }, uniquingKeysWith: { first, _ in first })
+		let candidates = articlesBelow(position: lastRemovedRow) + articlesAbove(position: lastRemovedRow).reversed()
+		for article in candidates {
+			if let remainingArticle = remainingArticlesByKey[ArticleIdentityKey(article)] {
+				return remainingArticle
+			}
+		}
+		return nil
+	}
+
 	func articlesForIndexes(_ indexes: IndexSet) -> [Article] {
 		return indexes.compactMap { (oneIndex) -> Article? in
 			return articleAtRow(oneIndex)

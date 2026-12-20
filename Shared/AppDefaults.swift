@@ -39,6 +39,7 @@ enum AppDefaults {
 		static let timelineShowFullTitles = "timelineShowFullTitles"
 		static let timelineFadeReadArticles = "timelineFadeReadArticles"
 		static let timelineFeedNameAndDateAboveTitle = "timelineFeedNameAndDateAboveTitle"
+		static let timelineKeepSelectedArticles = "timelineKeepSelectedArticles"
 	}
 
 	/// Registered by both platforms. Each platform’s registerDefaults adds its own.
@@ -61,7 +62,8 @@ enum AppDefaults {
 			Key.timelineTextSize: TimelineTextSize.medium.rawValue,
 			Key.timelineShowFullTitles: false,
 			Key.timelineFadeReadArticles: false,
-			Key.timelineFeedNameAndDateAboveTitle: true
+			Key.timelineFeedNameAndDateAboveTitle: true,
+			Key.timelineKeepSelectedArticles: true
 		]
 	}
 
@@ -298,6 +300,17 @@ enum AppDefaults {
 		set {
 			UserDefaults.standard.set(newValue, forKey: Key.timelineFeedNameAndDateAboveTitle)
 			NotificationCenter.default.post(name: .timelineFeedNameAndDateAboveTitleDidChange, object: nil)
+		}
+	}
+
+	/// Selected articles stay in the timeline when filtering would remove them.
+	static var timelineKeepSelectedArticles: Bool {
+		get {
+			UserDefaults.standard.bool(forKey: Key.timelineKeepSelectedArticles)
+		}
+		set {
+			UserDefaults.standard.set(newValue, forKey: Key.timelineKeepSelectedArticles)
+			NotificationCenter.default.post(name: .timelineKeepSelectedArticlesDidChange, object: nil)
 		}
 	}
 }
