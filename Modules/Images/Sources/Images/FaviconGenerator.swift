@@ -143,17 +143,17 @@ private extension FaviconGenerator {
 
 	static let white = CGColor(srgbRed: 1, green: 1, blue: 1, alpha: 1)
 
-	// No blue, since it would disappear into a selected row.
+	// Jewel tones.
 	static let tileColors = [
-		TileColor(108, 111, 207), // Indigo
-		TileColor(149, 104, 189), // Purple
-		TileColor(171, 99, 156), // Plum
-		TileColor(196, 94, 119), // Rose
-		TileColor(202, 108, 85), // Coral
-		TileColor(58, 146, 176), // Cyan
-		TileColor(78, 142, 100), // Green
-		TileColor(60, 142, 136), // Teal
-		TileColor(109, 125, 146) // Slate
+		TileColor(85, 72, 200), // Tanzanite
+		TileColor(142, 63, 192), // Amethyst
+		TileColor(184, 50, 143), // Tourmaline
+		TileColor(196, 32, 79), // Ruby
+		TileColor(212, 71, 31), // Fire opal
+		TileColor(14, 134, 168), // Blue zircon
+		TileColor(15, 138, 84), // Emerald
+		TileColor(11, 127, 124), // Peacock
+		TileColor(31, 85, 190) // Sapphire
 	]
 
 	// Standard values for 64-bit FNV-1a.
