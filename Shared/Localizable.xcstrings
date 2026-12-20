@@ -681,6 +681,9 @@
     "JavaScript" : {
       "comment" : "JavaScript"
     },
+    "Keep Selected Articles When Filtering" : {
+      "comment" : "Keep Selected Articles When Filtering"
+    },
     "Keyboard Shortcuts" : {
       "comment" : "window title"
     },
