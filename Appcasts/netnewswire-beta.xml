@@ -7,6 +7,20 @@
     <language>en</language>
 
 <item>
+	<title>NetNewsWire 7.4.1b2</title>
+	<description><![CDATA[
+<ul>
+<li>Added a setting to Settings > Timeline — Keep selected articles when filtering. It’s on by default. When it’s off, filtering removes selected articles too, and the next article gets selected so you keep your place in the list
+<li>Stopped removing articles from the Starred smart feed as soon as they’re unstarred — they stay until you use the Clean Up command or leave the feed
+<li>Made the Clean Up command available in the Starred smart feed when there are unstarred articles to remove
+</ul>
+	]]></description>
+	<pubDate>Sun, 20 Dec 2026 10:05:00 -0800</pubDate>
+	<enclosure url="https://github.com/Ranchero-Software/NetNewsWire/releases/download/mac-7.4.1b2/NetNewsWire7.4.1b2.zip" sparkle:version="7256" sparkle:shortVersionString="7.4.1b2" length="10781103" type="application/zip" />
+	<sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
+</item>
+
+<item>
 	<title>NetNewsWire 7.4.1b1</title>
 	<description><![CDATA[
 <ul>
