@@ -1,5 +1,13 @@
 # Mac Release Notes
 
+### 7.4.1 7257 21 Dec 2026 - branch: main tag: mac-7.4.1
+
+Changes since 7.4:
+
+Added a setting to Settings > Timeline — Keep selected articles when filtering. It’s on by default. When it’s off, filtering removes selected articles too, and the next article gets selected so you keep your place in the list
+Stopped removing articles from the Starred smart feed as soon as they’re unstarred — they stay until you use the Clean Up command or leave the feed
+Made the Clean Up command available in the Starred smart feed when there are unstarred articles to remove
+
 ### 7.4.1b2 7256 20 Dec 2026 - branch: main tag: mac-7.4.1b2
 
 Added a setting to Settings > Timeline — Keep selected articles when filtering. It’s on by default. When it’s off, filtering removes selected articles too, and the next article gets selected so you keep your place in the list
