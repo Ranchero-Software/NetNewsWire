@@ -113,6 +113,14 @@ extension AppDefaults {
 		}
 	}
 
+	static var sidebarSortType: SidebarSortType {
+		.alphabetically
+	}
+
+	static var sidebarSortAscending: Bool {
+		true
+	}
+
 	static var showPreviewInTimelineContextMenu: Bool {
 		get {
 			UserDefaults.standard.bool(forKey: Key.showPreviewInTimelineContextMenu)
