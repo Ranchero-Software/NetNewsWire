@@ -1,5 +1,16 @@
 # Mac Release Notes
 
+### 7.5b3 7302 22 Dec 2026 - branch: main tag: mac-7.5b3
+
+Added new Default article theme. Added new Evergreen article theme, which is the old default. Existing users using Default will automatically switch to Evergreen. New users will get Default
+New custom View > Customize Toolbar… window lets you set button style (Liquid Glass or not), background style (Translucent, Solid, Gradient), full-height sidebar, and colors for each toolbar item
+Added a Sidebar Background setting to Settings > Appearance — System, Solid Gray, Nice Blue (the default), Slate, or Ink
+Added an Unread Indicator setting to Settings > Timeline — Accent Color, Gray, or None
+Made the selection color in the sidebar and timeline a muted version of the accent color
+Made the selected sidebar item semibold
+Made several small tweaks to the look of the timeline. The feed name and date now always appear above the title, so that setting has been removed
+Replaced the generic icon for feeds with a colored tile showing the feed’s first letter
+
 ### 7.4.1 7257 21 Dec 2026 - branch: main tag: mac-7.4.1
 
 Changes since 7.4:
