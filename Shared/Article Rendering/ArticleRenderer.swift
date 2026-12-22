@@ -245,24 +245,13 @@ private extension ArticleRenderer {
 		return css + "\n" + feedSpecificCSS
 	}
 
-	static var defaultStyleSheet: String = {
-		let path = Bundle.main.path(forResource: "stylesheet", ofType: "css")!
-		let s = try! String(contentsOfFile: path, encoding: .utf8)
-		return "\n\(s)\n"
-	}()
-
-	static let defaultTemplate: String = {
-		let path = Bundle.main.path(forResource: "template", ofType: "html")!
-		let s = try! String(contentsOfFile: path, encoding: .utf8)
-		return s as String
-	}()
-
+	/// A theme missing its stylesheet or template uses the default theme’s.
 	func styleString() -> String {
-		return articleTheme.css ?? ArticleRenderer.defaultStyleSheet
+		articleTheme.css ?? ArticleTheme.defaultTheme.css ?? ""
 	}
 
 	func template() -> String {
-		return articleTheme.template ?? ArticleRenderer.defaultTemplate
+		articleTheme.template ?? ArticleTheme.defaultTheme.template ?? ""
 	}
 
 	func articleSubstitutions() -> [String: String] {
