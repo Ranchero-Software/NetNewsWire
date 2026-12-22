@@ -1,0 +1,721 @@
+/* Shared iOS and macOS CSS rules. Platform specific rules are at the bottom of this file. */
+
+:root {
+	color-scheme: light dark;
+	/* About 75 characters per line, in units of the article text size */
+	--line-length: 36;
+	--page-background-color: rgb(248, 248, 248);
+	/* NetNewsWire’s AccentColor. Dark mode uses a slightly brighter version, so links stand out on the dark page. */
+	--accent-color: rgb(8, 106, 238);
+	--primary-text-color: rgb(29, 29, 31);
+	--secondary-text-color: color-mix(in srgb, CanvasText 58%, Canvas);
+	--tertiary-text-color: color-mix(in srgb, CanvasText 42%, Canvas);
+	--rule-color: color-mix(in srgb, CanvasText 12%, transparent);
+	--code-background-color: color-mix(in srgb, CanvasText 6%, transparent);
+	--block-quote-border-color: color-mix(in srgb, CanvasText 20%, transparent);
+	/* Slightly muted, so quoted text reads as a different voice from the author’s own */
+	--block-quote-text-color: color-mix(in srgb, var(--primary-text-color) 80%, var(--page-background-color));
+	--link-underline-color: color-mix(in srgb, var(--accent-color) 35%, transparent);
+	--system-message-color: #cbcbcb;
+	--sup-link-color: rgba(255, 255, 255, 0.9);
+	--header-band-color: rgb(230, 230, 232);
+}
+
+@media(prefers-color-scheme: dark) {
+	:root {
+		--page-background-color: rgb(36, 36, 37);
+		/* Pure white is glaring on a dark page for long reading */
+		--primary-text-color: rgb(229, 229, 230);
+		--accent-color: rgb(116, 172, 248);
+		--link-underline-color: color-mix(in srgb, var(--accent-color) 55%, transparent);
+		--secondary-text-color: color-mix(in srgb, CanvasText 62%, Canvas);
+		--tertiary-text-color: color-mix(in srgb, CanvasText 45%, Canvas);
+		--rule-color: color-mix(in srgb, CanvasText 16%, transparent);
+		--code-background-color: color-mix(in srgb, CanvasText 9%, transparent);
+		--system-message-color: #5f5f5f;
+		--header-band-color: rgb(29, 29, 30);
+	}
+}
+
+/* The body paints the page color, full width like the header band, and at least window height */
+body {
+	margin-left: auto;
+	margin-right: auto;
+	word-wrap: break-word;
+	max-width: calc(var(--line-length) * 1em);
+	border-image: linear-gradient(var(--page-background-color) 0 0) fill 0 / 0 / 0 100vw;
+}
+
+/* Rubber-banding shows the root background, so it matches the header band */
+html {
+	background: var(--header-band-color);
+	color: var(--primary-text-color);
+}
+
+a {
+	text-decoration: none;
+}
+
+body a, body a:visited, body a * {
+	color: var(--accent-color);
+}
+
+a :is(i, em) {
+	color: inherit;
+}
+
+a u {
+	text-decoration: none;
+}
+
+.systemMessage {
+	position: absolute;
+	top: 45%;
+	left: 50%;
+	transform: translateX(-55%) translateY(-50%);
+	-webkit-user-select: none;
+	cursor: default;
+}
+
+body > .systemMessage {
+	color: var(--system-message-color);
+}
+
+/* Meta block above the title: feed icon, with the feed name above the byline and dateline, and the external link below them when there is one */
+
+/* The band runs the full width of the window: border-image paints past the body’s edges without affecting layout */
+.articleMeta {
+	display: flex;
+	align-items: center;
+	gap: 0.7em;
+	padding: 1.1em 0;
+	font-size: var(--article-text-size);
+	border-image: linear-gradient(var(--header-band-color) 0 0) fill 0 / 0 / 0 100vw;
+}
+
+/* With Increase Contrast on, a hairline marks the bottom of the band */
+@media (prefers-contrast: more) {
+	.articleMeta {
+		border-image: linear-gradient(to top, color-mix(in srgb, CanvasText 30%, var(--header-band-color)) 1px, var(--header-band-color) 1px) fill 0 / 0 / 0 100vw;
+	}
+}
+
+.articleMetaIcon {
+	flex: none;
+	width: 2.25em;
+	height: 2.25em !important;
+	margin: 0;
+	border-radius: 0.5em;
+	object-fit: cover;
+}
+
+.articleMetaText {
+	min-width: 0;
+	/* Overrides the generic div margin, whose auto sides would push the text away from the icon */
+	margin: 0;
+}
+
+.feedLine {
+	margin: 0 0 0.1em 0;
+	line-height: 1.3;
+	color: var(--secondary-text-color);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+body .feedLine a.feedlink:link, body .feedLine a.feedlink:visited {
+	font-weight: 600;
+	color: var(--primary-text-color);
+}
+
+/* .articleMeta makes these outrank the dateline link rules further down */
+.articleByline, body .articleMeta .articleByline a:link, body .articleMeta .articleByline a:visited {
+	font-weight: 450;
+	color: var(--primary-text-color);
+}
+
+.articleByline:not(:empty)::after {
+	content: "·";
+	margin: 0 0.4em;
+	font-weight: 800;
+	color: var(--secondary-text-color);
+}
+
+body .articleMeta a:hover {
+	text-decoration: underline;
+	text-decoration-color: var(--tertiary-text-color);
+	text-underline-offset: 2px;
+}
+
+/* Title, dateline, and external link */
+
+.articleTitle, .articleDateline, .articleDatelineTitle, .articleBody {
+	text-autospace: normal;
+}
+
+.articleTitle {
+	margin-top: calc(var(--article-text-size) * 2);
+}
+
+/* New York for the title and body text */
+.articleTitle h1 {
+	margin: 0;
+	padding: 0;
+	font-family: ui-serif, serif;
+	font-size: calc(var(--article-text-size) * 2);
+	font-weight: 700;
+	line-height: 1.15;
+	letter-spacing: -0.005em;
+	text-wrap: balance;
+}
+
+body .articleTitle a:link, body .articleTitle a:visited {
+	color: var(--primary-text-color);
+}
+
+.articleTitle a:hover, .articleDateline a:hover, .articleDatelineTitle a:hover, .externalLink a:hover {
+	text-decoration: underline;
+	text-decoration-thickness: max(1px, 0.05em);
+	text-underline-offset: 0.12em;
+}
+
+.articleDateline, .articleDatelineTitle {
+	margin: 0;
+	font-size: calc(var(--article-text-size) * 0.875);
+	line-height: 1.3;
+	color: var(--secondary-text-color);
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+body .articleDateline a:link, body .articleDateline a:visited {
+	color: var(--secondary-text-color);
+}
+
+body .articleDatelineTitle a:link, body .articleDatelineTitle a:visited {
+	color: var(--primary-text-color);
+}
+
+/* The external link shows the host, and expands to the whole link on hover */
+.externalLink {
+	display: flex;
+	align-items: baseline;
+	gap: 0.4em;
+	margin: 0.1em 0 0 0;
+	font-size: calc(var(--article-text-size) * 0.875);
+	line-height: 1.3;
+	color: var(--secondary-text-color);
+	white-space: nowrap;
+}
+
+body .externalLink a:link, body .externalLink a:visited {
+	display: inline-flex;
+	min-width: 0;
+	color: var(--secondary-text-color);
+}
+
+/* Overrides the generic link rule, which gives everything inside a link the accent color */
+body .externalLink a * {
+	color: inherit;
+}
+
+body .articleMeta .externalLink a:hover {
+	text-decoration-color: currentColor;
+}
+
+/* Without JavaScript the host holds the whole link, so it can shrink */
+.externalLinkHost {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+/* A one-column grid animates from zero width to the path’s full width. When space runs out, the path shrinks before the host does. */
+.externalLinkPath {
+	flex-shrink: 1000;
+	display: grid;
+	grid-template-columns: 0fr;
+	min-width: 0;
+	transition: grid-template-columns 0.2s ease;
+}
+
+.externalLinkPath > span {
+	min-width: 0;
+	overflow: hidden;
+}
+
+.externalLink a:hover .externalLinkPath, .externalLink a:focus-visible .externalLinkPath {
+	grid-template-columns: 1fr;
+}
+
+/* A link too long for the window ends in an ellipsis */
+.externalLink a:hover .externalLinkPath > span, .externalLink a:focus-visible .externalLinkPath > span {
+	text-overflow: ellipsis;
+}
+
+.externalLink:has(a[href=""]) {
+	display: none;
+}
+
+.articleHeader {
+	margin-bottom: calc(var(--article-text-size) * 1.75);
+}
+
+/* Body */
+
+/* New York body text, with captions in the system font, like the feed line and dateline. */
+.articleBody {
+	font-family: ui-serif, serif;
+	line-height: 1.6;
+}
+
+/* New York’s bold is heavy next to its regular weight */
+.articleBody :is(strong, b) {
+	font-weight: 600;
+}
+
+figcaption {
+	font-family: -apple-system, system-ui, sans-serif;
+}
+
+.articleBody p {
+	margin: 1.1em 0;
+}
+
+.nnw-primary-media {
+	margin: 0 0 1.75em 0;
+}
+
+.articleBody :is(h1, h2, h3, h4, h5, h6) {
+	margin-top: 1.4em;
+	margin-bottom: 0.4em;
+	line-height: 1.25;
+	text-wrap: balance;
+}
+
+/* Smaller than the browser defaults, so the article title stays the largest heading */
+.articleBody h1 {
+	font-size: 1.6em;
+}
+
+.articleBody h2 {
+	font-size: 1.35em;
+}
+
+.articleBody h3 {
+	font-size: 1.15em;
+}
+
+.articleBody :is(h4, h5, h6) {
+	font-size: 1em;
+}
+
+/* Paragraphs are left out: their top margin collapses into the header’s larger bottom margin anyway,
+   and a paragraph that follows bare text, as in Engadget’s feed, needs its margin. */
+.articleBody > :first-child:not(p), #bodyContainer > div:first-child > :first-child:not(p) {
+	margin-top: 0;
+}
+
+.articleBody a:link, .articleBody a:visited, .nnw-enclosure-caption a:link, .nnw-enclosure-caption a:visited {
+	text-decoration: underline;
+	text-decoration-color: var(--link-underline-color);
+	text-decoration-thickness: 1px;
+	text-underline-offset: 3px;
+	transition: text-decoration-color 120ms ease-out;
+}
+
+.articleBody a:hover, .nnw-enclosure-caption a:hover {
+	text-decoration-color: var(--accent-color);
+}
+
+.articleBody a:has(img),
+.articleBody a:has(img):link,
+.articleBody a:has(img):visited {
+	text-decoration: none;
+}
+
+.articleBody a.footnote:link,
+.articleBody a.footnote:visited,
+.articleBody a.footnote:hover {
+	text-decoration: none;
+}
+
+.articleBody sup a:link, .articleBody sup a:visited {
+	text-decoration: none;
+}
+
+sup .newsfoot-footnote-popover a:link, sup .newsfoot-footnote-popover a:visited {
+	text-decoration: underline;
+	text-decoration-color: var(--link-underline-color);
+	text-underline-offset: 2px;
+	color: var(--accent-color);
+}
+
+blockquote {
+	margin: 1.25em 0;
+	padding-inline-start: 1em;
+	border-inline-start: 3px solid var(--block-quote-border-color);
+	color: var(--block-quote-text-color);
+}
+
+blockquote blockquote {
+	margin: 1em 0;
+}
+
+code, pre {
+	font-family: ui-monospace, Menlo, Courier, monospace;
+	-webkit-hyphens: none;
+	background: var(--code-background-color);
+}
+
+code {
+	padding: 0.1em 0.3em;
+	border-radius: 4px;
+	font-size: 0.875em;
+}
+
+pre {
+	max-width: 100%;
+	margin: 1.25em 0;
+	padding: 0.85em 1em;
+	overflow: auto;
+	overflow-y: hidden;
+	word-wrap: normal;
+	word-break: normal;
+	border-radius: 8px;
+	line-height: 1.45;
+}
+
+pre code {
+	padding: 0;
+	background: none;
+	font-size: 0.85em;
+	letter-spacing: -0.01em;
+}
+
+.nnw-overflow {
+	overflow-x: auto;
+}
+
+.nnw-overflow table {
+	margin-bottom: 1px;
+	border-spacing: 0;
+	font-size: 0.9375em;
+	border-collapse: collapse;
+}
+
+.nnw-overflow table table {
+	margin-bottom: 0;
+	border: none;
+}
+
+.nnw-overflow td, .nnw-overflow th {
+	-webkit-hyphens: none;
+	word-break: normal;
+	border: none;
+	border-bottom: 1px solid var(--rule-color);
+	padding: 8px 11px;
+	text-align: left;
+}
+
+.nnw-overflow th {
+	font-weight: 600;
+}
+
+.nnw-overflow :matches(thead, tbody, tfoot):last-child > tr:last-child :matches(td, th) {
+	border-bottom: none;
+}
+
+.nnw-overflow td pre {
+	border: none;
+	padding: 0;
+}
+
+.nnw-overflow table[border="0"] {
+	border-width: 0;
+}
+
+img, figure, video, div, object {
+	max-width: 100%;
+	height: auto !important;
+	margin: 0 auto;
+}
+
+/* Small enough to look fine on inline images such as emoji and icons, too */
+:is(.articleBody, .nnw-primary-media) img {
+	border-radius: 4px;
+}
+
+/* WordPress images meant to float beside the text. In a narrow view they go on their own line, spaced like paragraphs. */
+.articleBody img:is(.alignleft, .alignright) {
+	display: block;
+	margin: 1.1em 0;
+}
+
+@media (min-width: 640px) {
+	.articleBody img:is(.alignleft, .alignright) {
+		max-width: 50%;
+	}
+
+	.articleBody img.alignleft {
+		float: left;
+		margin: 0.4em 1.25em 0.6em 0;
+	}
+
+	.articleBody img.alignright {
+		float: right;
+		margin: 0.4em 0 0.6em 1.25em;
+	}
+
+	/* These start below a floated image instead of squeezing in beside it */
+	.articleBody:has(img:is(.alignleft, .alignright)) :is(h1, h2, h3, h4, h5, h6, ul, ol, blockquote, pre, figure, hr, .nnw-overflow),
+	.articleBody:has(img:is(.alignleft, .alignright))::after {
+		clear: both;
+	}
+
+	.articleBody:has(img:is(.alignleft, .alignright))::after {
+		content: "";
+		display: block;
+	}
+}
+
+iframe {
+	max-width: 100%;
+	margin: 0 auto;
+}
+
+iframe.nnw-constrained {
+	max-height: 50vw;
+}
+
+/* Video embeds fill the column, like images. main.js keeps their aspect ratio. */
+iframe:is([src*="youtube.com/embed/"], [src*="youtube-nocookie.com/embed/"], [src*="player.vimeo.com/video/"]) {
+	width: 100%;
+}
+
+figure {
+	margin-top: 1.5em;
+	margin-bottom: 1.5em;
+}
+
+figcaption, .nnw-primary-image-caption, .nnw-enclosure-caption {
+	margin-top: 0.6em;
+	font-size: 0.85em;
+	line-height: 1.4;
+	color: var(--secondary-text-color);
+}
+
+sup {
+	vertical-align: top;
+	position: relative;
+	bottom: 0.2rem;
+}
+
+sub {
+	vertical-align: bottom;
+	position: relative;
+	top: 0.2rem;
+}
+
+hr {
+	margin: 2em 0;
+	border: none;
+	border-top: 1px solid var(--rule-color);
+}
+
+.iframeWrap {
+	position: relative;
+	display: block;
+	padding-top: 56.25%;
+}
+
+.iframeWrap iframe {
+	position: absolute;
+	top: 0;
+	left: 0;
+	height: 100% !important;
+	width: 100% !important;
+}
+
+/* Feed Specific */
+
+.feedbin--article-wrap {
+	border-top: 1px solid var(--rule-color);
+}
+
+/* Newsfoot theme for light mode (default) */
+.newsfoot-footnote-popover {
+	background: white;
+	border: 2px solid rgba(255, 255, 255, 0.72);
+	box-shadow: 0 4px 14px rgba(0, 0, 0, 0.14);
+	filter: drop-shadow(0 -0.5px 1.25px rgba(0, 0, 0, 0.13));
+	color: #171717;
+	padding: 0;
+}
+
+.newsfoot-footnote-popover-arrow {
+	background: white;
+	border-left: 2px solid rgba(255, 255, 255, 0.72);
+	border-top: 2px solid rgba(255, 255, 255, 0.72);
+}
+
+.newsfoot-footnote-popover-inner {
+	background: white;
+}
+
+body a.footnote,
+body a.footnote:visited,
+.newsfoot-footnote-popover + a.footnote:hover {
+	background: #aaa;
+	color: white;
+	transition: background-color 200ms ease-out;
+}
+
+a.footnote:hover,
+.newsfoot-footnote-popover + a.footnote {
+	background: #666;
+	transition: background-color 200ms ease-out;
+}
+
+/* Newsfoot theme for dark mode */
+@media screen and (prefers-color-scheme: dark) {
+	.newsfoot-footnote-popover {
+		background: rgb(52, 52, 54);
+		border-color: rgba(255, 255, 255, 0.16);
+		box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+		filter: none;
+		color: rgb(242, 242, 247);
+	}
+
+	.newsfoot-footnote-popover-arrow {
+		background: rgb(52, 52, 54);
+		border-left-color: rgba(255, 255, 255, 0.16);
+		border-top-color: rgba(255, 255, 255, 0.16);
+	}
+
+	.newsfoot-footnote-popover-inner {
+		background: rgb(52, 52, 54);
+	}
+
+	body a.footnote,
+	body a.footnote:visited,
+	.newsfoot-footnote-popover + a.footnote:hover {
+		background: rgb(88, 88, 92);
+	}
+
+	a.footnote:hover,
+	.newsfoot-footnote-popover + a.footnote {
+		background: rgb(120, 120, 125);
+	}
+}
+
+@media (prefers-contrast: more) {
+	.newsfoot-footnote-popover {
+		border-color: rgba(0, 0, 0, 0.28);
+	}
+
+	.newsfoot-footnote-popover-arrow {
+		border-left-color: rgba(0, 0, 0, 0.28);
+		border-top-color: rgba(0, 0, 0, 0.28);
+	}
+}
+
+@media (prefers-color-scheme: dark) and (prefers-contrast: more) {
+	.newsfoot-footnote-popover {
+		border-color: rgba(255, 255, 255, 0.38);
+	}
+
+	.newsfoot-footnote-popover-arrow {
+		border-left-color: rgba(255, 255, 255, 0.38);
+		border-top-color: rgba(255, 255, 255, 0.38);
+	}
+}
+
+/* iOS Specific */
+@supports (-webkit-touch-callout: none) {
+
+	body {
+		margin-top: 0;
+		margin-bottom: 0;
+		padding-bottom: 20px;
+		min-height: calc(100vh - 20px);
+		padding-left: 20px;
+		padding-right: 20px;
+		word-break: break-word;
+		-webkit-hyphens: auto;
+		-webkit-text-size-adjust: none;
+	}
+
+	:root {
+		font: -apple-system-body;
+		/* The font-size is replaced at runtime by the dynamic type size */
+		font-size: [[font-size]]px;
+		--article-text-size: 1rem;
+	}
+
+	.articleBody sup a:link, .articleBody sup a:visited {
+		color: var(--sup-link-color);
+	}
+
+	.articleTitle h1 {
+		font-size: calc(var(--article-text-size) * 1.8);
+	}
+
+	pre {
+		padding: 0.6em 0.75em;
+	}
+
+}
+
+/* macOS Specific */
+@supports not (-webkit-touch-callout: none) {
+
+	body {
+		margin-top: 0;
+		margin-bottom: 0;
+		padding-bottom: 80px;
+		min-height: calc(100vh - 80px);
+		padding-left: 56px;
+		padding-right: 56px;
+		font-family: -apple-system;
+		max-width: calc(var(--line-length) * var(--article-text-size));
+	}
+
+	/* The text size class is on .articleBody, so set the size on :root to make the header and line length follow it */
+	:root {
+		--article-text-size: 16px;
+	}
+
+	.articleMeta {
+		padding: 22px 0;
+	}
+
+	:root:has(.articleBody.smallText) {
+		--article-text-size: 14px;
+	}
+
+	:root:has(.articleBody.mediumText) {
+		--article-text-size: 16px;
+	}
+
+	:root:has(.articleBody.largeText) {
+		--article-text-size: 18px;
+	}
+
+	:root:has(.articleBody.xlargeText) {
+		--article-text-size: 20px;
+	}
+
+	:root:has(.articleBody.xxlargeText) {
+		--article-text-size: 22px;
+	}
+
+	/* 16, 18, 20, 22, and 24px, since New York has a smaller x-height than Georgia */
+	.articleBody {
+		font-size: calc(var(--article-text-size) + 2px);
+	}
+
+}
