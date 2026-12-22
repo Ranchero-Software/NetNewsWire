@@ -133,6 +133,8 @@ final class MainWindowToolbarView: NSView, NSMenuItemValidation {
 	// Shows the buttons that don’t fit.
 	private let overflowButton = makeOverflowButton()
 	private var overflowedButtons = [MainWindowToolbarButton]()
+	private let splitHandleView = SidebarSplitHandleView()
+	private var dragStartDividerPosition: CGFloat?
 	private var buttonGlassViews = [ObjectIdentifier: NSView]()
 	// The items the person chose to show. Hidden buttons include these when they’re in the overflow menu.
 	private var shownItems = Set<MainWindowToolbarItem>()
@@ -172,6 +174,9 @@ final class MainWindowToolbarView: NSView, NSMenuItemValidation {
 	// Plain buttons have no capsule to pad them, so they need more room.
 	private static let spaceBeforeSidebarDividerWithPlainButtons: CGFloat = 16
 	private static let spaceAfterSidebarDivider: CGFloat = 12
+	// The sidebar divider’s drag area, which stays clear of the buttons on either side.
+	private static let splitHandleReachBeforeDivider: CGFloat = 4
+	private static let splitHandleReachAfterDivider: CGFloat = 4
 	private static let spaceBeforeTimelineDivider: CGFloat = 8
 	private static let spaceAfterTimelineDivider: CGFloat = 8
 	private static let spaceBeforeSearchField: CGFloat = 12
@@ -231,6 +236,7 @@ final class MainWindowToolbarView: NSView, NSMenuItemValidation {
 		positionTrafficLights()
 		updateTrafficLightsAppearance()
 		layoutRow()
+		layoutSplitHandle()
 		updateKeyViewLoopIfNeeded()
 	}
 
@@ -388,6 +394,23 @@ final class MainWindowToolbarView: NSView, NSMenuItemValidation {
 			menuItem.state = displayMode == AppDefaults.toolbarDisplayMode ? .on : .off
 		}
 		return true
+	}
+}
+
+// MARK: - SidebarSplitHandleViewDelegate
+
+extension MainWindowToolbarView: SidebarSplitHandleViewDelegate {
+
+	func splitHandleViewDidBeginDragging(_ splitHandleView: SidebarSplitHandleView) {
+		dragStartDividerPosition = sidebarDividerPosition
+	}
+
+	func splitHandleView(_ splitHandleView: SidebarSplitHandleView, didDragBy distance: CGFloat) {
+		guard let dragStartDividerPosition, let splitView = sidebarToggleTarget?.splitView else {
+			return
+		}
+		let position = splitView.convert(NSPoint(x: dragStartDividerPosition + distance, y: 0), from: self)
+		splitView.setPosition(position.x, ofDividerAt: 0)
 	}
 }
 
@@ -615,6 +638,11 @@ private extension MainWindowToolbarView {
 		searchField.setAccessibilityLabel(searchDescription)
 		addSubview(searchField)
 
+		// Last, so it’s above the window-dragging background.
+		splitHandleView.delegate = self
+		splitHandleView.isHidden = true
+		addSubview(splitHandleView)
+
 		updateButtonVisibility()
 		updateButtonColors()
 		updateButtonStyle()
@@ -765,6 +793,16 @@ private extension MainWindowToolbarView {
 		}
 		let sidebarWidth = fullHeightSidebarWidth
 		translucentMaterialView.frame = NSRect(x: bounds.minX + sidebarWidth, y: bounds.minY + hairlineThickness, width: bounds.width - sidebarWidth, height: bounds.height - hairlineThickness)
+	}
+
+	/// Straddles the sidebar divider, so dragging there moves the divider instead of the window.
+	func layoutSplitHandle() {
+		guard let sidebarDividerPosition else {
+			splitHandleView.isHidden = true
+			return
+		}
+		splitHandleView.isHidden = false
+		splitHandleView.frame = NSRect(x: sidebarDividerPosition - Self.splitHandleReachBeforeDivider, y: bounds.minY, width: Self.splitHandleReachBeforeDivider + Self.splitHandleReachAfterDivider, height: bounds.height)
 	}
 
 	/// Continues the sidebar divider up through the toolbar, ending at `x`.

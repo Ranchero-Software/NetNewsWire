@@ -1,5 +1,5 @@
 //
-//  StatusBarSplitHandleView.swift
+//  SidebarSplitHandleView.swift
 //  NetNewsWire
 //
 //  Created by Brent Simmons on 10/11/26.
@@ -8,15 +8,15 @@
 
 import AppKit
 
-@MainActor protocol StatusBarSplitHandleViewDelegate: AnyObject {
-	func splitHandleView(_ splitHandleView: StatusBarSplitHandleView, didDragBy distance: CGFloat)
-	func splitHandleViewDidBeginDragging(_ splitHandleView: StatusBarSplitHandleView)
+@MainActor protocol SidebarSplitHandleViewDelegate: AnyObject {
+	func splitHandleView(_ splitHandleView: SidebarSplitHandleView, didDragBy distance: CGFloat)
+	func splitHandleViewDidBeginDragging(_ splitHandleView: SidebarSplitHandleView)
 }
 
-/// An invisible area in the status bar straddling the sidebar’s edge. Dragging it moves the sidebar divider.
-final class StatusBarSplitHandleView: NSView {
+/// An invisible area in the status bar or toolbar straddling the sidebar’s edge. Dragging it moves the sidebar divider.
+final class SidebarSplitHandleView: NSView {
 
-	weak var delegate: StatusBarSplitHandleViewDelegate?
+	weak var delegate: SidebarSplitHandleViewDelegate?
 
 	private var dragStartX: CGFloat = 0
 

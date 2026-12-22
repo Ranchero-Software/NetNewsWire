@@ -51,7 +51,7 @@ final class MainWindowStatusBarView: NSView {
 	private let gearButton = StatusBarGearButton()
 	private let progressIndicator = NSProgressIndicator()
 	private let countLabel = NSTextField(labelWithString: "")
-	private let splitHandleView = StatusBarSplitHandleView()
+	private let splitHandleView = SidebarSplitHandleView()
 	private let linkLabel = NSTextField(labelWithString: "")
 	private let themePopUpButton = NSPopUpButton(frame: .zero, pullsDown: false)
 	private var dragStartDividerPosition: CGFloat?
@@ -272,15 +272,15 @@ extension MainWindowStatusBarView: StatusBarGearButtonDelegate {
 	}
 }
 
-// MARK: - StatusBarSplitHandleViewDelegate
+// MARK: - SidebarSplitHandleViewDelegate
 
-extension MainWindowStatusBarView: StatusBarSplitHandleViewDelegate {
+extension MainWindowStatusBarView: SidebarSplitHandleViewDelegate {
 
-	func splitHandleViewDidBeginDragging(_ splitHandleView: StatusBarSplitHandleView) {
+	func splitHandleViewDidBeginDragging(_ splitHandleView: SidebarSplitHandleView) {
 		dragStartDividerPosition = sidebarDividerPosition
 	}
 
-	func splitHandleView(_ splitHandleView: StatusBarSplitHandleView, didDragBy distance: CGFloat) {
+	func splitHandleView(_ splitHandleView: SidebarSplitHandleView, didDragBy distance: CGFloat) {
 		guard let dragStartDividerPosition else {
 			return
 		}
