@@ -21,8 +21,17 @@ struct NSToolbarConfigurationConversion {
 	private static let itemIdentifiersKey = "TB Item Identifiers"
 	private static let displayModeKey = "TB Display Mode"
 
-	private static let items: [String: MainWindowToolbarItem] = [
-		NSToolbarItem.Identifier.toggleSidebar.rawValue: .toggleSidebar,
+	private static let items: [String: MainWindowToolbarItem] = {
+		var items = itemsWithFixedIdentifiers
+		// NSToolbarItem.Identifier.toggleSidebar’s raw value isn’t NSToolbarToggleSidebarItemIdentifier on every macOS version.
+		items[toggleSidebarIdentifier] = .toggleSidebar
+		items[NSToolbarItem.Identifier.toggleSidebar.rawValue] = .toggleSidebar
+		return items
+	}()
+
+	private static let toggleSidebarIdentifier = "NSToolbarToggleSidebarItemIdentifier"
+
+	private static let itemsWithFixedIdentifiers: [String: MainWindowToolbarItem] = [
 		"refresh": .refresh,
 		"newSidebarItemMenu": .add,
 		"markAllAsRead": .markAllAsRead,
