@@ -82,6 +82,10 @@
 		84CCB45430A40989004B73CC /* Gray.nnwtheme in Resources */ = {isa = PBXBuildFile; fileRef = 84CCB45130A40989004B73CC /* Gray.nnwtheme */; };
 		84CCB45530A40989004B73CC /* Plum.nnwtheme in Resources */ = {isa = PBXBuildFile; fileRef = 84CCB45230A40989004B73CC /* Plum.nnwtheme */; };
 		84CCB45630A40989004B73CC /* Gray.nnwtheme in Resources */ = {isa = PBXBuildFile; fileRef = 84CCB45130A40989004B73CC /* Gray.nnwtheme */; };
+		84EC189530DAFF8E009C2A06 /* Default.nnwtheme in Resources */ = {isa = PBXBuildFile; fileRef = 84EC189430DAFF8E009C2A06 /* Default.nnwtheme */; };
+		84EC189630DAFF8E009C2A06 /* Default.nnwtheme in Resources */ = {isa = PBXBuildFile; fileRef = 84EC189430DAFF8E009C2A06 /* Default.nnwtheme */; };
+		84EC189830DAFF8E009C2A06 /* Evergreen.nnwtheme in Resources */ = {isa = PBXBuildFile; fileRef = 84EC189730DAFF8E009C2A06 /* Evergreen.nnwtheme */; };
+		84EC189930DAFF8E009C2A06 /* Evergreen.nnwtheme in Resources */ = {isa = PBXBuildFile; fileRef = 84EC189730DAFF8E009C2A06 /* Evergreen.nnwtheme */; };
 		84EE3F122DB8A088009D3A8D /* RSTree in Frameworks */ = {isa = PBXBuildFile; productRef = 84EE3F112DB8A088009D3A8D /* RSTree */; };
 		84EE3F132DB8A088009D3A8D /* RSTree in Embed Frameworks */ = {isa = PBXBuildFile; productRef = 84EE3F112DB8A088009D3A8D /* RSTree */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
 		84EE3F152DB8A0A0009D3A8D /* RSTree in Frameworks */ = {isa = PBXBuildFile; productRef = 84EE3F142DB8A0A0009D3A8D /* RSTree */; };
@@ -315,6 +319,8 @@
 		84CCB45130A40989004B73CC /* Gray.nnwtheme */ = {isa = PBXFileReference; lastKnownFileType = wrapper; path = Gray.nnwtheme; sourceTree = "<group>"; };
 		84CCB45230A40989004B73CC /* Plum.nnwtheme */ = {isa = PBXFileReference; lastKnownFileType = wrapper; path = Plum.nnwtheme; sourceTree = "<group>"; };
 		84D2200922B0BC4B0019E085 /* CONTRIBUTING.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = CONTRIBUTING.md; sourceTree = "<group>"; };
+		84EC189430DAFF8E009C2A06 /* Default.nnwtheme */ = {isa = PBXFileReference; lastKnownFileType = wrapper; path = Default.nnwtheme; sourceTree = "<group>"; };
+		84EC189730DAFF8E009C2A06 /* Evergreen.nnwtheme */ = {isa = PBXFileReference; lastKnownFileType = wrapper; path = Evergreen.nnwtheme; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -592,6 +598,8 @@
 			children = (
 				849182BB2FD32B1B005C3010 /* Appanoose.nnwtheme */,
 				849182BB2FD32B1B005C3011 /* Biblioteca.nnwtheme */,
+				84EC189430DAFF8E009C2A06 /* Default.nnwtheme */,
+				84EC189730DAFF8E009C2A06 /* Evergreen.nnwtheme */,
 				84CCB45130A40989004B73CC /* Gray.nnwtheme */,
 				849182BB2FD32B1B005C3012 /* Hyperlegible.nnwtheme */,
 				849182BB2FD32B1B005C3013 /* NewsFax.nnwtheme */,
@@ -1012,6 +1020,8 @@
 				849182DD2FD32B1B005C3033 /* NewsFax.nnwtheme in Resources */,
 				849182DD2FD32B1B005C3034 /* Promenade.nnwtheme in Resources */,
 				84CCB45330A40989004B73CC /* Plum.nnwtheme in Resources */,
+				84EC189530DAFF8E009C2A06 /* Default.nnwtheme in Resources */,
+				84EC189830DAFF8E009C2A06 /* Evergreen.nnwtheme in Resources */,
 				84CCB45430A40989004B73CC /* Gray.nnwtheme in Resources */,
 				849182DD2FD32B1B005C3035 /* Sepia.nnwtheme in Resources */,
 				849182DD2FD32B1B005C3036 /* Tiqoe Dark.nnwtheme in Resources */,
@@ -1032,6 +1042,8 @@
 				849182CC2FD32B1B005C3026 /* Tiqoe Dark.nnwtheme in Resources */,
 				849182CC2FD32B1B005C3027 /* Verdana Revival.nnwtheme in Resources */,
 				84CCB45530A40989004B73CC /* Plum.nnwtheme in Resources */,
+				84EC189630DAFF8E009C2A06 /* Default.nnwtheme in Resources */,
+				84EC189930DAFF8E009C2A06 /* Evergreen.nnwtheme in Resources */,
 				84CCB45630A40989004B73CC /* Gray.nnwtheme in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

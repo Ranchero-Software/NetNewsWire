@@ -500,7 +500,7 @@ private extension MainWindowStatusBarView {
 
 	/// Choosing a command in the pop-up button selects it, so this puts the current theme back.
 	func selectCurrentThemeInPopUpButton() {
-		themePopUpButton.selectItem(withTitle: ArticleThemesManager.shared.currentThemeName)
+		themePopUpButton.selectItem(at: themePopUpButton.indexOfItem(withRepresentedObject: ArticleThemesManager.shared.currentThemeName))
 	}
 
 	func updateThemePopUpButtonVisibility() {

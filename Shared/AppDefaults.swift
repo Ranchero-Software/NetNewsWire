@@ -21,6 +21,7 @@ enum AppDefaults {
 		static let addFeedFolderName = "addFeedFolderName"
 		static let addFolderAccountID = "addFolderAccountID"
 		static let currentThemeName = "currentThemeName"
+		static let didSwitchDefaultThemeToEvergreen = "didSwitchDefaultThemeToEvergreen"
 		static let articleContentJavascriptEnabled = "articleContentJavascriptEnabled"
 		static let unreadCountDisplay = "unreadCountDisplay"
 		static let markReadBehavior = "markReadBehavior"
@@ -115,6 +116,16 @@ enum AppDefaults {
 		}
 		set {
 			UserDefaults.standard.set(newValue, forKey: Key.currentThemeName)
+		}
+	}
+
+	/// Default became a new theme. Existing users who were using the old Default switch once to Evergreen, its new name.
+	static var didSwitchDefaultThemeToEvergreen: Bool {
+		get {
+			UserDefaults.standard.bool(forKey: Key.didSwitchDefaultThemeToEvergreen)
+		}
+		set {
+			UserDefaults.standard.set(newValue, forKey: Key.didSwitchDefaultThemeToEvergreen)
 		}
 	}
 

@@ -10,58 +10,54 @@ import Foundation
 
 struct ArticleTheme: Equatable, Sendable {
 
-	static let defaultTheme = ArticleTheme()
 	static let nnwThemeSuffix = ".nnwtheme"
 
-	private static let defaultThemeName = NSLocalizedString("Default", comment: "Default")
-	private static let unknownValue = NSLocalizedString("Unknown", comment: "Unknown Value")
+	/// Default.nnwtheme, in the app bundle.
+	static let defaultTheme: ArticleTheme = {
+		guard let url = Bundle.main.url(forResource: AppDefaults.defaultThemeName, withExtension: nnwThemeSuffix), let theme = try? ArticleTheme(url: url, isAppTheme: true) else {
+			preconditionFailure("Could not load the default theme from the app bundle.")
+		}
+		return theme
+	}()
+
+	static let defaultThemeDisplayName = NSLocalizedString("Default", comment: "Default")
 
 	/// Used instead of template.html when present. Older versions of NetNewsWire ignore it,
 	/// so a theme can use the 7.3 tags here and keep template.html free of them.
 	private static let template7_3Filename = "template7.3.html"
 	private static let templateFilename = "template.html"
+	private static let stylesheetFilename = "stylesheet.css"
 
-	let url: URL?
+	let url: URL
 	let template: String?
 	let css: String?
 	let isAppTheme: Bool
 
 	var name: String {
-		guard let url else { return Self.defaultThemeName }
-		return Self.themeNameForPath(url.path)
+		Self.themeNameForPath(url.path)
+	}
+
+	var displayName: String {
+		Self.displayName(themeName: name, info: info, isAppTheme: isAppTheme)
 	}
 
 	var creatorHomePage: String {
-		return info?.creatorHomePage ?? Self.unknownValue
+		info.creatorHomePage
 	}
 
 	var creatorName: String {
-		return info?.creatorName ?? Self.unknownValue
+		info.creatorName
 	}
 
 	var version: String {
-		return String(describing: info?.version ?? 0)
+		String(describing: info.version)
 	}
 
 	var usesGrayscaleIcon: Bool {
-		info?.grayscaleIcon ?? false
+		info.grayscaleIcon ?? false
 	}
 
-	private let info: ArticleThemePlist?
-
-	init() {
-		self.url = nil
-		self.info = ArticleThemePlist(name: "Article Theme", themeIdentifier: "com.ranchero.netnewswire.theme.article", creatorHomePage: "https://netnewswire.com/", creatorName: "Ranchero Software", version: 1, grayscaleIcon: nil)
-
-		let corePath = Bundle.main.path(forResource: "core", ofType: "css")!
-		let stylesheetPath = Bundle.main.path(forResource: "stylesheet", ofType: "css")!
-		self.css = Self.stringAtPath(corePath)! + "\n" + Self.stringAtPath(stylesheetPath)!
-
-		let templatePath = Bundle.main.path(forResource: "template", ofType: "html")!
-		self.template = Self.stringAtPath(templatePath)!
-
-		self.isAppTheme = true
-	}
+	private let info: ArticleThemePlist
 
 	init(url: URL, isAppTheme: Bool) throws {
 		_ = url.startAccessingSecurityScopedResource()
@@ -72,7 +68,7 @@ struct ArticleTheme: Equatable, Sendable {
 		self.url = url
 
 		let coreURL = Bundle.main.url(forResource: "core", withExtension: "css")!
-		let styleSheetURL = url.appendingPathComponent("stylesheet.css")
+		let styleSheetURL = url.appendingPathComponent(Self.stylesheetFilename)
 		if let stylesheetCSS = Self.stringAtPath(styleSheetURL.path) {
 			self.css = Self.stringAtPath(coreURL.path)! + "\n" + stylesheetCSS
 		} else {
@@ -84,10 +80,15 @@ struct ArticleTheme: Equatable, Sendable {
 		self.template = Self.stringAtPath(template7_3URL.path) ?? Self.stringAtPath(templateURL.path)
 
 		self.isAppTheme = isAppTheme
+		self.info = try ArticleThemePlist(themeURL: url)
+	}
 
-		let infoURL = url.appendingPathComponent("Info.plist")
-		let data = try Data(contentsOf: infoURL)
-		self.info = try PropertyListDecoder().decode(ArticleThemePlist.self, from: data)
+	/// The default theme’s display name is localized. Other themes use the name in their Info.plist, else their filename.
+	static func displayName(themeName: String, info: ArticleThemePlist?, isAppTheme: Bool) -> String {
+		if isAppTheme && themeName == AppDefaults.defaultThemeName {
+			return defaultThemeDisplayName
+		}
+		return info?.name ?? themeName
 	}
 
 	static func stringAtPath(_ f: String) -> String? {

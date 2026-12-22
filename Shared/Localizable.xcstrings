@@ -1502,9 +1502,6 @@
     "Unable to Add Feed" : {
       "comment" : "Feed finder"
     },
-    "Unknown" : {
-      "comment" : "Unknown Value"
-    },
     "unread" : {
       "comment" : "Unread label for accessibility"
     },

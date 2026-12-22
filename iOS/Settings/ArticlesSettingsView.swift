@@ -22,7 +22,7 @@ struct ArticlesSettingsView: View {
 				NavigationLink {
 					ArticleThemesView(importTheme: importTheme)
 				} label: {
-					LabeledContent(String(localized: "Theme", comment: "Theme"), value: themesModel.currentThemeName)
+					LabeledContent(String(localized: "Theme", comment: "Theme"), value: themesModel.currentThemeDisplayName)
 				}
 			}
 			Section(String(localized: "Behavior", comment: "Behavior")) {

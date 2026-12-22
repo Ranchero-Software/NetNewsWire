@@ -690,7 +690,10 @@ final class MainWindowController: NSWindowController, NSUserInterfaceValidations
 	}
 
 	@objc func selectArticleTheme(_ menuItem: NSMenuItem) {
-		ArticleThemesManager.shared.currentThemeName = menuItem.title
+		guard let themeName = menuItem.representedObject as? String else {
+			return
+		}
+		ArticleThemesManager.shared.currentThemeName = themeName
 	}
 }
 

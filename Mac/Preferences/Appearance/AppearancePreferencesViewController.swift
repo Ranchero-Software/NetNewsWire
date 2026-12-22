@@ -138,10 +138,10 @@ final class AppearancePreferencesViewController: NSViewController {
 	}
 
 	@IBAction func articleThemePopUpDidChange(_ sender: Any) {
-		guard let menuItem = articleThemePopup?.selectedItem else {
+		guard let themeName = articleThemePopup?.selectedItem?.representedObject as? String else {
 			return
 		}
-		ArticleThemesManager.shared.currentThemeName = menuItem.title
+		ArticleThemesManager.shared.currentThemeName = themeName
 		updateArticleThemePopup()
 	}
 }
@@ -223,17 +223,13 @@ private extension AppearancePreferencesViewController {
 			return
 		}
 		menu.removeAllItems()
-
-		menu.addItem(NSMenuItem(title: ArticleTheme.defaultTheme.name, action: nil, keyEquivalent: ""))
-		menu.addItem(NSMenuItem.separator())
-
-		for themeName in ArticleThemesManager.shared.themeNames {
-			menu.addItem(NSMenuItem(title: themeName, action: nil, keyEquivalent: ""))
+		for menuItem in ArticleThemesManager.shared.makeArticleThemeMenuItems() {
+			menu.addItem(menuItem)
 		}
 
-		articleThemePopup.selectItem(withTitle: ArticleThemesManager.shared.currentThemeName)
+		articleThemePopup.selectItem(at: articleThemePopup.indexOfItem(withRepresentedObject: ArticleThemesManager.shared.currentThemeName))
 		if articleThemePopup.indexOfSelectedItem == -1 {
-			articleThemePopup.selectItem(withTitle: ArticleTheme.defaultTheme.name)
+			articleThemePopup.selectItem(at: articleThemePopup.indexOfItem(withRepresentedObject: AppDefaults.defaultThemeName))
 		}
 	}
 }

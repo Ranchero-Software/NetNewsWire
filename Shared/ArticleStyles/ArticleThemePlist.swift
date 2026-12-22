@@ -9,6 +9,7 @@
 import Foundation
 
 public struct ArticleThemePlist: Codable, Equatable, Sendable {
+	/// Shown in theme menus and lists.
 	public let name: String
 	public let themeIdentifier: String
 	public let creatorHomePage: String
@@ -23,5 +24,12 @@ public struct ArticleThemePlist: Codable, Equatable, Sendable {
 		case creatorName = "CreatorName"
 		case version = "Version"
 		case grayscaleIcon = "grayscaleIcon"
+	}
+
+	private static let filename = "Info.plist"
+
+	init(themeURL: URL) throws {
+		let data = try Data(contentsOf: themeURL.appendingPathComponent(Self.filename))
+		self = try PropertyListDecoder().decode(ArticleThemePlist.self, from: data)
 	}
 }

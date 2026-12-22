@@ -73,21 +73,20 @@ final class ArticleThemesManager: NSObject, NSFilePresenter, Sendable {
 		}
 	}
 
+	/// Sorted by display name.
 	var themeNames: [String] {
-		get {
-			state.withLock { $0.themeNames }
-		}
-		set {
-			state.withLock { $0.themeNames = newValue }
-			NotificationCenter.default.postOnMainThread(name: .ArticleThemeNamesDidChangeNotification, object: self)
-		}
+		state.withLock { $0.themeNames }
 	}
 
 	private struct State {
 		var currentTheme = ArticleTheme.defaultTheme
 		var themeNames = [AppDefaults.defaultThemeName]
+		var displayNames = [AppDefaults.defaultThemeName: ArticleTheme.defaultThemeDisplayName]
 	}
 	private let state = Mutex(State())
+
+	/// The old default theme. Existing users who were using Default switch to it once.
+	private static let evergreenThemeName = "Evergreen"
 
 	@MainActor private var didStart = false
 
@@ -113,6 +112,7 @@ final class ArticleThemesManager: NSObject, NSFilePresenter, Sendable {
 		}
 		didStart = true
 
+		switchDefaultThemeToEvergreenIfNeeded()
 		updateThemeNames()
 		updateCurrentTheme()
 
@@ -141,6 +141,10 @@ final class ArticleThemesManager: NSObject, NSFilePresenter, Sendable {
 		}
 
 		try FileManager.default.copyItem(atPath: filename, toPath: toFilename)
+	}
+
+	func displayName(forThemeName themeName: String) -> String {
+		state.withLock { $0.displayNames[themeName] } ?? themeName
 	}
 
 	func articleThemeWithThemeName(_ themeName: String) -> ArticleTheme? {
@@ -179,22 +183,49 @@ final class ArticleThemesManager: NSObject, NSFilePresenter, Sendable {
 
 private extension ArticleThemesManager {
 
-	func updateThemeNames() {
-		let appThemeFilenames = Bundle.main.paths(forResourcesOfType: ArticleTheme.nnwThemeSuffix, inDirectory: nil)
-		let appThemeNames = Set(appThemeFilenames.map { ArticleTheme.themeNameForPath($0) })
+	func switchDefaultThemeToEvergreenIfNeeded() {
+		guard !AppDefaults.didSwitchDefaultThemeToEvergreen else {
+			return
+		}
+		AppDefaults.didSwitchDefaultThemeToEvergreen = true
 
-		let installedThemeNames = Set(allThemePaths(folderPath).map { ArticleTheme.themeNameForPath($0) })
-
-		let allThemeNames = appThemeNames.union(installedThemeNames)
-
-		let sortedThemeNames = allThemeNames.sorted(by: { $0.compare($1, options: .caseInsensitive) == .orderedAscending })
-		if sortedThemeNames != themeNames {
-			themeNames = sortedThemeNames
+		if !AppDefaults.isFirstRun && currentThemeName == AppDefaults.defaultThemeName {
+			AppDefaults.currentThemeName = Self.evergreenThemeName
 		}
 	}
 
-	func defaultArticleTheme() -> ArticleTheme {
-		articleThemeWithThemeName(AppDefaults.defaultThemeName)!
+	func updateThemeNames() {
+		var displayNames = [String: String]()
+
+		func addDisplayName(themePath: String, isAppTheme: Bool) {
+			let themeName = ArticleTheme.themeNameForPath(themePath)
+			let info = try? ArticleThemePlist(themeURL: URL(fileURLWithPath: themePath))
+			displayNames[themeName] = ArticleTheme.displayName(themeName: themeName, info: info, isAppTheme: isAppTheme)
+		}
+
+		// App themes come last because they take precedence over installed themes with the same name.
+		for themePath in allThemePaths(folderPath) {
+			addDisplayName(themePath: themePath, isAppTheme: false)
+		}
+		for themePath in Bundle.main.paths(forResourcesOfType: ArticleTheme.nnwThemeSuffix, inDirectory: nil) {
+			addDisplayName(themePath: themePath, isAppTheme: true)
+		}
+
+		let sortedThemeNames = displayNames.keys.sorted { themeName1, themeName2 in
+			displayNames[themeName1, default: themeName1].compare(displayNames[themeName2, default: themeName2], options: .caseInsensitive) == .orderedAscending
+		}
+
+		let didChange = state.withLock { state in
+			guard sortedThemeNames != state.themeNames || displayNames != state.displayNames else {
+				return false
+			}
+			state.themeNames = sortedThemeNames
+			state.displayNames = displayNames
+			return true
+		}
+		if didChange {
+			NotificationCenter.default.postOnMainThread(name: .ArticleThemeNamesDidChangeNotification, object: self)
+		}
 	}
 
 	func updateCurrentTheme() {
@@ -206,7 +237,7 @@ private extension ArticleThemesManager {
 
 		var articleTheme = articleThemeWithThemeName(themeName)
 		if articleTheme == nil {
-			articleTheme = defaultArticleTheme()
+			articleTheme = ArticleTheme.defaultTheme
 			currentThemeName = AppDefaults.defaultThemeName
 		}
 

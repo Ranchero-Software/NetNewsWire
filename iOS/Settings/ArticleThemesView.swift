@@ -92,7 +92,7 @@ private extension ArticleThemesView {
 			ArticleThemesManager.shared.currentThemeName = themeName
 		} label: {
 			HStack {
-				Text(themeName)
+				Text(model.displayName(forThemeName: themeName))
 					.foregroundStyle(Color.primary)
 				Spacer()
 				if isCurrentTheme {
@@ -114,7 +114,7 @@ private extension ArticleThemesView {
 
 	func deleteThemeMessage(_ themeName: String) -> String {
 		let localizedMessageText = NSLocalizedString("Are you sure you want to delete the theme “%@”?", comment: "Delete Theme Message")
-		return NSString.localizedStringWithFormat(localizedMessageText as NSString, themeName) as String
+		return NSString.localizedStringWithFormat(localizedMessageText as NSString, model.displayName(forThemeName: themeName)) as String
 	}
 
 	func importThemeFile(_ url: URL) {
@@ -138,8 +138,9 @@ private extension ArticleThemesView {
 /// Tracks the installed themes and the current theme, updating when they change.
 @MainActor @Observable final class ArticleThemesModel {
 
-	let defaultThemeName = ArticleTheme.defaultTheme.name
-	private(set) var currentThemeName = ArticleTheme.defaultTheme.name
+	let defaultThemeName = AppDefaults.defaultThemeName
+	private(set) var currentThemeName = AppDefaults.defaultThemeName
+	private(set) var currentThemeDisplayName = ArticleTheme.defaultThemeDisplayName
 	private(set) var installedThemeNames = [String]()
 	/// Themes that came with the app can’t be deleted.
 	private(set) var deletableThemeNames = Set<String>()
@@ -158,6 +159,10 @@ private extension ArticleThemesView {
 	@objc func handleArticleThemeNamesDidChange(_ notification: Notification) {
 		update()
 	}
+
+	func displayName(forThemeName themeName: String) -> String {
+		ArticleThemesManager.shared.displayName(forThemeName: themeName)
+	}
 }
 
 private extension ArticleThemesModel {
@@ -168,6 +173,7 @@ private extension ArticleThemesModel {
 
 		let themeName = ArticleThemesManager.shared.currentThemeName
 		currentThemeName = installedThemeNames.contains(themeName) ? themeName : defaultThemeName
+		currentThemeDisplayName = displayName(forThemeName: currentThemeName)
 
 		deletableThemeNames = Set(themeNames.filter { themeName in
 			guard let theme = ArticleThemesManager.shared.articleThemeWithThemeName(themeName) else {
