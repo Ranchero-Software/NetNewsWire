@@ -14,6 +14,7 @@ final class SidebarTableRowView: MutedSelectionTableRowView {
 	override func didAddSubview(_ subview: NSView) {
 		super.didAddSubview(subview)
 		updateSystemSelectionVisibility()
+		updateCellSelection()
 	}
 
 	override func layout() {
@@ -24,6 +25,7 @@ final class SidebarTableRowView: MutedSelectionTableRowView {
 	override func updateSelection() {
 		super.updateSelection()
 		updateSystemSelectionVisibility()
+		updateCellSelection()
 	}
 }
 
@@ -33,6 +35,13 @@ private extension SidebarTableRowView {
 		let isSystemSelectionHidden = usesMutedSelection
 		for case let effectView as NSVisualEffectView in subviews where effectView.isHidden != isSystemSelectionHidden {
 			effectView.isHidden = isSystemSelectionHidden
+		}
+	}
+
+	/// Selected cells show their titles in bold.
+	func updateCellSelection() {
+		for case let cell as SidebarCell in subviews {
+			cell.isSelected = isSelected
 		}
 	}
 }
