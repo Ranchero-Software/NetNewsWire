@@ -731,7 +731,7 @@ private struct SidebarColors {
 	@MainActor static let solidGray = NSColor.dynamicGray(light: 241, dark: 26)
 
 	/// The app’s own blue, not the system accent color, over white 248 at 12% in light mode and over white 28 at 10% in dark mode.
-	@MainActor static let niceBlue = NSColor.dynamicColor(light: NSColor(srgbRed: 219 / maximumComponent, green: 231 / maximumComponent, blue: 247 / maximumComponent, alpha: 1), dark: NSColor(srgbRed: 35 / maximumComponent, green: 41 / maximumComponent, blue: 50 / maximumComponent, alpha: 1))
+	@MainActor static let niceBlue = NSColor.dynamicColor(light: NSColor(srgbRed: 219 / maximumComponent, green: 231 / maximumComponent, blue: 247 / maximumComponent, alpha: 1), dark: NSColor(srgbRed: 36 / maximumComponent, green: 47 / maximumComponent, blue: 68 / maximumComponent, alpha: 1))
 
 	@MainActor static let slate = NSColor.dynamicColor(light: NSColor(srgbRed: 200 / maximumComponent, green: 208 / maximumComponent, blue: 221 / maximumComponent, alpha: 1), dark: NSColor(srgbRed: 44 / maximumComponent, green: 54 / maximumComponent, blue: 70 / maximumComponent, alpha: 1))
 
