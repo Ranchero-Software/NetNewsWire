@@ -626,6 +626,7 @@ private extension MainWindowToolbarView {
 
 		for (item, button) in buttonsByItem {
 			button.possibleLabels = item.labels
+			button.possibleTextOnlyLabels = item.textOnlyLabels
 			addSubview(button)
 		}
 		overflowButton.makePullDownMenu = { [weak self] in

@@ -112,6 +112,24 @@ enum MainWindowToolbarItem: String, CaseIterable, Sendable {
 		}
 	}
 
+	/// Labels shown only in Text Only, where there’s no image to show the button’s state.
+	var textOnlyLabels: [String] {
+		switch self {
+		case .readArticlesFilter:
+			[Self.readArticlesFilterOnLabel, Self.readArticlesFilterOffLabel]
+		default:
+			[]
+		}
+	}
+
+	static var readArticlesFilterOnLabel: String {
+		NSLocalizedString("Read Articles Filter: On", comment: "Read Articles Filter: On")
+	}
+
+	static var readArticlesFilterOffLabel: String {
+		NSLocalizedString("Read Articles Filter: Off", comment: "Read Articles Filter: Off")
+	}
+
 	static var markUnreadLabel: String {
 		NSLocalizedString("Mark Unread", comment: "command")
 	}

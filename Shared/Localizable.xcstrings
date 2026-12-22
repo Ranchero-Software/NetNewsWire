@@ -1228,6 +1228,12 @@
     "Read Articles Filter" : {
       "comment" : "Read Articles Filter"
     },
+    "Read Articles Filter: Off" : {
+      "comment" : "Read Articles Filter: Off"
+    },
+    "Read Articles Filter: On" : {
+      "comment" : "Read Articles Filter: On"
+    },
     "Read Content Deleted" : {
       "comment" : "Cleanup stat row label"
     },

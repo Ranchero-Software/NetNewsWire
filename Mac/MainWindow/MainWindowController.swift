@@ -1469,6 +1469,7 @@ private extension MainWindowController {
 			if let button = item as? MainWindowToolbarButton {
 				button.toolTip = hideCommand
 				button.image = Assets.Images.filterInactive
+				button.textOnlyLabel = MainWindowToolbarItem.readArticlesFilterOffLabel
 				button.isToggledOn = false
 			}
 			return false
@@ -1479,6 +1480,7 @@ private extension MainWindowController {
 			if let button = item as? MainWindowToolbarButton {
 				button.toolTip = showCommand
 				button.image = Assets.Images.filterActive
+				button.textOnlyLabel = MainWindowToolbarItem.readArticlesFilterOnLabel
 				button.isToggledOn = true
 			}
 		} else {
@@ -1486,6 +1488,7 @@ private extension MainWindowController {
 			if let button = item as? MainWindowToolbarButton {
 				button.toolTip = hideCommand
 				button.image = Assets.Images.filterInactive
+				button.textOnlyLabel = MainWindowToolbarItem.readArticlesFilterOffLabel
 				button.isToggledOn = false
 			}
 		}

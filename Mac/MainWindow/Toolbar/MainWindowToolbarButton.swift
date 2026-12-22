@@ -51,8 +51,24 @@ class MainWindowToolbarButton: NSButton, NSValidatedUserInterfaceItem {
 		}
 	}
 
+	/// Shown in place of `label` in Text Only, for a button whose state its image shows otherwise, such as Read Articles Filter.
+	var textOnlyLabel: String? {
+		didSet {
+			if textOnlyLabel != oldValue {
+				labelDidChange()
+			}
+		}
+	}
+
 	/// Every label the button may show. Its width comes from the widest, so it doesn’t change when its label does.
 	var possibleLabels = [String]() {
+		didSet {
+			superview?.needsLayout = true
+		}
+	}
+
+	/// Every `textOnlyLabel` the button may show, counted in its width only in Text Only.
+	var possibleTextOnlyLabels = [String]() {
 		didSet {
 			superview?.needsLayout = true
 		}
@@ -102,7 +118,7 @@ class MainWindowToolbarButton: NSButton, NSValidatedUserInterfaceItem {
 	/// The width the widest of its labels needs, the same whether or not it’s hidden, so the button doesn’t change width.
 	var labelWidth: CGFloat {
 		let attributes: [NSAttributedString.Key: Any] = [.font: currentLabelFont]
-		let textWidth = (possibleLabels + [label]).map { ($0 as NSString).size(withAttributes: attributes).width }.max() ?? 0
+		let textWidth = (possibleLabels + [label] + currentPossibleTextOnlyLabels).map { ($0 as NSString).size(withAttributes: attributes).width }.max() ?? 0
 		let imageWidth = displayMode == .textOnly ? labelTrailingImage?.size.width ?? 0 : 0
 		return (textWidth + imageWidth).rounded(.up)
 	}
@@ -191,6 +207,20 @@ private extension MainWindowToolbarButton {
 		}
 	}
 
+	var displayedLabel: String {
+		if displayMode == .textOnly, let textOnlyLabel {
+			return textOnlyLabel
+		}
+		return label
+	}
+
+	var currentPossibleTextOnlyLabels: [String] {
+		guard displayMode == .textOnly else {
+			return []
+		}
+		return possibleTextOnlyLabels + [textOnlyLabel].compactMap { $0 }
+	}
+
 	var currentLabelFont: NSFont {
 		displayMode == .iconAndText ? Self.smallLabelFont : Self.labelFont
 	}
@@ -216,9 +246,10 @@ private extension MainWindowToolbarButton {
 		}
 		let paragraphStyle = NSMutableParagraphStyle()
 		paragraphStyle.lineBreakMode = .byTruncatingTail
-		paragraphStyle.alignment = .center
+		// Leading-aligned, so each state’s Text Only label starts at the same x.
+		paragraphStyle.alignment = currentPossibleTextOnlyLabels.isEmpty ? .center : .natural
 		let attributes: [NSAttributedString.Key: Any] = [.font: currentLabelFont, .foregroundColor: labelColor, .paragraphStyle: paragraphStyle]
-		attributedTitle = NSAttributedString(string: isLabelHidden ? "" : label, attributes: attributes)
+		attributedTitle = NSAttributedString(string: isLabelHidden ? "" : displayedLabel, attributes: attributes)
 	}
 
 	func labelDidChange() {
@@ -227,7 +258,7 @@ private extension MainWindowToolbarButton {
 		}
 		updateContent()
 		// Only a label outside `possibleLabels` can change the button’s width.
-		if !possibleLabels.contains(label) {
+		if !(possibleLabels + currentPossibleTextOnlyLabels).contains(displayedLabel) {
 			superview?.needsLayout = true
 		}
 	}
