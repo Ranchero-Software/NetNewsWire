@@ -249,6 +249,7 @@ final class MainWindowToolbarView: NSView, NSMenuItemValidation {
 		// A full-height sidebar shows through, with no fill or bottom line.
 		let sidebarWidth = fullHeightSidebarWidth
 		let toolbarRect = NSRect(x: bounds.minX + sidebarWidth, y: bounds.minY, width: bounds.width - sidebarWidth, height: bounds.height)
+		let isMain = window?.isMainWindow ?? false
 		switch AppDefaults.toolbarBackground {
 		case .translucent:
 			// The material view draws it.
@@ -259,10 +260,12 @@ final class MainWindowToolbarView: NSView, NSMenuItemValidation {
 		case .gradient:
 			// Toward the bottom: down in a flipped view, up otherwise.
 			let angle: CGFloat = isFlipped ? 90 : -90
-			NSGradient(starting: ToolbarColors.gradientTop, ending: ToolbarColors.gradientBottom)?.draw(in: toolbarRect, angle: angle)
+			NSGradient(starting: ToolbarColors.gradientTop(isMain: isMain), ending: ToolbarColors.gradientBottom(isMain: isMain))?.draw(in: toolbarRect, angle: angle)
+			ToolbarColors.gradientTopHighlight.setFill()
+			NSRect(x: toolbarRect.minX, y: bounds.maxY - hairlineThickness, width: toolbarRect.width, height: hairlineThickness).fill(using: .sourceOver)
 		}
 
-		ToolbarColors.bottomLine(for: AppDefaults.toolbarBackground).setFill()
+		ToolbarColors.bottomLine(for: AppDefaults.toolbarBackground, isMain: isMain).setFill()
 		// Blended, since the system separator color is translucent.
 		NSRect(x: toolbarRect.minX, y: bounds.minY, width: toolbarRect.width, height: hairlineThickness).fill(using: .sourceOver)
 
@@ -342,10 +345,13 @@ final class MainWindowToolbarView: NSView, NSMenuItemValidation {
 
 	@objc func handleWindowDidBecomeMain(_ notification: Notification) {
 		updateTitleColor()
+		// The gradient background flattens when the window isn’t main.
+		needsDisplay = true
 	}
 
 	@objc func handleWindowDidResignMain(_ notification: Notification) {
 		updateTitleColor()
+		needsDisplay = true
 	}
 
 	@objc func handleWindowDidUpdate(_ notification: Notification) {
@@ -390,20 +396,35 @@ final class MainWindowToolbarView: NSView, NSMenuItemValidation {
 private struct ToolbarColors {
 
 	@MainActor static let solidBottomLine = NSColor.dynamicGray(light: 224, dark: 10)
-	@MainActor static let gradientBottomLine = NSColor.dynamicGray(light: 176, dark: 10)
 	@MainActor static let solid = NSColor.dynamicColor(light: NSColor(srgbRed: 246 / 255, green: 248 / 255, blue: 249 / 255, alpha: 1), dark: NSColor(srgbRed: 71 / 255, green: 73 / 255, blue: 76 / 255, alpha: 1))
-	@MainActor static let gradientTop = NSColor.dynamicGray(light: 233, dark: 48)
-	@MainActor static let gradientBottom = NSColor.dynamicGray(light: 216, dark: 36)
+
+	// The gradient evokes the unified title bar and toolbar of Mac OS X before Yosemite, which went nearly flat when the window wasn’t main.
+	@MainActor static let mainGradientTop = NSColor.dynamicGray(light: 236, dark: 48)
+	@MainActor static let mainGradientBottom = NSColor.dynamicGray(light: 206, dark: 36)
+	@MainActor static let mainGradientBottomLine = NSColor.dynamicGray(light: 168, dark: 10)
+	@MainActor static let nonMainGradientTop = NSColor.dynamicGray(light: 246, dark: 48)
+	@MainActor static let nonMainGradientBottom = NSColor.dynamicGray(light: 236, dark: 36)
+	@MainActor static let nonMainGradientBottomLine = NSColor.dynamicGray(light: 196, dark: 10)
+	/// Along the window’s top edge, as if lit from above.
+	@MainActor static let gradientTopHighlight = NSColor.dynamicColor(light: NSColor(white: 250 / 255, alpha: 1), dark: .clear)
+
+	@MainActor static func gradientTop(isMain: Bool) -> NSColor {
+		isMain ? mainGradientTop : nonMainGradientTop
+	}
+
+	@MainActor static func gradientBottom(isMain: Bool) -> NSColor {
+		isMain ? mainGradientBottom : nonMainGradientBottom
+	}
 
 	/// Darker than the fill just above it: the system separator over the material, darker still under the gradient’s darker bottom.
-	@MainActor static func bottomLine(for background: ToolbarBackground) -> NSColor {
+	@MainActor static func bottomLine(for background: ToolbarBackground, isMain: Bool) -> NSColor {
 		switch background {
 		case .translucent:
 			.separatorColor
 		case .solid:
 			solidBottomLine
 		case .gradient:
-			gradientBottomLine
+			isMain ? mainGradientBottomLine : nonMainGradientBottomLine
 		}
 	}
 }
