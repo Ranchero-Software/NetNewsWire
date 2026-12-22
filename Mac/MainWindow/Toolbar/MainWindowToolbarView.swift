@@ -390,7 +390,7 @@ final class MainWindowToolbarView: NSView, NSMenuItemValidation {
 private struct ToolbarColors {
 
 	@MainActor static let solidBottomLine = NSColor.dynamicGray(light: 224, dark: 10)
-	@MainActor static let gradientBottomLine = NSColor.dynamicGray(light: 192, dark: 10)
+	@MainActor static let gradientBottomLine = NSColor.dynamicGray(light: 176, dark: 10)
 	@MainActor static let solid = NSColor.dynamicColor(light: NSColor(srgbRed: 246 / 255, green: 248 / 255, blue: 249 / 255, alpha: 1), dark: NSColor(srgbRed: 71 / 255, green: 73 / 255, blue: 76 / 255, alpha: 1))
 	@MainActor static let gradientTop = NSColor.dynamicGray(light: 233, dark: 48)
 	@MainActor static let gradientBottom = NSColor.dynamicGray(light: 216, dark: 36)
