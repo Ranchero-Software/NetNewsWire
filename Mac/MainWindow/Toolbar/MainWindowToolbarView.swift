@@ -24,7 +24,7 @@ final class MainWindowToolbarView: NSView, NSMenuItemValidation {
 		AppDefaults.toolbarDisplayMode == .iconAndText ? iconAndTextHeight : iconOnlyHeight
 	}
 
-	let searchField = NSSearchField()
+	let searchField = MainWindowToolbarSearchField()
 
 	/// The sidebar divider’s x position in this view’s coordinates, or nil when the sidebar is collapsed.
 	var sidebarDividerPosition: CGFloat? {
