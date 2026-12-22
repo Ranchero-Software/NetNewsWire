@@ -38,6 +38,12 @@ final class MainWindowContentViewController: NSViewController {
 	private var splitViewBottomToStatusBarConstraint: NSLayoutConstraint?
 	private var splitViewBottomToEdgeConstraint: NSLayoutConstraint?
 
+	/// The split view extends under a translucent toolbar, so content scrolls under it, and under both bars
+	/// next to a full-height sidebar, so the sidebar itself shows through.
+	static var extendsSplitViewUnderToolbar: Bool {
+		AppDefaults.toolbarBackground == .translucent || AppDefaults.fullHeightSidebar
+	}
+
 	override func loadView() {
 		view = NSView()
 
@@ -126,12 +132,6 @@ private extension MainWindowContentViewController {
 		updateSplitViewExtent()
 	}
 
-	/// The split view extends under a translucent toolbar, so content scrolls under it, and under both bars
-	/// next to a full-height sidebar, so the sidebar itself shows through.
-	var extendsSplitViewUnderToolbar: Bool {
-		AppDefaults.toolbarBackground == .translucent || AppDefaults.fullHeightSidebar
-	}
-
 	var extendsSplitViewUnderStatusBar: Bool {
 		!isStatusBarHidden && AppDefaults.fullHeightSidebar
 	}
@@ -143,7 +143,7 @@ private extension MainWindowContentViewController {
 		splitViewBottomToStatusBarConstraint?.isActive = false
 		splitViewBottomToEdgeConstraint?.isActive = false
 
-		let topConstraint = extendsSplitViewUnderToolbar ? splitViewTopToEdgeConstraint : splitViewTopToToolbarConstraint
+		let topConstraint = Self.extendsSplitViewUnderToolbar ? splitViewTopToEdgeConstraint : splitViewTopToToolbarConstraint
 		topConstraint?.isActive = true
 		let bottomConstraint = isStatusBarHidden || extendsSplitViewUnderStatusBar ? splitViewBottomToEdgeConstraint : splitViewBottomToStatusBarConstraint
 		bottomConstraint?.isActive = true
@@ -160,7 +160,7 @@ private extension MainWindowContentViewController {
 		let additionalInsets = splitView.additionalSafeAreaInsets
 		let systemTopInset = splitView.safeAreaInsets.top - additionalInsets.top
 		let systemBottomInset = splitView.safeAreaInsets.bottom - additionalInsets.bottom
-		let topInset = extendsSplitViewUnderToolbar ? max(0, toolbarView.frame.height - systemTopInset) : 0
+		let topInset = Self.extendsSplitViewUnderToolbar ? max(0, toolbarView.frame.height - systemTopInset) : 0
 		let bottomInset = extendsSplitViewUnderStatusBar ? max(0, statusBarView.frame.height - systemBottomInset) : 0
 		let updatedInsets = NSEdgeInsets(top: topInset, left: 0, bottom: bottomInset, right: 0)
 		if additionalInsets != updatedInsets {

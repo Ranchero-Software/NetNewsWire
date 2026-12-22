@@ -87,8 +87,7 @@ extension Notification.Name {
 	private static let extraLargeRowHeight: CGFloat = 36
 	private static let extraExtraLargeRowHeight: CGFloat = 42
 	private let keyboardDelegate = SidebarKeyboardDelegate()
-	private var scrollViewTopToSafeAreaConstraint: NSLayoutConstraint?
-	private var scrollViewTopToEdgeConstraint: NSLayoutConstraint?
+	private var scrollViewTopConstraint: NSLayoutConstraint?
 	// Opaque, over the split view’s translucent sidebar material. Hidden for the System background.
 	private let backgroundView = NSBox()
 	private static let grayUnreadFeedIcon = IconImage(Assets.Images.unreadFeed.image, isSymbol: true, isBackgroundSuppressed: true, preferredColor: TimelineUnreadIndicator.grayColor)
@@ -112,10 +111,12 @@ extension Notification.Name {
 			progressView.bottomConstraint = safeAreaBottomConstraint
 		}
 		if let scrollView, let scrollViewTopConstraint {
-			scrollViewTopToSafeAreaConstraint = safeAreaConstraints[ObjectIdentifier(scrollViewTopConstraint)]
-			scrollViewTopToEdgeConstraint = scrollView.topAnchor.constraint(equalTo: view.topAnchor)
+			safeAreaConstraints[ObjectIdentifier(scrollViewTopConstraint)]?.isActive = false
+			let topConstraint = scrollView.topAnchor.constraint(equalTo: view.topAnchor)
+			topConstraint.isActive = true
+			self.scrollViewTopConstraint = topConstraint
 		}
-		updateScrollViewTop()
+		updateScrollViewInsets()
 		// After the safe area constraints move, since the background fills the whole view.
 		addBackgroundView()
 		updateBackgroundView()
@@ -259,7 +260,7 @@ extension Notification.Name {
 	}
 
 	@objc func handleToolbarBackgroundDidChange(_ notification: Notification) {
-		updateScrollViewTop()
+		updateScrollViewInsets()
 	}
 
 	@objc func handleFullHeightSidebarDidChange(_ notification: Notification) {
@@ -779,48 +780,35 @@ private extension SidebarViewController {
 		progressView?.appearance = appearance
 	}
 
-	/// Under a translucent toolbar, the outline starts at the top and scrolls under it.
-	func updateScrollViewTop() {
-		let scrollsUnderToolbar = AppDefaults.toolbarBackground == .translucent
-		// Deactivate before activating so the two never conflict.
-		(scrollsUnderToolbar ? scrollViewTopToSafeAreaConstraint : scrollViewTopToEdgeConstraint)?.isActive = false
-		(scrollsUnderToolbar ? scrollViewTopToEdgeConstraint : scrollViewTopToSafeAreaConstraint)?.isActive = true
-		updateScrollViewInsets()
-	}
-
-	/// The system blurs sidebar content under the top safe area, which includes the window’s transparent title bar,
-	/// as if a system toolbar were there. Under a translucent toolbar, the sidebar cancels its top safe area so the content
-	/// shows through the toolbar’s material, and its scroll view insets the rows for the toolbar itself.
-	/// A full-height sidebar has no toolbar material over it, so it keeps the system blur.
+	/// The sidebar’s rows stop at the toolbar’s bottom edge, with nothing blurred or showing through above it, whatever the toolbar
+	/// background. The system blurs sidebar content under the top safe area, so the sidebar cancels it, and the scroll view starts
+	/// below the toolbar, which is also where a full-height sidebar’s toolbar would end.
 	func updateScrollViewInsets() {
 		guard let scrollView = outlineView.enclosingScrollView else {
 			return
+		}
+		let additionalInsets = view.additionalSafeAreaInsets
+		let systemTopInset = view.safeAreaInsets.top - additionalInsets.top
+		if additionalInsets.top != -systemTopInset {
+			view.additionalSafeAreaInsets = NSEdgeInsets(top: -systemTopInset, left: 0, bottom: 0, right: 0)
+		}
+		let scrollViewTop = MainWindowContentViewController.extendsSplitViewUnderToolbar ? MainWindowToolbarView.height : 0
+		if let scrollViewTopConstraint, scrollViewTopConstraint.constant != scrollViewTop {
+			scrollViewTopConstraint.constant = scrollViewTop
+		}
+		scrollView.automaticallyAdjustsContentInsets = false
+		let contentInsets = NSEdgeInsets(top: Self.topContentPadding, left: 0, bottom: 0, right: 0)
+		if scrollView.contentInsets != contentInsets {
+			scrollView.contentInsets = contentInsets
 		}
 		// The scroller follows the content insets, so without this it starts below the padding above the first row.
 		let scrollerInsets = NSEdgeInsets(top: -Self.topContentPadding, left: 0, bottom: 0, right: 0)
 		if scrollView.scrollerInsets != scrollerInsets {
 			scrollView.scrollerInsets = scrollerInsets
 		}
-		let additionalInsets = view.additionalSafeAreaInsets
-		guard AppDefaults.toolbarBackground == .translucent && !AppDefaults.fullHeightSidebar else {
-			if additionalInsets.top != 0 {
-				view.additionalSafeAreaInsets = NSEdgeInsets()
-			}
-			scrollView.automaticallyAdjustsContentInsets = true
-			return
-		}
-		let systemTopInset = view.safeAreaInsets.top - additionalInsets.top
-		if additionalInsets.top != -systemTopInset {
-			view.additionalSafeAreaInsets = NSEdgeInsets(top: -systemTopInset, left: 0, bottom: 0, right: 0)
-		}
-		scrollView.automaticallyAdjustsContentInsets = false
-		let contentInsets = NSEdgeInsets(top: MainWindowToolbarView.height + Self.topContentPadding, left: 0, bottom: view.safeAreaInsets.bottom, right: 0)
-		if scrollView.contentInsets != contentInsets {
-			scrollView.contentInsets = contentInsets
-		}
 	}
 
-	/// The space a sidebar’s automatic content insets leave above the first row, past the safe area.
+	/// The space above the first row, matching what a sidebar’s automatic content insets leave.
 	static var topContentPadding: CGFloat {
 		if #available(macOS 26, *) {
 			return 10
