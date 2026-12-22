@@ -21,7 +21,9 @@ struct AboutView: View {
 				Text(verbatim: "NetNewsWire")
 					.font(.largeTitle)
 
-				CopyableText(text: "Version \(Bundle.main.versionNumber) (build \(Bundle.main.buildNumber))")
+				Text(verbatim: "\(Bundle.main.appName) \(Bundle.main.versionNumber) (build \(Bundle.main.buildNumber))")
+					.foregroundStyle(.secondary)
+					.textSelection(.enabled)
 
 				Text(verbatim: "By Brent Simmons and the NetNewsWire team")
 				Text("[netnewswire.com](https://netnewswire.com/)")
@@ -33,6 +35,7 @@ struct AboutView: View {
 						.padding(.top, 16)
 					AboutCreditView(contributorType: "Contributing Developers", contributors: [.mauriceParker, .stuartBreckenridge])
 					AboutCreditView(contributorType: "App Icon", contributors: [.bradEllis])
+					AboutCreditView(contributorType: "Miniflux Syncing", contributors: [.daveMarquard])
 					AboutCreditView(contributorType: "Feedly Syncing", contributors: [.kielGillard])
 					AboutCreditView(contributorType: "NewsBlur Syncing", contributors: [.anhDo])
 					AboutCreditView(contributorType: "Under-the-hood magic & CSS", contributors: [.nateWeaver])
@@ -66,7 +69,7 @@ struct AboutView: View {
 		}
 		.multilineTextAlignment(.center)
 		.background(Color(uiColor: .systemBackground))
-		.navigationTitle(Text(verbatim: "About NetNewsWire"))
+		.navigationBarTitleDisplayMode(.inline)
     }
 }
 

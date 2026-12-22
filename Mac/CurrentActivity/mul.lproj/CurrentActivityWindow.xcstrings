@@ -10,12 +10,6 @@
             "state" : "new",
             "value" : "Source"
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Origen"
-          }
         }
       }
     },
@@ -27,12 +21,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Activity Log"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Registro de actividad"
           }
         }
       }
@@ -46,12 +34,6 @@
             "state" : "new",
             "value" : "Error Log"
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Registro de errores"
-          }
         }
       }
     },
@@ -64,12 +46,6 @@
             "state" : "new",
             "value" : "Current Activity"
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Actividad actual"
-          }
         }
       }
     },
@@ -81,12 +57,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Activity"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Actividad"
           }
         }
       }

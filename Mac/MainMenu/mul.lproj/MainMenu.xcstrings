@@ -10,12 +10,6 @@
             "state" : "new",
             "value" : "Find"
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Buscar"
-          }
         }
       }
     },
@@ -27,12 +21,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Check for Updates…"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Buscar actualizaciones…"
           }
         }
       }
@@ -46,12 +34,6 @@
             "state" : "new",
             "value" : "Customize Toolbar…"
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Personalizar barra de herramientas…"
-          }
         }
       }
     },
@@ -62,12 +44,6 @@
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "NetNewsWire"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
             "value" : "NetNewsWire"
           }
         }
@@ -82,12 +58,6 @@
             "state" : "new",
             "value" : "Transformations"
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Transformaciones"
-          }
         }
       }
     },
@@ -99,12 +69,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Spelling"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ortografía"
           }
         }
       }
@@ -118,12 +82,6 @@
             "state" : "new",
             "value" : "Speech"
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Voz"
-          }
         }
       }
     },
@@ -135,12 +93,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Find"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Buscar"
           }
         }
       }
@@ -154,12 +106,6 @@
             "state" : "new",
             "value" : "Open in Browser"
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abrir en el navegador"
-          }
         }
       }
     },
@@ -171,12 +117,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Enter Full Screen"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Usar pantalla completa"
           }
         }
       }
@@ -190,12 +130,6 @@
             "state" : "new",
             "value" : "Quit NetNewsWire"
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Salir de NetNewsWire"
-          }
         }
       }
     },
@@ -207,12 +141,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "About NetNewsWire"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Acerca de NetNewsWire"
           }
         }
       }
@@ -226,12 +154,6 @@
             "state" : "new",
             "value" : "Edit"
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Edición"
-          }
         }
       }
     },
@@ -243,12 +165,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Redo"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rehacer"
           }
         }
       }
@@ -262,12 +178,6 @@
             "state" : "new",
             "value" : "Mark Below as Read"
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Marcar los de abajo como leídos"
-          }
         }
       }
     },
@@ -279,12 +189,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "All Unread"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Todos los no leídos"
           }
         }
       }
@@ -298,12 +202,6 @@
             "state" : "new",
             "value" : "Substitutions"
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sustituciones"
-          }
         }
       }
     },
@@ -315,12 +213,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Debug Search"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Depurar búsqueda"
           }
         }
       }
@@ -334,12 +226,6 @@
             "state" : "new",
             "value" : "Smart Copy/Paste"
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Copiar/pegar inteligente"
-          }
         }
       }
     },
@@ -351,12 +237,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Info"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Información"
           }
         }
       }
@@ -370,12 +250,6 @@
             "state" : "new",
             "value" : "Article"
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Artículo"
-          }
         }
       }
     },
@@ -387,12 +261,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Correct Spelling Automatically"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Corregir ortografía automáticamente"
           }
         }
       }
@@ -406,12 +274,6 @@
             "state" : "new",
             "value" : "Current Activity"
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Actividad actual"
-          }
         }
       }
     },
@@ -423,12 +285,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Activity Log"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Registro de actividad"
           }
         }
       }
@@ -442,12 +298,6 @@
             "state" : "new",
             "value" : "Account Stats"
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Estadísticas de cuentas"
-          }
         }
       }
     },
@@ -459,12 +309,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Window"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ventana"
           }
         }
       }
@@ -478,12 +322,6 @@
             "state" : "new",
             "value" : "Main Menu"
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Menú principal"
-          }
         }
       }
     },
@@ -495,12 +333,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Release Notes"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Notas de la versión"
           }
         }
       }
@@ -514,12 +346,6 @@
             "state" : "new",
             "value" : "Hide Read Articles"
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ocultar artículos leídos"
-          }
         }
       }
     },
@@ -531,12 +357,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "File"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Archivo"
           }
         }
       }
@@ -550,12 +370,6 @@
             "state" : "new",
             "value" : "Preferences…"
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Preferencias…"
-          }
         }
       }
     },
@@ -567,12 +381,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Use Selection for Find"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Usar selección para buscar"
           }
         }
       }
@@ -586,12 +394,6 @@
             "state" : "new",
             "value" : "Transformations"
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Transformaciones"
-          }
         }
       }
     },
@@ -603,12 +405,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Add NetNewsWire News Feed"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Añadir fuente de noticias de NetNewsWire"
           }
         }
       }
@@ -622,12 +418,6 @@
             "state" : "new",
             "value" : "Smart Links"
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Enlaces inteligentes"
-          }
         }
       }
     },
@@ -639,12 +429,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Make Lower Case"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Convertir en minúsculas"
           }
         }
       }
@@ -658,12 +442,6 @@
             "state" : "new",
             "value" : "Dinosaurs"
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dinosaurios"
-          }
         }
       }
     },
@@ -675,12 +453,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "iCloud Storage Stats"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Estadísticas de almacenamiento de iCloud"
           }
         }
       }
@@ -694,12 +466,6 @@
             "state" : "new",
             "value" : "File"
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Archivo"
-          }
         }
       }
     },
@@ -711,12 +477,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Undo"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Deshacer"
           }
         }
       }
@@ -730,12 +490,6 @@
             "state" : "new",
             "value" : "Spelling and Grammar"
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ortografía y gramática"
-          }
         }
       }
     },
@@ -747,12 +501,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Close Window"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cerrar ventana"
           }
         }
       }
@@ -766,12 +514,6 @@
             "state" : "new",
             "value" : "Hide Read Feeds"
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ocultar fuentes leídas"
-          }
         }
       }
     },
@@ -783,12 +525,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Open in Browser Inverted"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abrir en el navegador (invertido)"
           }
         }
       }
@@ -802,12 +538,6 @@
             "state" : "new",
             "value" : "Error Log"
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Registro de errores"
-          }
         }
       }
     },
@@ -819,12 +549,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Enable Web Inspector"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Activar inspector web"
           }
         }
       }
@@ -838,12 +562,6 @@
             "state" : "new",
             "value" : "Help"
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ayuda"
-          }
         }
       }
     },
@@ -855,12 +573,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Mark as Read"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Marcar como leído"
           }
         }
       }
@@ -874,12 +586,6 @@
             "state" : "new",
             "value" : "Substitutions"
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sustituciones"
-          }
         }
       }
     },
@@ -891,12 +597,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "NetNewsWire Help"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ayuda de NetNewsWire"
           }
         }
       }
@@ -910,12 +610,6 @@
             "state" : "new",
             "value" : "Copy External URL"
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Copiar URL externa"
-          }
         }
       }
     },
@@ -927,12 +621,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Go"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ir"
           }
         }
       }
@@ -946,12 +634,6 @@
             "state" : "new",
             "value" : "Paste"
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pegar"
-          }
         }
       }
     },
@@ -963,12 +645,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Test Crash Reporter Window"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Probar ventana de informe de fallos"
           }
         }
       }
@@ -982,12 +658,6 @@
             "state" : "new",
             "value" : "Force Crash"
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Forzar fallo"
-          }
         }
       }
     },
@@ -999,12 +669,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "View"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Visualización"
           }
         }
       }
@@ -1018,12 +682,6 @@
             "state" : "new",
             "value" : "Mark All as Read"
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Marcar todos como leídos"
-          }
         }
       }
     },
@@ -1035,12 +693,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Show Spelling and Grammar"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mostrar ortografía y gramática"
           }
         }
       }
@@ -1054,12 +706,6 @@
             "state" : "new",
             "value" : "Text Replacement"
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reemplazar texto"
-          }
         }
       }
     },
@@ -1071,12 +717,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Smart Quotes"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Comillas tipográficas"
           }
         }
       }
@@ -1090,12 +730,6 @@
             "state" : "new",
             "value" : "View"
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Visualización"
-          }
         }
       }
     },
@@ -1107,12 +741,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Check Document Now"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Comprobar documento ahora"
           }
         }
       }
@@ -1126,12 +754,6 @@
             "state" : "new",
             "value" : "Services"
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Servicios"
-          }
         }
       }
     },
@@ -1143,12 +765,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Import NNW 3 Subscriptions…"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Importar suscripciones de NNW 3…"
           }
         }
       }
@@ -1162,12 +778,6 @@
             "state" : "new",
             "value" : "Ascending"
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ascendente"
-          }
         }
       }
     },
@@ -1179,12 +789,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Clean Up Articles"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Limpiar artículos"
           }
         }
       }
@@ -1198,12 +802,6 @@
             "state" : "new",
             "value" : "Show All"
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mostrar todo"
-          }
         }
       }
     },
@@ -1215,12 +813,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "How To Support NetNewsWire"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cómo apoyar a NetNewsWire"
           }
         }
       }
@@ -1234,12 +826,6 @@
             "state" : "new",
             "value" : "Show Sidebar"
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mostrar barra lateral"
-          }
         }
       }
     },
@@ -1251,12 +837,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Today"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hoy"
           }
         }
       }
@@ -1270,12 +850,6 @@
             "state" : "new",
             "value" : "Bring All to Front"
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Traer todo al frente"
-          }
         }
       }
     },
@@ -1288,29 +862,17 @@
             "state" : "new",
             "value" : "Main Window"
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ventana principal"
-          }
         }
       }
     },
     "m0T-w3-neT.title" : {
-      "comment" : "Class = \"NSMenuItem\"; title = \"Show iCloud Drive Missing Alert\"; ObjectID = \"m0T-w3-neT\";",
+      "comment" : "Class = \"NSMenuItem\"; title = \"Show iCloud Unavailable Alert\"; ObjectID = \"m0T-w3-neT\";",
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Show iCloud Drive Missing Alert"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mostrar alerta de iCloud Drive no disponible"
+            "value" : "Show iCloud Unavailable Alert"
           }
         }
       }
@@ -1324,12 +886,6 @@
             "state" : "new",
             "value" : "Bug Tracker"
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Seguimiento de errores"
-          }
         }
       }
     },
@@ -1341,12 +897,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Check Grammar With Spelling"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Comprobar gramática con la ortografía"
           }
         }
       }
@@ -1360,12 +910,6 @@
             "state" : "new",
             "value" : "Article Search…"
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Buscar artículos…"
-          }
         }
       }
     },
@@ -1377,12 +921,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Sort Articles By"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ordenar artículos por"
           }
         }
       }
@@ -1396,12 +934,6 @@
             "state" : "new",
             "value" : "Services"
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Servicios"
-          }
         }
       }
     },
@@ -1413,12 +945,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Debug"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Depuración"
           }
         }
       }
@@ -1432,29 +958,17 @@
             "state" : "new",
             "value" : "Go"
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ir"
-          }
         }
       }
     },
     "OKC-FV-V33.title" : {
-      "comment" : "Class = \"NSMenuItem\"; title = \"Discourse Forum\"; ObjectID = \"OKC-FV-V33\";",
+      "comment" : "Class = \"NSMenuItem\"; title = \"NetNewsWire Forum\"; ObjectID = \"OKC-FV-V33\";",
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Discourse Forum"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Foro de Discourse"
+            "value" : "NetNewsWire Forum"
           }
         }
       }
@@ -1468,12 +982,6 @@
             "state" : "new",
             "value" : "Sort Articles By"
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ordenar artículos por"
-          }
         }
       }
     },
@@ -1485,12 +993,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Hide NetNewsWire"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ocultar NetNewsWire"
           }
         }
       }
@@ -1504,12 +1006,6 @@
             "state" : "new",
             "value" : "Find Previous"
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Buscar anterior"
-          }
         }
       }
     },
@@ -1521,12 +1017,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Minimize"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Minimizar"
           }
         }
       }
@@ -1540,12 +1030,6 @@
             "state" : "new",
             "value" : "Stop Speaking"
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Detener locución"
-          }
         }
       }
     },
@@ -1557,12 +1041,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Mark Above as Read"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Marcar los de arriba como leídos"
           }
         }
       }
@@ -1576,12 +1054,6 @@
             "state" : "new",
             "value" : "Show Reader View"
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mostrar vista de lector"
-          }
         }
       }
     },
@@ -1593,12 +1065,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Delete"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Eliminar"
           }
         }
       }
@@ -1612,12 +1078,6 @@
             "state" : "new",
             "value" : "New Window"
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nueva ventana"
-          }
         }
       }
     },
@@ -1629,12 +1089,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Refresh"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Actualizar"
           }
         }
       }
@@ -1648,12 +1102,6 @@
             "state" : "new",
             "value" : "Website"
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sitio web"
-          }
         }
       }
     },
@@ -1665,12 +1113,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Next Unread"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Siguiente no leído"
           }
         }
       }
@@ -1684,12 +1126,6 @@
             "state" : "new",
             "value" : "Find Next"
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Buscar siguiente"
-          }
         }
       }
     },
@@ -1701,12 +1137,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "GitHub Repository"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Repositorio de GitHub"
           }
         }
       }
@@ -1720,12 +1150,6 @@
             "state" : "new",
             "value" : "Copy Article URL"
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Copiar URL del artículo"
-          }
         }
       }
     },
@@ -1738,12 +1162,6 @@
             "state" : "new",
             "value" : "Open Application Support Folder"
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abrir carpeta Application Support"
-          }
         }
       }
     },
@@ -1754,12 +1172,6 @@
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Zoom"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
             "value" : "Zoom"
           }
         }
@@ -1774,12 +1186,6 @@
             "state" : "new",
             "value" : "Check Spelling While Typing"
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Comprobar ortografía al escribir"
-          }
         }
       }
     },
@@ -1791,12 +1197,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Smart Dashes"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Guiones inteligentes"
           }
         }
       }
@@ -1810,12 +1210,6 @@
             "state" : "new",
             "value" : "Import Subscriptions…"
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Importar suscripciones…"
-          }
         }
       }
     },
@@ -1827,12 +1221,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Select All"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Seleccionar todo"
           }
         }
       }
@@ -1846,11 +1234,29 @@
             "state" : "new",
             "value" : "Jump to Selection"
           }
-        },
-        "es" : {
+        }
+      }
+    },
+    "shR-mI-tm1.title" : {
+      "comment" : "Class = \"NSMenuItem\"; title = \"Share\"; ObjectID = \"shR-mI-tm1\";",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ir a la selección"
+            "state" : "new",
+            "value" : "Share"
+          }
+        }
+      }
+    },
+    "shR-sM-nu1.title" : {
+      "comment" : "Class = \"NSMenu\"; title = \"Share\"; ObjectID = \"shR-sM-nu1\";",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Share"
           }
         }
       }
@@ -1864,12 +1270,6 @@
             "state" : "new",
             "value" : "Date"
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fecha"
-          }
         }
       }
     },
@@ -1881,12 +1281,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Feed"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fuente"
           }
         }
       }
@@ -1900,12 +1294,6 @@
             "state" : "new",
             "value" : "Starred"
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Destacados"
-          }
         }
       }
     },
@@ -1917,12 +1305,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Title"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Título"
           }
         }
       }
@@ -1936,12 +1318,6 @@
             "state" : "new",
             "value" : "Unread"
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No leídos"
-          }
         }
       }
     },
@@ -1953,12 +1329,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Show Toolbar"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mostrar barra de herramientas"
           }
         }
       }
@@ -1996,11 +1366,17 @@
             "state" : "new",
             "value" : "Window"
           }
-        },
-        "es" : {
+        }
+      }
+    },
+    "TgL-mK-7pQ.title" : {
+      "comment" : "Class = \"NSMenuItem\"; title = \"Themes Gallery\"; ObjectID = \"TgL-mK-7pQ\";",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ventana"
+            "state" : "new",
+            "value" : "Themes Gallery"
           }
         }
       }
@@ -2014,12 +1390,6 @@
             "state" : "new",
             "value" : "Descending"
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Descendente"
-          }
         }
       }
     },
@@ -2031,12 +1401,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Data Detectors"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Detectores de datos"
           }
         }
       }
@@ -2050,12 +1414,6 @@
             "state" : "new",
             "value" : "Article"
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Artículo"
-          }
         }
       }
     },
@@ -2067,12 +1425,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Use Column Layout"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Usar disposición en columnas"
           }
         }
       }
@@ -2086,12 +1438,6 @@
             "state" : "new",
             "value" : "Capitalize"
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Capitalizar"
-          }
         }
       }
     },
@@ -2104,12 +1450,6 @@
             "state" : "new",
             "value" : "Debug"
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Depuración"
-          }
         }
       }
     },
@@ -2120,12 +1460,6 @@
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "NetNewsWire"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
             "value" : "NetNewsWire"
           }
         }
@@ -2140,12 +1474,6 @@
             "state" : "new",
             "value" : "Cut"
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cortar"
-          }
         }
       }
     },
@@ -2157,12 +1485,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Hide Others"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ocultar otros"
           }
         }
       }
@@ -2176,12 +1498,6 @@
             "state" : "new",
             "value" : "Refresh"
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Actualizar"
-          }
         }
       }
     },
@@ -2193,12 +1509,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Make Upper Case"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Convertir en mayúsculas"
           }
         }
       }
@@ -2212,12 +1522,6 @@
             "state" : "new",
             "value" : "Mark as Starred"
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Marcar como destacado"
-          }
         }
       }
     },
@@ -2229,12 +1533,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Keyboard Shortcuts"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Funciones rápidas de teclado"
           }
         }
       }
@@ -2248,12 +1546,6 @@
             "state" : "new",
             "value" : "Edit"
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Edición"
-          }
         }
       }
     },
@@ -2265,12 +1557,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "New Feed…"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nueva fuente…"
           }
         }
       }
@@ -2284,12 +1570,6 @@
             "state" : "new",
             "value" : "Paste and Match Style"
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pegar con el mismo estilo"
-          }
         }
       }
     },
@@ -2301,12 +1581,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "New Folder…"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nueva carpeta…"
           }
         }
       }
@@ -2320,12 +1594,6 @@
             "state" : "new",
             "value" : "Help"
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ayuda"
-          }
         }
       }
     },
@@ -2337,12 +1605,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Copy"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Copiar"
           }
         }
       }
@@ -2356,12 +1618,6 @@
             "state" : "new",
             "value" : "Open Image Cache Folder"
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abrir carpeta de caché de imágenes"
-          }
         }
       }
     },
@@ -2373,12 +1629,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Test Crash Log Sender"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Probar envío de registros de fallos"
           }
         }
       }
@@ -2392,12 +1642,6 @@
             "state" : "new",
             "value" : "Speech"
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Voz"
-          }
         }
       }
     },
@@ -2409,12 +1653,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Export Subscriptions…"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Exportar suscripciones…"
           }
         }
       }
@@ -2428,12 +1666,6 @@
             "state" : "new",
             "value" : "Find…"
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Buscar…"
-          }
         }
       }
     },
@@ -2445,12 +1677,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Start Speaking"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Iniciar locución"
           }
         }
       }
@@ -2464,12 +1690,6 @@
             "state" : "new",
             "value" : "Show Substitutions"
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mostrar sustituciones"
-          }
         }
       }
     },
@@ -2481,12 +1701,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Starred"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Destacados"
           }
         }
       }

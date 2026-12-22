@@ -28,8 +28,10 @@ final class MainFeedCollectionViewController: UICollectionViewController, Undoab
 	@IBOutlet var filterButton: UIBarButtonItem!
 	@IBOutlet var addNewItemButton: UIBarButtonItem! {
 		didSet {
-			addNewItemButton.target = self
-			addNewItemButton.action = #selector(MainFeedCollectionViewController.add(_:))
+			let addMenuItems = UIDeferredMenuElement.uncached { [weak self] completion in
+				completion(self?.addMenuActions() ?? [])
+			}
+			addNewItemButton.menu = UIMenu(children: [addMenuItems])
 		}
 	}
 
@@ -38,10 +40,10 @@ final class MainFeedCollectionViewController: UICollectionViewController, Undoab
 	private let keyboardManager = KeyboardManager(type: .sidebar)
 	override var keyCommands: [UIKeyCommand]? {
 
-		// If the first responder is the WKWebView (PreloadedWebView) we don’t want to supply any keyboard
+		// If the first responder is the WKWebView (ArticleWebView) we don’t want to supply any keyboard
 		// commands that the system is looking for by going up the responder chain. They will interfere with
 		// the WKWebViews built in hardware keyboard shortcuts, specifically the up and down arrow keys.
-		guard let current = UIResponder.currentFirstResponder, !(current is PreloadedWebView) else {
+		guard let current = UIResponder.currentFirstResponder, !(current is ArticleWebView) else {
 			return nil
 		}
 
@@ -82,6 +84,17 @@ final class MainFeedCollectionViewController: UICollectionViewController, Undoab
 	private var isApplyingSnapshot = false
 	private var queuedSidebarUpdates = [QueuedSidebarUpdate]()
 
+	// An animated apply that overlaps a sidebar width change can leave a stale cell on screen.
+	private var sidebarWidth: CGFloat = 0 {
+		didSet {
+			if sidebarWidth != oldValue {
+				sidebarWidthChangeDate = Date()
+			}
+		}
+	}
+	private var sidebarWidthChangeDate = Date.distantPast
+	private static let widthChangeAnimationSuppressionInterval: TimeInterval = 0.5
+
 	// Write via applySnapshot/reconfigureItems. Read via currentSidebarSnapshot
 	// and the lookup methods — in an apply completion if you need post-update state.
 	private var dataSource: UICollectionViewDiffableDataSource<String, SidebarItemNode>!
@@ -99,6 +112,7 @@ final class MainFeedCollectionViewController: UICollectionViewController, Undoab
 
 	override func viewDidLayoutSubviews() {
 		super.viewDidLayoutSubviews()
+		sidebarWidth = view.bounds.width
 		coordinator?.sidebarDidLayout()
 	}
 
@@ -484,7 +498,7 @@ final class MainFeedCollectionViewController: UICollectionViewController, Undoab
 		}
 
 		// Animating a batch update while detached from a window strands cells too.
-		let animatingDifferences = animated && viewIfLoaded?.window != nil
+		let animatingDifferences = animated && viewIfLoaded?.window != nil && !isSidebarWidthChanging
 
 		isApplyingSnapshot = true
 		dataSource.apply(snapshot, animatingDifferences: animatingDifferences) { [weak self] in
@@ -507,6 +521,10 @@ final class MainFeedCollectionViewController: UICollectionViewController, Undoab
 	private func survivingItems(_ items: [SidebarItemNode], in snapshot: NSDiffableDataSourceSnapshot<String, SidebarItemNode>) -> [SidebarItemNode] {
 		let currentItems = Set(snapshot.itemIdentifiers)
 		return items.filter { currentItems.contains($0) }
+	}
+
+	private var isSidebarWidthChanging: Bool {
+		Date().timeIntervalSince(sidebarWidthChangeDate) < Self.widthChangeAnimationSuppressionInterval
 	}
 
 	private func finishSkippedSidebarUpdate(_ queuedUpdate: QueuedSidebarUpdate) {
@@ -629,7 +647,7 @@ final class MainFeedCollectionViewController: UICollectionViewController, Undoab
 		let title = NSLocalizedString("Mark All as Read", comment: "Command")
 		let articlesToMark = coordinator.articles
 
-		MarkAsReadAlertController.confirm(self, coordinator: coordinator, confirmTitle: title, sourceType: contentView) { [weak self] in
+		MarkAsReadAlertController.confirm(self, confirmTitle: title, sourceType: contentView) { [weak self] in
 			self?.coordinator.markAsReadAndShowSidebar(articlesToMark)
 		}
 	}
@@ -667,8 +685,6 @@ final class MainFeedCollectionViewController: UICollectionViewController, Undoab
 			setFilterButtonToInactive()
 		}
 		addNewItemButton?.isEnabled = !AccountManager.shared.activeAccounts.isEmpty
-
-		configureContextMenu()
 	}
 
 	func updateFeedSelection(animations: Animations) {
@@ -870,6 +886,28 @@ final class MainFeedCollectionViewController: UICollectionViewController, Undoab
 		enqueueSidebarUpdate(.reload(items), completion: completion)
 	}
 
+	private func addMenuActions() -> [UIMenuElement] {
+		var actions = [UIMenuElement]()
+
+		let addFeedActionTitle = NSLocalizedString("Add Feed", comment: "Add Feed")
+		let addFeedAction = UIAction(title: addFeedActionTitle, image: Assets.Images.plus) { [weak self] _ in
+			self?.coordinator.showAddFeed()
+		}
+		actions.append(addFeedAction)
+
+		let anyActiveAccountSupportsFolders = AccountManager.shared.activeAccounts.contains { !$0.behaviors.contains(.disallowFolderManagement) }
+		if anyActiveAccountSupportsFolders {
+			let addFolderActionTitle = NSLocalizedString("Add Folder", comment: "Add Folder")
+			let addFolderAction = UIAction(title: addFolderActionTitle, image: Assets.Images.folderOutlinePlus) { [weak self] _ in
+				self?.coordinator.showAddFolder()
+			}
+			actions.append(addFolderAction)
+		}
+
+		// The menu opens upward from the bottom toolbar, putting the first item nearest the button.
+		return actions.reversed()
+	}
+
 	func setFilterButtonToActive() {
 		filterButton.tintColor = Assets.Colors.primaryAccent
 		filterButton?.accLabelText = NSLocalizedString("Selected - Filter Read Feeds", comment: "Selected - Filter Read Feeds")
@@ -950,33 +988,6 @@ final class MainFeedCollectionViewController: UICollectionViewController, Undoab
 
 	// MARK: - Actions
 
-	@objc func configureContextMenu(_: Any? = nil) {
-		/*
-			Context Menu Order:
-			1. Add Feed
-			2. Add Folder
-		*/
-
-		var menuItems: [UIAction] = []
-
-		let addFeedActionTitle = NSLocalizedString("Add Feed", comment: "Add Feed")
-		let addFeedAction = UIAction(title: addFeedActionTitle, image: Assets.Images.plus) { _ in
-			self.coordinator.showAddFeed()
-		}
-		menuItems.append(addFeedAction)
-
-		let addFolderActionTitle = NSLocalizedString("Add Folder", comment: "Add Folder")
-		let addFolderAction = UIAction(title: addFolderActionTitle, image: Assets.Images.folderOutlinePlus) { _ in
-			self.coordinator.showAddFolder()
-		}
-
-		menuItems.append(addFolderAction)
-
-		let contextMenu = UIMenu(title: "", image: nil, identifier: nil, options: [], children: menuItems.reversed())
-
-		self.addNewItemButton.menu = contextMenu
-	}
-
 	@objc func refreshAccounts(_ sender: Any) {
 		collectionView.refreshControl?.endRefreshing()
 
@@ -985,42 +996,6 @@ final class MainFeedCollectionViewController: UICollectionViewController, Undoab
 		DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
 			appDelegate.manualRefresh(errorHandler: ErrorHandler.present(self))
 		}
-	}
-
-	@IBAction func add(_ sender: UIBarButtonItem) {
-		let alertController = UIAlertController(title: nil, message: nil, preferredStyle: .actionSheet)
-
-		let cancelTitle = NSLocalizedString("Cancel", comment: "Cancel button")
-		let cancelAction = UIAlertAction(title: cancelTitle, style: .cancel)
-
-		let addFeedActionTitle = NSLocalizedString("Add Feed", comment: "Add Feed")
-		let addFeedAction = UIAlertAction(title: addFeedActionTitle, style: .default) { _ in
-			self.coordinator.showAddFeed()
-		}
-
-		alertController.addAction(addFeedAction)
-
-		let anyActiveAccountSupportsFolders: Bool = {
-			for account in AccountManager.shared.activeAccounts {
-				if !account.behaviors.contains(.disallowFolderManagement) {
-					return true
-				}
-			}
-			return false
-		}()
-		if anyActiveAccountSupportsFolders {
-			let addFolderActionTitle = NSLocalizedString("Add Folder", comment: "Add Folder")
-			let addFolderAction = UIAlertAction(title: addFolderActionTitle, style: .default) { _ in
-				self.coordinator.showAddFolder()
-			}
-			alertController.addAction(addFolderAction)
-		}
-
-		alertController.addAction(cancelAction)
-
-		alertController.popoverPresentationController?.barButtonItem = sender
-
-		present(alertController, animated: true)
 	}
 
 	@IBAction func toggleFilter(_ sender: Any) {
@@ -1297,7 +1272,6 @@ extension MainFeedCollectionViewController {
 			  feed.unreadCount > 0 else {
 			return nil
 		}
-		let articles = feed.fetchArticles()
 		guard let contentView = self.collectionView.cellForItem(at: indexPath)?.contentView else {
 				return nil
 		}
@@ -1309,7 +1283,8 @@ extension MainFeedCollectionViewController {
 		}
 
 		let action = UIAlertAction(title: title, style: .default) { [weak self] _ in
-			MarkAsReadAlertController.confirm(self, coordinator: self?.coordinator, confirmTitle: title, sourceType: contentView, cancelCompletion: cancel) { [weak self] in
+			MarkAsReadAlertController.confirm(self, confirmTitle: title, sourceType: contentView, cancelCompletion: cancel) { [weak self] in
+				let articles = feed.fetchUnreadArticles()
 				self?.coordinator.markAllAsRead(Array(articles), in: feed)
 				completion(true)
 			}
@@ -1393,7 +1368,7 @@ extension MainFeedCollectionViewController {
 		let localizedMenuText = NSLocalizedString("Mark All as Read in “%@”", comment: "Command")
 		let title = NSString.localizedStringWithFormat(localizedMenuText as NSString, sidebarItem.nameForDisplay) as String
 		let action = UIAction(title: title, image: Assets.Images.markAllAsRead) { [weak self] _ in
-			MarkAsReadAlertController.confirm(self, coordinator: self?.coordinator, confirmTitle: title, sourceType: contentView) { [weak self] in
+			MarkAsReadAlertController.confirm(self, confirmTitle: title, sourceType: contentView) { [weak self] in
 				let articles = sidebarItem.fetchUnreadArticles()
 				self?.coordinator.markAllAsRead(Array(articles), in: sidebarItem)
 			}
@@ -1410,7 +1385,7 @@ extension MainFeedCollectionViewController {
 		let localizedMenuText = NSLocalizedString("Mark All as Read in “%@”", comment: "Command")
 		let title = NSString.localizedStringWithFormat(localizedMenuText as NSString, account.nameForDisplay) as String
 		let action = UIAction(title: title, image: Assets.Images.markAllAsRead) { [weak self] _ in
-			MarkAsReadAlertController.confirm(self, coordinator: self?.coordinator, confirmTitle: title, sourceType: contentView) { [weak self] in
+			MarkAsReadAlertController.confirm(self, confirmTitle: title, sourceType: contentView) { [weak self] in
 				// If you don’t have this delay the screen flashes when it executes this code
 				DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
 					let articles = account.fetchArticles(.unread())

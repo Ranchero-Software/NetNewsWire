@@ -26,8 +26,8 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 		rootViewController.showsSecondaryOnlyButton = true
 		rootViewController.preferredDisplayMode = UISplitViewController.DisplayMode(rawValue: AppDefaults.splitViewPreferredDisplayMode) ?? .oneBesideSecondary
 
-		// On first run on iPad, show all three columns so the sidebar is visible
-		if AppDefaults.isFirstRun && UIDevice.current.userInterfaceIdiom == .pad {
+		// On first run, show all three columns so the sidebar is visible.
+		if AppDefaults.isFirstRun {
 			rootViewController.preferredDisplayMode = .twoBesideSecondary
 		}
 
@@ -45,7 +45,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 			connectionOptions.shortcutItem != nil ||
 			!connectionOptions.userActivities.isEmpty
 
-		coordinator.restoreWindowState(activity: session.stateRestorationActivity, restoreSelection: !hasPendingExternalAction)
+		coordinator.restoreWindowState(restoreSelection: !hasPendingExternalAction)
 
 		updateUserInterfaceStyle()
 
@@ -121,6 +121,21 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
 		DispatchQueue.main.async {
 
+			// Theme URLs leave Settings open so the install prompt can appear over it.
+			let filename = context.url.standardizedFileURL.path
+			if filename.hasSuffix(ArticleTheme.nnwThemeSuffix) {
+				self.coordinator.importTheme(filename: filename)
+				return
+			}
+
+			// Handle theme URLs: netnewswire://theme/add?url={url}
+			if let urlComponents = URLComponents(url: context.url, resolvingAgainstBaseURL: false), urlComponents.scheme?.lowercased() == "netnewswire", urlComponents.host == "theme" {
+				if let providedThemeURL = urlComponents.queryItems?.first(where: { $0.name == "url" })?.value, let themeURL = URL(string: providedThemeURL) {
+					ArticleThemeDownloader.shared.downloadTheme(from: themeURL)
+				}
+				return
+			}
+
 			DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
 				self.coordinator.dismissIfLaunchingFromExternalAction()
 			}
@@ -140,13 +155,13 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 			if urlString.contains(WidgetDeepLink.unread.url.absoluteString) {
 				guard let comps = URLComponents(string: urlString ) else { return  }
 				let id = comps.queryItems?.first(where: { $0.name == "id" })?.value
-				if id != nil {
+				if let id {
 					if AccountManager.shared.isSuspended {
 						AccountManager.shared.resumeAll()
 					}
 					self.coordinator.selectAllUnreadFeed {
 						DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
-							self.coordinator.selectArticleInCurrentFeed(id!)
+							self.coordinator.selectArticleInCurrentFeed(id, accountID: nil)
 						}
 					}
 				} else {
@@ -159,13 +174,13 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 			if urlString.contains(WidgetDeepLink.today.url.absoluteString) {
 				guard let comps = URLComponents(string: urlString ) else { return  }
 				let id = comps.queryItems?.first(where: { $0.name == "id" })?.value
-				if id != nil {
+				if let id {
 					if AccountManager.shared.isSuspended {
 						AccountManager.shared.resumeAll()
 					}
 					self.coordinator.selectTodayFeed {
 						DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
-							self.coordinator.selectArticleInCurrentFeed(id!)
+							self.coordinator.selectArticleInCurrentFeed(id, accountID: nil)
 						}
 					}
 				} else {
@@ -178,38 +193,19 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 			if urlString.contains(WidgetDeepLink.starred.url.absoluteString) {
 				guard let comps = URLComponents(string: urlString ) else { return  }
 				let id = comps.queryItems?.first(where: { $0.name == "id" })?.value
-				if id != nil {
+				if let id {
 					if AccountManager.shared.isSuspended {
 						AccountManager.shared.resumeAll()
 					}
 					self .coordinator.selectStarredFeed {
 						DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
-							self.coordinator.selectArticleInCurrentFeed(id!)
+							self.coordinator.selectArticleInCurrentFeed(id, accountID: nil)
 						}
 					}
 				} else {
 					self.coordinator.selectStarredFeed()
 				}
 				return
-			}
-
-			let filename = context.url.standardizedFileURL.path
-			if filename.hasSuffix(ArticleTheme.nnwThemeSuffix) {
-				self.coordinator.importTheme(filename: filename)
-				return
-			}
-
-			// Handle theme URLs: netnewswire://theme/add?url={url}
-			guard let comps = URLComponents(url: context.url, resolvingAgainstBaseURL: false),
-				  comps.scheme?.lowercased() == "netnewswire",
-				  "theme" == comps.host,
-				 let queryItems = comps.queryItems else {
-				return
-			}
-
-			if let providedThemeURL = queryItems.first(where: { $0.name == "url" })?.value,
-			   let themeURL = URL(string: providedThemeURL) {
-				ArticleThemeDownloader.shared.downloadTheme(from: themeURL)
 			}
 		}
 	}

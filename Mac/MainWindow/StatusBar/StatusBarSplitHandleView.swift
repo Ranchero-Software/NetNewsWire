@@ -13,7 +13,7 @@ import AppKit
 	func splitHandleViewDidBeginDragging(_ splitHandleView: StatusBarSplitHandleView)
 }
 
-/// An invisible area in the status bar covering the ||| grip and the sidebar divider. Dragging it moves the divider.
+/// An invisible area in the status bar straddling the sidebar’s edge. Dragging it moves the sidebar divider.
 final class StatusBarSplitHandleView: NSView {
 
 	weak var delegate: StatusBarSplitHandleViewDelegate?

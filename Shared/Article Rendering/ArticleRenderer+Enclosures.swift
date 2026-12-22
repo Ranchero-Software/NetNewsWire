@@ -16,8 +16,12 @@ extension ArticleRenderer {
 
 	private static let secondsPerMinute = 60
 	private static let secondsPerHour = 3600
-	/// A WordPress resized copy’s suffix, as in `heron-1024x683.jpg`.
-	private static let wordPressSizeSuffix = #/-\d+x\d+(?=\.[A-Za-z0-9]+$)/#
+	/// A WordPress resized copy’s suffix, as in `heron-1024x683.jpg`, or a large upload’s scaled copy, as in `heron-scaled.jpg`.
+	private static let wordPressSizeSuffix = #/-(?:\d+x\d+|scaled)(?=\.[A-Za-z0-9]+$)/#
+	/// A high-resolution copy’s suffix, as in xkcd’s `home_advice_2x.png` or `icon@2x.png`.
+	private static let highResolutionSuffix = #/[_@]([23])x(?=\.[A-Za-z0-9]+$)/#
+	/// A smaller or cropped copy’s suffix, as in Hardware & Co’s `intel-core-logo_thumb.webp` and `intel-core-logo_preview.webp`.
+	private static let thumbnailSuffix = #/_(?:thumb|preview)(?=\.[A-Za-z0-9]+$)/#
 
 	/// Empty when there’s nothing to show. Skips attachments already in the body, including resized copies,
 	/// since feeds often embed the same image they list as an enclosure.
@@ -42,12 +46,16 @@ extension ArticleRenderer {
 		Set(HTMLImageParser.significantImageURLStrings(html: body, baseURL: baseURL, maximumCount: Int.max).compactMap(imageIdentity))
 	}
 
-	/// True when the body has `url`, a resized copy of the image at `url`, or the YouTube video the image at `url` is a still of.
+	/// True when the body has `url`, a resized copy of the image at `url`, the YouTube video the image at `url` is a still of,
+	/// or the top image that the Substack cover image at `url` duplicates.
 	static func bodyContains(_ url: String, body: String, bodyImageIdentities: Set<String>) -> Bool {
 		if bodyContainsURL(body, url) {
 			return true
 		}
 		if ArticleRenderingSpecialCases.bodyEmbedsYouTubeVideo(stillImageURL: url, body: body) {
+			return true
+		}
+		if ArticleRenderingSpecialCases.bodyHasSubstackTopImage(imageURL: url, body: body) {
 			return true
 		}
 		guard let identity = imageIdentity(url) else {
@@ -69,45 +77,77 @@ extension ArticleRenderer {
 
 		let src = attachment.url.escapingSpecialXMLCharacters
 		let mediaElement: String
-		let caption: String?
+		let captionHTML: String?
 
 		switch displayMedium {
 		case .audio:
 			mediaElement = "<audio controls preload=\"none\" src=\"\(src)\"></audio>"
-			caption = audioCaption(attachment)
+			captionHTML = audioCaptionHTML(attachment)
 		case .video:
 			var attributes = "controls preload=\"metadata\" playsinline src=\"\(src)\"" + dimensionAttributes(attachment)
 			if let posterURL, !posterURL.isEmpty {
 				attributes += " poster=\"\(posterURL.escapingSpecialXMLCharacters)\""
 			}
 			mediaElement = "<video \(attributes)></video>"
-			caption = attachment.title
+			captionHTML = attachment.title?.escapingSpecialXMLCharacters
 		case .image:
 			mediaElement = "<img src=\"\(src)\" alt=\"\"" + dimensionAttributes(attachment) + ">"
-			caption = attachment.title
+			captionHTML = attachment.title?.escapingSpecialXMLCharacters
 		case .document, .executable:
 			return nil
 		}
 
 		var html = "<div class=\"nnw-enclosure nnw-enclosure-\(displayMedium.rawValue)\">\(mediaElement)"
-		if let caption, !caption.isEmpty {
-			html += "<div class=\"nnw-enclosure-caption\">\(caption.escapingSpecialXMLCharacters)</div>"
+		if let captionHTML, !captionHTML.isEmpty {
+			html += "<div class=\"nnw-enclosure-caption\">\(captionHTML)</div>"
 		}
 		html += "</div>"
 		return html
+	}
+
+	/// When the article image is a high-resolution copy of a body image, as in xkcd’s `home_advice_2x.png`,
+	/// the body image gets it as its `srcset`, so Retina displays show the sharper copy at the same size.
+	static func addingHighResolutionSource(_ body: String, imageURL: String?, baseURL: URL?) -> String {
+		guard let imageURL, let scale = imageURL.firstMatch(of: highResolutionSuffix)?.output.1, let identity = imageIdentity(imageURL) else {
+			return body
+		}
+		let bodyImageURLs = HTMLImageParser.significantImageURLStrings(html: body, baseURL: baseURL, maximumCount: Int.max)
+		guard let bodyImageURL = bodyImageURLs.first(where: { $0 != imageURL && imageIdentity($0) == identity }) else {
+			return body
+		}
+		let srcset = " srcset=\"\(imageURL.escapingSpecialXMLCharacters) \(scale)x\""
+		return HTMLImageAttributeInserter.insertingAttributes(srcset, intoImagesWithSource: bodyImageURL, html: body, baseURL: baseURL)
+	}
+
+	/// The last two path components, lowercased, without a WordPress size suffix, high-resolution suffix, thumbnail suffix,
+	/// Engadget size prefix, or Brett Terpstra version number and crop marker.
+	/// Two components, since some sites name every image `original.jpg` in its own folder.
+	/// Ignores the host and query, since resized copies are often served through a resizing service.
+	static func imageIdentity(_ urlString: String) -> String? {
+		guard let url = URL(string: urlString) else {
+			return nil
+		}
+		let pathComponents = url.pathComponents.filter { $0 != "/" }
+		guard let lastPathComponent = pathComponents.last else {
+			return nil
+		}
+		let engadgetFileName = ArticleRenderingSpecialCases.removingEngadgetImagePrefix(lastPathComponent, imageURL: urlString)
+		let fileName = ArticleRenderingSpecialCases.removingBrettTerpstraImageSuffixes(engadgetFileName, imageURL: urlString).replacing(wordPressSizeSuffix, with: "").replacing(highResolutionSuffix, with: "").replacing(thumbnailSuffix, with: "")
+		let folderName = pathComponents.dropLast().suffix(1)
+		return (folderName + [fileName]).joined(separator: "/").lowercased()
 	}
 
 }
 
 private extension ArticleRenderer {
 
-	/// Title (or file name), duration, and size, such as “Episode 311 · 1:54:09 · 54.9 MB”.
-	static func audioCaption(_ attachment: Attachment) -> String {
+	/// Title (or file name, linked to the audio file), duration, and size, such as “Episode 311 · 1:54:09 · 54.9 MB”.
+	static func audioCaptionHTML(_ attachment: Attachment) -> String {
 		var components = [String]()
 		if let title = attachment.title, !title.isEmpty {
-			components.append(title)
+			components.append(title.escapingSpecialXMLCharacters)
 		} else if let fileName = fileName(attachment.url) {
-			components.append(fileName)
+			components.append("<a href=\"\(attachment.url.escapingSpecialXMLCharacters)\">\(fileName.escapingSpecialXMLCharacters)</a>")
 		}
 		if let durationInSeconds = attachment.durationInSeconds {
 			components.append(durationString(durationInSeconds))
@@ -138,21 +178,5 @@ private extension ArticleRenderer {
 	/// Body HTML escapes `&` in attributes, so check both forms of the URL.
 	static func bodyContainsURL(_ body: String, _ url: String) -> Bool {
 		body.contains(url) || body.contains(url.escapingSpecialXMLCharacters)
-	}
-
-	/// The last two path components, lowercased, without a WordPress size suffix or Engadget size prefix.
-	/// Two components, since some sites name every image `original.jpg` in its own folder.
-	/// Ignores the host and query, since resized copies are often served through a resizing service.
-	static func imageIdentity(_ urlString: String) -> String? {
-		guard let url = URL(string: urlString) else {
-			return nil
-		}
-		let pathComponents = url.pathComponents.filter { $0 != "/" }
-		guard let lastPathComponent = pathComponents.last else {
-			return nil
-		}
-		let fileName = ArticleRenderingSpecialCases.removingEngadgetImagePrefix(lastPathComponent, imageURL: urlString).replacing(wordPressSizeSuffix, with: "")
-		let folderName = pathComponents.dropLast().suffix(1)
-		return (folderName + [fileName]).joined(separator: "/").lowercased()
 	}
 }

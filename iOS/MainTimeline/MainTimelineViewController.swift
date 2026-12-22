@@ -26,6 +26,22 @@ final class MainTimelineViewController: UIViewController, UndoableCommandRunner 
 	private var feedNameAndDateAboveTitle = false
 	private var showsFullTitles = false
 	private var articleIDsToReload = Set<String>()
+	private var markReadBehavior = AppDefaults.markReadBehavior {
+		didSet {
+			if markReadBehavior != oldValue {
+				updateVisibleScrollPastFooters()
+				invalidateScrollPastFooterSize()
+				noteRowsScrolledPast()
+			}
+		}
+	}
+	/// Rows under the navigation bar or above it at the last check. Rows past this count are newly scrolled past.
+	private var rowCountScrolledPast = 0
+	private var articlesPendingMarkReadOnScroll = [Article]()
+	/// When marking read on scroll, the footer after the last row is as tall as the area between the navigation bar and the toolbar, so every row can scroll under the navigation bar.
+	private var scrollPastFooterHeight: CGFloat = 0
+	/// The article whose row was just swiped to change its status.
+	private var swipedArticleID: String?
 	private lazy var feedTapGestureRecognizer = UITapGestureRecognizer(target: self, action: #selector(showFeedInspector(_:)))
 	private lazy var filterButton = UIBarButtonItem(image: Assets.Images.filter, style: .plain, target: self, action: #selector(toggleFilter(_:)))
 	private lazy var nextUnreadButton = UIBarButtonItem(image: Assets.Images.nextUnread, style: .plain, target: self, action: #selector(nextUnread(_:)))
@@ -114,7 +130,7 @@ final class MainTimelineViewController: UIViewController, UndoableCommandRunner 
 		label.addGestureRecognizer(tap)
 		let pointerInteraction = UIPointerInteraction(delegate: nil)
 		label.addInteraction(pointerInteraction)
-		label.text = " " // Placeholder avoids iOS 26 UINavigationBar crash.
+		label.text = Self.navigationBarPlaceholderText
 		label.sizeToFit()
 		return label
 	}()
@@ -128,7 +144,7 @@ final class MainTimelineViewController: UIViewController, UndoableCommandRunner 
 		label.adjustsFontForContentSizeCategory = false
 		let tap = UITapGestureRecognizer(target: self, action: #selector(showFeedInspector(_:)))
 		label.addGestureRecognizer(tap)
-		label.text = " " // Placeholder avoids iOS 26 UINavigationBar crash.
+		label.text = Self.navigationBarPlaceholderText
 		label.sizeToFit()
 		return label
 	}()
@@ -137,10 +153,10 @@ final class MainTimelineViewController: UIViewController, UndoableCommandRunner 
 	weak var coordinator: SceneCoordinator?
 	var undoableCommands = [UndoableCommand]()
 	override var keyCommands: [UIKeyCommand]? {
-		// If the first responder is the WKWebView (PreloadedWebView) we don’t want to supply any keyboard
+		// If the first responder is the WKWebView (ArticleWebView) we don’t want to supply any keyboard
 		// commands that the system is looking for by going up the responder chain. They will interfere with
 		// the WKWebViews built in hardware keyboard shortcuts, specifically the up and down arrow keys.
-		guard let current = UIResponder.currentFirstResponder, !(current is PreloadedWebView) else { return nil }
+		guard let current = UIResponder.currentFirstResponder, !(current is ArticleWebView) else { return nil }
 
 		return keyboardManager.keyCommands
 	}
@@ -167,6 +183,13 @@ final class MainTimelineViewController: UIViewController, UndoableCommandRunner 
 	private static let logger = Logger(subsystem: Logger.nnwSubsystem, category: "MainTimelineViewController")
 	/// Cells queued within this interval, such as for several thumbnail downloads that failed, are reloaded together.
 	private static let cellReloadDelay: TimeInterval = 0.1
+	/// A zero-width titleView or subtitleView crashes UINavigationBar layout, so labels whose text measures zero width (empty, or only a combining mark) get a space instead.
+	/// <https://github.com/Ranchero-Software/NetNewsWire/issues/5574>
+	private static let navigationBarPlaceholderText = " "
+	/// Marking waits for a pause in scrolling or the start of another drag.
+	private static let markReadOnScrollDelay: TimeInterval = 0.5
+	/// How much of a row must be under the navigation bar or above it to count as scrolled past.
+	private static let scrolledPastFraction: CGFloat = 0.75
 
 	// MARK: Constants
 	private let updateQueue = CoalescingQueue(name: "Timeline Update Queue", interval: 0.5, maxInterval: 1.0)
@@ -223,6 +246,7 @@ final class MainTimelineViewController: UIViewController, UndoableCommandRunner 
 	override func viewDidLayoutSubviews() {
 		super.viewDidLayoutSubviews()
 		updateToolbarProgressView()
+		updateScrollPastFooterHeight()
 		coordinator?.timelineDidLayout()
 	}
 
@@ -312,16 +336,23 @@ final class MainTimelineViewController: UIViewController, UndoableCommandRunner 
 	func updateNavigationBarTitle(_ text: String) {
 		navigationItem.title = text
 		if let label = navigationItem.titleView as? UILabel {
-			label.text = text
 			label.isUserInteractionEnabled = ((coordinator?.timelineFeed as? PseudoFeed) == nil)
-			label.sizeToFit()
+			setNavigationBarLabelText(label, text)
 		}
 	}
 
 	func updateNavigationBarSubtitle(_ text: String) {
 		if #available(iOS 26, *), let label = navigationItem.subtitleView as? UILabel {
-			label.text = text
 			label.isUserInteractionEnabled = ((coordinator?.timelineFeed as? PseudoFeed) == nil)
+			setNavigationBarLabelText(label, text)
+		}
+	}
+
+	private func setNavigationBarLabelText(_ label: UILabel, _ text: String) {
+		label.text = text
+		label.sizeToFit()
+		if !(label.bounds.width > 0) {
+			label.text = Self.navigationBarPlaceholderText
 			label.sizeToFit()
 		}
 	}
@@ -333,6 +364,7 @@ final class MainTimelineViewController: UIViewController, UndoableCommandRunner 
 		}
 		resetUI(resetScroll: resetScroll)
 		restoreSelectionIfNecessary(adjustScroll: false)
+		noteRowsScrolledPast()
 	}
 
 	func reloadArticles(animated: Bool) {
@@ -532,7 +564,7 @@ final class MainTimelineViewController: UIViewController, UndoableCommandRunner 
 		let articlesToMark = coordinator.articles
 
 		if let source = sender as? UIBarButtonItem {
-			MarkAsReadAlertController.confirm(self, coordinator: coordinator, confirmTitle: title, sourceType: source) { [weak self] in
+			MarkAsReadAlertController.confirm(self, confirmTitle: title, sourceType: source) { [weak self] in
 				self?.coordinator?.markAsReadAndShowSidebar(articlesToMark)
 			}
 		}
@@ -545,7 +577,7 @@ final class MainTimelineViewController: UIViewController, UndoableCommandRunner 
 				return
 			}
 
-			MarkAsReadAlertController.confirm(self, coordinator: coordinator, confirmTitle: title, sourceType: contentView) { [weak self] in
+			MarkAsReadAlertController.confirm(self, confirmTitle: title, sourceType: contentView) { [weak self] in
 				self?.coordinator?.markAsReadAndShowSidebar(articlesToMark)
 			}
 		}
@@ -579,6 +611,27 @@ extension MainTimelineViewController: UICollectionViewDelegate {
 		}
 	}
 
+	/// The navigation bar’s and toolbar’s heights can change.
+	func scrollViewDidChangeAdjustedContentInset(_ scrollView: UIScrollView) {
+		updateScrollPastFooterHeight()
+	}
+
+	/// Rows scrolled past in an earlier drag get marked even if this drag brings them back into view.
+	func scrollViewWillBeginDragging(_ scrollView: UIScrollView) {
+		markPendingArticlesRead()
+	}
+
+	func scrollViewDidScroll(_ scrollView: UIScrollView) {
+		guard markReadBehavior == .selectionAndScrolledPast else {
+			return
+		}
+		if scrollView.isTracking || scrollView.isDragging || scrollView.isDecelerating {
+			markRowsScrolledPastAsRead()
+		} else {
+			noteRowsScrolledPast()
+		}
+	}
+
 	/// Cells are configured before they’re displayed, and thumbnail notifications update only visible cells.
 	func collectionView(_ collectionView: UICollectionView, willDisplay cell: UICollectionViewCell, forItemAt indexPath: IndexPath) {
 		guard let thumbnailMode, let cell = cell as? MainTimelineCell, let cellData = cell.cellData, let article = dataSource?.itemIdentifier(for: indexPath) else {
@@ -590,7 +643,7 @@ extension MainTimelineViewController: UICollectionViewDelegate {
 			reloadCells([article])
 			return
 		}
-		guard let thumbnailURL, let thumbnail = ThumbnailDownloader.shared.thumbnail(url: thumbnailURL, mode: thumbnailMode, articleTitle: article.title), thumbnail !== cell.thumbnail else {
+		guard let thumbnailURL, let thumbnail = ThumbnailDownloader.shared.thumbnail(url: thumbnailURL, mode: thumbnailMode, feedName: article.feed?.nameForDisplay, articleTitle: article.title), thumbnail !== cell.thumbnail else {
 			return
 		}
 		cell.thumbnail = thumbnail
@@ -745,6 +798,48 @@ extension MainTimelineViewController {
 	func splitViewStateDidChange() {
 		updateVisibleCellConfigurations()
 	}
+
+	/// Showing or hiding the sidebar changes the timeline’s leading inset, so the list layout
+	/// goes back to estimated heights for rows that aren’t on screen. The content offset stays
+	/// the same, so a long timeline jumps. Keep the selected row, or else the top visible row,
+	/// where it was.
+	func preserveScrollPosition(alongside transitionCoordinator: UIViewControllerTransitionCoordinator?) {
+		guard isViewLoaded, let collectionView, let dataSource else {
+			return
+		}
+		let visibleBounds = collectionView.bounds.inset(by: collectionView.adjustedContentInset)
+		let indexPaths = (collectionView.indexPathsForSelectedItems ?? []) + collectionView.indexPathsForVisibleItems.sorted()
+		guard let indexPath = indexPaths.first(where: { collectionView.layoutAttributesForItem(at: $0)?.frame.intersects(visibleBounds) == true }),
+			  let article = dataSource.itemIdentifier(for: indexPath),
+			  let frame = collectionView.layoutAttributesForItem(at: indexPath)?.frame else {
+			return
+		}
+		let distanceFromTop = frame.minY - visibleBounds.minY
+		if let transitionCoordinator {
+			transitionCoordinator.animate(alongsideTransition: { [weak self] _ in
+				self?.scrollArticle(article, toDistanceFromTop: distanceFromTop)
+			}, completion: { [weak self] _ in
+				self?.scrollArticle(article, toDistanceFromTop: distanceFromTop)
+			})
+		} else {
+			DispatchQueue.main.async { [weak self] in
+				self?.scrollArticle(article, toDistanceFromTop: distanceFromTop)
+			}
+		}
+	}
+
+	private func scrollArticle(_ article: Article, toDistanceFromTop distanceFromTop: CGFloat) {
+		guard let collectionView, let indexPath = dataSource?.indexPath(for: article) else {
+			return
+		}
+		collectionView.layoutIfNeeded()
+		guard let frame = collectionView.layoutAttributesForItem(at: indexPath)?.frame else {
+			return
+		}
+		let insets = collectionView.adjustedContentInset
+		let maxOffsetY = max(-insets.top, collectionView.contentSize.height + insets.bottom - collectionView.bounds.height)
+		collectionView.contentOffset.y = min(max(frame.minY - distanceFromTop - insets.top, -insets.top), maxOffsetY)
+	}
 }
 
 // MARK: Private API
@@ -769,6 +864,7 @@ private extension MainTimelineViewController {
 		NotificationCenter.default.addObserver(self, selector: #selector(timelineNumberOfLinesDidChange(_:)), name: .timelineNumberOfLinesDidChange, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(handleTimelineThumbnailsDisplayDidChange(_:)), name: .timelineThumbnailsDisplayDidChange, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(handleTimelineFadeReadArticlesDidChange(_:)), name: .timelineFadeReadArticlesDidChange, object: nil)
+		NotificationCenter.default.addObserver(self, selector: #selector(handleMarkReadBehaviorDidChange(_:)), name: .markReadBehaviorDidChange, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(handleTimelineFeedNameAndDateAboveTitleDidChange(_:)), name: .timelineFeedNameAndDateAboveTitleDidChange, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(handleTimelineShowFullTitlesDidChange(_:)), name: .timelineShowFullTitlesDidChange, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(handleThumbnailDidBecomeAvailable(_:)), name: .thumbnailDidBecomeAvailable, object: nil)
@@ -808,6 +904,7 @@ private extension MainTimelineViewController {
 	private func configureCollectionView(_ dataSource: UICollectionViewDiffableDataSource<Int, Article>) {
 		var config = UICollectionLayoutListConfiguration(appearance: .plain)
 		config.headerMode = .none
+		config.footerMode = .supplementary
 		// System separators between rows, none above the first row or below the last. Each cell lines its separator up with its text.
 		config.itemSeparatorHandler = { [weak self] indexPath, sectionSeparatorConfiguration in
 			var separatorConfiguration = sectionSeparatorConfiguration
@@ -838,14 +935,8 @@ private extension MainTimelineViewController {
 					NSLocalizedString("Starred", comment: "Starred")
 				UIAccessibility.post(notification: .announcement, argument: announcement)
 
-				/// The call to `toggleStar` is delayed in order to allow
-				/// the swipe animation to complete. Calling `toggleStar` with no
-				/// delay results UICollectionView internal inconsistency: unexpected
-				/// removal of the current swipe occurrence’s mask view error.
-				DispatchQueue.main.asyncAfter(deadline: .now() + 0.85) {
-					self?.toggleStar(article)
-				}
-
+				self?.swipedArticleID = article.articleID
+				self?.toggleStar(article)
 				completion(true)
 			}
 
@@ -932,13 +1023,8 @@ private extension MainTimelineViewController {
 					NSLocalizedString("Marked as Read", comment: "Accessibility announcement")
 				UIAccessibility.post(notification: .announcement, argument: announcement)
 
-				/// The call to `toggleRead` is delayed in order to allow
-				/// the swipe animation to complete. Calling `toggleRead` with no
-				/// delay results UICollectionView internal inconsistency: unexpected
-				/// removal of the current swipe occurrence’s mask view error.
-				DispatchQueue.main.asyncAfter(wallDeadline: .now() + 0.85) {
-					self?.toggleRead(article)
-				}
+				self?.swipedArticleID = article.articleID
+				self?.toggleRead(article)
 				completion(true)
 			}
 
@@ -965,12 +1051,20 @@ private extension MainTimelineViewController {
 			let sidebarOverlapWidth = layoutEnvironment.container.contentInsets.leading
 			// container.contentSize includes the width under the sidebar.
 			let remainingWidth = layoutEnvironment.container.contentSize.width - sidebarOverlapWidth
+			let leadingInset = remainingWidth > 0 ? sidebarOverlapWidth : 0
 			section.contentInsets = NSDirectionalEdgeInsets(
 				top: 0,
-				leading: remainingWidth > 0 ? sidebarOverlapWidth : 0,
+				leading: leadingInset,
 				bottom: 0,
 				trailing: 0
 			)
+
+			for boundarySupplementaryItem in section.boundarySupplementaryItems {
+				// Plain lists pin footers to the visible area. The footer belongs after the last row.
+				boundarySupplementaryItem.pinToVisibleBounds = false
+				// The section’s inset doesn’t apply to the footer, so it gets its own, to keep it out from under the sidebar.
+				boundarySupplementaryItem.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: leadingInset, bottom: 0, trailing: 0)
+			}
 
 			return section
 		}
@@ -990,6 +1084,13 @@ private extension MainTimelineViewController {
 				cell.cellData = self.configure(article: article)
 				return cell
 			})
+		// UIKit requires creating the registration before the provider runs, not inside it.
+		let scrollPastFooterRegistration = UICollectionView.SupplementaryRegistration<MainTimelineScrollPastFooterView>(elementKind: UICollectionView.elementKindSectionFooter) { [weak self] footerView, _, _ in
+			self?.configureScrollPastFooter(footerView)
+		}
+		dataSource.supplementaryViewProvider = { collectionView, _, indexPath in
+			collectionView.dequeueConfiguredReusableSupplementary(using: scrollPastFooterRegistration, for: indexPath)
+		}
 
 		return dataSource
 	}
@@ -1003,7 +1104,7 @@ private extension MainTimelineViewController {
 		var showThumbnail = false
 		if let thumbnailMode, let thumbnailURL = ArticleThumbnailFinder.shared.thumbnailURL(for: article, mode: thumbnailMode) {
 			showThumbnail = true
-			thumbnail = ThumbnailDownloader.shared.thumbnail(url: thumbnailURL, mode: thumbnailMode, articleTitle: article.title)
+			thumbnail = ThumbnailDownloader.shared.thumbnail(url: thumbnailURL, mode: thumbnailMode, feedName: article.feed?.nameForDisplay, articleTitle: article.title)
 		}
 		let cellData = MainTimelineCellData(article: article, showFeedName: showFeedNames, feedName: article.feed?.nameForDisplay, byline: article.byline(), iconImage: iconImage, showIcon: showIcon, numberOfLines: numberOfTextLines, iconSize: iconSize, thumbnail: thumbnail, showThumbnail: showThumbnail, thumbnailsDisplay: thumbnailsDisplay, fadesReadArticles: fadesReadArticles, feedNameAndDateAboveTitle: feedNameAndDateAboveTitle, showsFullTitles: showsFullTitles)
 		return cellData
@@ -1022,6 +1123,7 @@ private extension MainTimelineViewController {
 	}
 
 	func configureToolbar() {
+		markAllAsReadButton?.image = Assets.Images.markAllAsRead
 		if traitCollection.userInterfaceIdiom == .phone {
 			if #available(iOS 26, *) {
 				if let markAllAsRead = toolbarItems?.first {
@@ -1109,10 +1211,141 @@ private extension MainTimelineViewController {
 
 		dataSource.apply(snapshot, animatingDifferences: animated) { [weak self] in
 			self?.restoreSelectionIfNecessary(adjustScroll: false)
+			self?.noteRowsScrolledPast()
 			completion?()
 		}
 	}
 
+}
+
+// MARK: - Mark Read on Scroll
+
+private extension MainTimelineViewController {
+
+	/// Rows at least `scrolledPastFraction` under the navigation bar or above it.
+	func numberOfRowsScrolledPast() -> Int {
+		guard let collectionView else {
+			return 0
+		}
+		let visibleTop = collectionView.contentOffset.y + collectionView.adjustedContentInset.top
+		guard visibleTop > 0 else {
+			return 0
+		}
+		let numberOfItems = collectionView.numberOfSections > 0 ? collectionView.numberOfItems(inSection: 0) : 0
+		// The timeline extends under the iPad sidebar, but its rows don’t.
+		let rowMidX = collectionView.safeAreaLayoutGuide.layoutFrame.midX
+		guard let indexPath = collectionView.indexPathForItem(at: CGPoint(x: rowMidX, y: visibleTop)), let attributes = collectionView.layoutAttributesForItem(at: indexPath) else {
+			// The top is past the last row, in the empty space after it.
+			return numberOfItems
+		}
+		let rowFrame = attributes.frame
+		let isScrolledPast = rowFrame.minY + rowFrame.height * Self.scrolledPastFraction <= visibleTop
+		return isScrolledPast ? indexPath.item + 1 : indexPath.item
+	}
+
+	/// Records where the timeline is without marking anything — after a programmatic scroll or a change to the articles.
+	func noteRowsScrolledPast() {
+		guard markReadBehavior == .selectionAndScrolledPast else {
+			return
+		}
+		rowCountScrolledPast = numberOfRowsScrolledPast()
+	}
+
+	/// Marks rows scrolled past since the last check. Scrolling up marks nothing.
+	func markRowsScrolledPastAsRead() {
+		let rowCount = numberOfRowsScrolledPast()
+		defer {
+			rowCountScrolledPast = rowCount
+		}
+		guard rowCount != rowCountScrolledPast, let dataSource else {
+			return
+		}
+		guard rowCount > rowCountScrolledPast else {
+			// Rows scrolled back into view before marking stay unread.
+			for item in rowCount..<rowCountScrolledPast {
+				if let article = dataSource.itemIdentifier(for: IndexPath(item: item, section: 0)) {
+					articlesPendingMarkReadOnScroll.removeAll { $0 == article }
+				}
+			}
+			return
+		}
+		for item in rowCountScrolledPast..<rowCount {
+			guard let article = dataSource.itemIdentifier(for: IndexPath(item: item, section: 0)), !article.status.read else {
+				continue
+			}
+			if !articlesPendingMarkReadOnScroll.contains(article) {
+				articlesPendingMarkReadOnScroll.append(article)
+			}
+		}
+		guard !articlesPendingMarkReadOnScroll.isEmpty else {
+			return
+		}
+		NSObject.cancelPreviousPerformRequests(withTarget: self, selector: #selector(markPendingArticlesReadOnScroll), object: nil)
+		perform(#selector(markPendingArticlesReadOnScroll), with: nil, afterDelay: Self.markReadOnScrollDelay)
+	}
+
+	@objc func markPendingArticlesReadOnScroll() {
+		// While a finger is down, rows scrolled past can still come back into view.
+		if collectionView?.isTracking == true {
+			perform(#selector(markPendingArticlesReadOnScroll), with: nil, afterDelay: Self.markReadOnScrollDelay)
+			return
+		}
+		markPendingArticlesRead()
+	}
+
+	func markPendingArticlesRead() {
+		NSObject.cancelPreviousPerformRequests(withTarget: self, selector: #selector(markPendingArticlesReadOnScroll), object: nil)
+		guard !articlesPendingMarkReadOnScroll.isEmpty else {
+			return
+		}
+		let articlesToMark = articlesPendingMarkReadOnScroll
+		articlesPendingMarkReadOnScroll.removeAll()
+		coordinator?.markAllAsRead(articlesToMark)
+	}
+}
+
+// MARK: - Scroll Past Footer
+
+private extension MainTimelineViewController {
+
+	func configureScrollPastFooter(_ footerView: MainTimelineScrollPastFooterView) {
+		footerView.height = markReadBehavior == .selectionAndScrolledPast ? scrollPastFooterHeight : 0
+	}
+
+	func updateVisibleScrollPastFooters() {
+		guard isViewLoaded, let collectionView else {
+			return
+		}
+		for case let footerView as MainTimelineScrollPastFooterView in collectionView.visibleSupplementaryViews(ofKind: UICollectionView.elementKindSectionFooter) {
+			configureScrollPastFooter(footerView)
+		}
+	}
+
+	/// Resizes the footer when the space between the navigation bar and the toolbar changes, as on rotation.
+	func updateScrollPastFooterHeight() {
+		guard let collectionView else {
+			return
+		}
+		let height = max(0, collectionView.bounds.height - collectionView.adjustedContentInset.top - collectionView.adjustedContentInset.bottom)
+		guard height != scrollPastFooterHeight else {
+			return
+		}
+		scrollPastFooterHeight = height
+		guard markReadBehavior == .selectionAndScrolledPast else {
+			return
+		}
+		updateVisibleScrollPastFooters()
+		invalidateScrollPastFooterSize()
+	}
+
+	func invalidateScrollPastFooterSize() {
+		guard isViewLoaded, let collectionView, collectionView.numberOfSections > 0 else {
+			return
+		}
+		let context = UICollectionViewLayoutInvalidationContext()
+		context.invalidateSupplementaryElements(ofKind: UICollectionView.elementKindSectionFooter, at: [IndexPath(item: 0, section: 0)])
+		collectionView.collectionViewLayout.invalidateLayout(with: context)
+	}
 }
 
 // MARK: - Thumbnails
@@ -1138,7 +1371,6 @@ private extension MainTimelineViewController {
 // MARK: - Notifications API
 private extension MainTimelineViewController {
 	@objc dynamic func unreadCountDidChange(_ notification: Notification) {
-		Self.logger.debug("MainTimelineViewController: unreadCountDidChange")
 		queueUpdateUI()
 	}
 
@@ -1156,8 +1388,20 @@ private extension MainTimelineViewController {
 			return
 		}
 
-		let visibleArticles = indexPaths.compactMap { dataSource.itemIdentifier(for: $0) }
-		let visibleUpdatedArticles = visibleArticles.filter { articleIDs.contains($0.articleID) }
+		var visibleUpdatedArticles = indexPaths.compactMap { dataSource.itemIdentifier(for: $0) }.filter { articleIDs.contains($0.articleID) }
+
+		// The swiped row is updated in place, since a snapshot reload during the swipe animation triggers a UICollectionView
+		// “unexpected removal of the current swipe occurrence’s mask view” error. A status change doesn’t change a row’s height.
+		if let swipedArticleID, articleIDs.contains(swipedArticleID) {
+			self.swipedArticleID = nil
+			if let index = visibleUpdatedArticles.firstIndex(where: { $0.articleID == swipedArticleID }) {
+				let swipedArticle = visibleUpdatedArticles.remove(at: index)
+				if let indexPath = dataSource.indexPath(for: swipedArticle), let cell = collectionView.cellForItem(at: indexPath) as? MainTimelineCell {
+					cell.cellData = configure(article: swipedArticle)
+				}
+			}
+		}
+
 		reloadCells(visibleUpdatedArticles)
 	}
 
@@ -1193,6 +1437,10 @@ private extension MainTimelineViewController {
 			numberOfTextLines = AppDefaults.timelineNumberOfLines
 			reloadVisibleCells()
 		}
+	}
+
+	@objc func handleMarkReadBehaviorDidChange(_ notification: Notification) {
+		markReadBehavior = AppDefaults.markReadBehavior
 	}
 
 	@objc func handleTimelineThumbnailsDisplayDidChange(_ notification: Notification) {
@@ -1236,7 +1484,7 @@ private extension MainTimelineViewController {
 		}
 		// The row’s height already allows for the thumbnail, so only the cell’s contents change.
 		for indexPath in collectionView.indexPathsForVisibleItems {
-			guard let article = dataSource.itemIdentifier(for: indexPath), ArticleThumbnailFinder.shared.thumbnailURL(for: article, mode: thumbnailMode) == url, let cell = collectionView.cellForItem(at: indexPath) as? MainTimelineCell, let thumbnail = ThumbnailDownloader.shared.thumbnail(url: url, mode: thumbnailMode, articleTitle: article.title) else {
+			guard let article = dataSource.itemIdentifier(for: indexPath), ArticleThumbnailFinder.shared.thumbnailURL(for: article, mode: thumbnailMode) == url, let cell = collectionView.cellForItem(at: indexPath) as? MainTimelineCell, let thumbnail = ThumbnailDownloader.shared.thumbnail(url: url, mode: thumbnailMode, feedName: article.feed?.nameForDisplay, articleTitle: article.title) else {
 				continue
 			}
 			cell.thumbnail = thumbnail
@@ -1400,7 +1648,7 @@ extension MainTimelineViewController {
 		let title = NSLocalizedString("Mark Above as Read", comment: "Command")
 		let image = Assets.Images.markAboveAsRead
 		let action = UIAction(title: title, image: image) { [weak self] _ in
-			MarkAsReadAlertController.confirm(self, coordinator: self?.coordinator, confirmTitle: title, sourceType: contentView) { [weak self] in
+			MarkAsReadAlertController.confirm(self, confirmTitle: title, sourceType: contentView) { [weak self] in
 				self?.markAboveAsRead(article)
 			}
 		}
@@ -1425,7 +1673,7 @@ extension MainTimelineViewController {
 		let title = NSLocalizedString("Mark Below as Read", comment: "Command")
 		let image = Assets.Images.markBelowAsRead
 		let action = UIAction(title: title, image: image) { [weak self] _ in
-			MarkAsReadAlertController.confirm(self, coordinator: self?.coordinator, confirmTitle: title, sourceType: contentView) { [weak self] in
+			MarkAsReadAlertController.confirm(self, confirmTitle: title, sourceType: contentView) { [weak self] in
 				self?.markBelowAsRead(article)
 			}
 		}
@@ -1443,7 +1691,7 @@ extension MainTimelineViewController {
 		}
 
 		let action = UIAlertAction(title: title, style: .default) { [weak self] _ in
-			MarkAsReadAlertController.confirm(self, coordinator: self?.coordinator, confirmTitle: title, sourceType: contentView, cancelCompletion: cancel) { [weak self] in
+			MarkAsReadAlertController.confirm(self, confirmTitle: title, sourceType: contentView, cancelCompletion: cancel) { [weak self] in
 				self?.markAboveAsRead(article)
 				completion(true)
 			}
@@ -1462,7 +1710,7 @@ extension MainTimelineViewController {
 		}
 
 		let action = UIAlertAction(title: title, style: .default) { [weak self] _ in
-			MarkAsReadAlertController.confirm(self, coordinator: self?.coordinator, confirmTitle: title, sourceType: contentView, cancelCompletion: cancel) { [weak self] in
+			MarkAsReadAlertController.confirm(self, confirmTitle: title, sourceType: contentView, cancelCompletion: cancel) { [weak self] in
 				self?.markBelowAsRead(article)
 				completion(true)
 			}
@@ -1513,9 +1761,7 @@ extension MainTimelineViewController {
 			return nil
 		}
 
-		let fetchedArticles = feed.fetchArticles()
-		let articles = Array(fetchedArticles)
-		guard articles.canMarkAllAsRead(), let collectionView, let contentView = collectionView.cellForItem(at: indexPath)?.contentView else {
+		guard feed.unreadCount > 0, let collectionView, let contentView = collectionView.cellForItem(at: indexPath)?.contentView else {
 			return nil
 		}
 
@@ -1523,8 +1769,9 @@ extension MainTimelineViewController {
 		let title = NSString.localizedStringWithFormat(localizedMenuText as NSString, feed.nameForDisplay) as String
 
 		let action = UIAction(title: title, image: Assets.Images.markAllAsRead) { [weak self] _ in
-			MarkAsReadAlertController.confirm(self, coordinator: self?.coordinator, confirmTitle: title, sourceType: contentView) { [weak self] in
-				self?.markAllAsRead(articles)
+			MarkAsReadAlertController.confirm(self, confirmTitle: title, sourceType: contentView) { [weak self] in
+				let articles = feed.fetchUnreadArticles()
+				self?.markAllAsRead(Array(articles))
 			}
 		}
 		return action
@@ -1535,9 +1782,7 @@ extension MainTimelineViewController {
 			return nil
 		}
 
-		let fetchedArticles = feed.fetchArticles()
-		let articles = Array(fetchedArticles)
-		guard articles.canMarkAllAsRead(), let collectionView, let contentView = collectionView.cellForItem(at: indexPath)?.contentView else {
+		guard feed.unreadCount > 0, let collectionView, let contentView = collectionView.cellForItem(at: indexPath)?.contentView else {
 			return nil
 		}
 
@@ -1548,8 +1793,9 @@ extension MainTimelineViewController {
 		}
 
 		let action = UIAlertAction(title: title, style: .default) { [weak self] _ in
-			MarkAsReadAlertController.confirm(self, coordinator: self?.coordinator, confirmTitle: title, sourceType: contentView, cancelCompletion: cancel) { [weak self] in
-				self?.markAllAsRead(articles)
+			MarkAsReadAlertController.confirm(self, confirmTitle: title, sourceType: contentView, cancelCompletion: cancel) { [weak self] in
+				let articles = feed.fetchUnreadArticles()
+				self?.markAllAsRead(Array(articles))
 				completion(true)
 			}
 		}

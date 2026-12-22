@@ -10,6 +10,12 @@
   ],
   "defaultOptions" : {
     "codeCoverage" : false,
+    "environmentVariableEntries" : [
+      {
+        "key" : "SKIP_SCRIPTING_TESTS",
+        "value" : "YES"
+      }
+    ],
     "targetForVariableExpansion" : {
       "containerPath" : "container:NetNewsWire.xcodeproj",
       "identifier" : "849C645F1ED37A5D003D8FC0",
@@ -32,9 +38,6 @@
       }
     },
     {
-      "skippedTests" : [
-        "ScriptingTests"
-      ],
       "target" : {
         "containerPath" : "container:NetNewsWire.xcodeproj",
         "identifier" : "849C64701ED37A5D003D8FC0",
@@ -102,6 +105,13 @@
         "containerPath" : "container:Modules\/FeedFinder",
         "identifier" : "FeedFinderTests",
         "name" : "FeedFinderTests"
+      }
+    },
+    {
+      "target" : {
+        "containerPath" : "container:Modules\/ArticleExtractor",
+        "identifier" : "ArticleExtractorTests",
+        "name" : "ArticleExtractorTests"
       }
     }
   ],

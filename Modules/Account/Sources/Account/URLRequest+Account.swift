@@ -50,6 +50,13 @@ public extension URLRequest {
 		case .readerAPIKey:
 			let auth = "GoogleLogin auth=\(credentials.secret)"
 			setValue(auth, forHTTPHeaderField: HTTPRequestHeader.authorization)
+		case .minifluxBasic:
+			let data = Data("\(credentials.username):\(credentials.secret)".utf8)
+			let base64 = data.base64EncodedString()
+			let auth = "Basic \(base64)"
+			setValue(auth, forHTTPHeaderField: HTTPRequestHeader.authorization)
+		case .minifluxAPIToken:
+			setValue(credentials.secret, forHTTPHeaderField: HTTPRequestHeader.minifluxAuthToken)
 		case .oauthAccessToken:
 			let auth = "OAuth \(credentials.secret)"
 			setValue(auth, forHTTPHeaderField: "Authorization")
@@ -76,4 +83,9 @@ public extension URLRequest {
 			setValue(etag, forHTTPHeaderField: HTTPRequestHeader.ifNoneMatch)
 		}
 	}
+}
+
+private extension HTTPRequestHeader {
+
+	static let minifluxAuthToken = "X-Auth-Token"
 }

@@ -352,6 +352,16 @@ final class ArticlesTable: DatabaseTable, Sendable {
 		}
 	}
 
+	/// Delete statuses for articles the sync service reports as deleted.
+	public func deleteStatuses(articleIDs: Set<String>, completion: DatabaseCompletionBlock?) {
+		self.queue.runInTransaction { database in
+			self.statusesTable.removeStatuses(articleIDs, database)
+			DispatchQueue.main.async {
+				completion?()
+			}
+		}
+	}
+
 	// MARK: - Unread Counts
 
 	/// Calls `completion` with nil if the query fails, so a failure doesn’t zero every unread count.
@@ -508,11 +518,11 @@ final class ArticlesTable: DatabaseTable, Sendable {
 		}
 	}
 
-	func markAndFetchNew(_ articleIDs: Set<String>, _ statusKey: ArticleStatus.Key, _ flag: Bool, _ completion: @escaping ArticleIDsCompletionBlock) {
+	func markAndFetchNew(_ articleIDs: Set<String>, _ statusKey: ArticleStatus.Key, _ flag: Bool, _ completion: @escaping @Sendable (_ newArticleIDs: Set<String>, _ changedArticleIDs: Set<String>) -> Void) {
 		queue.runInTransaction { database in
-			let newStatusIDs = self.statusesTable.markAndFetchNew(articleIDs, statusKey, flag, database)
+			let (newArticleIDs, changedArticleIDs) = self.statusesTable.markAndFetchNew(articleIDs, statusKey, flag, database)
 			DispatchQueue.main.async {
-				completion(newStatusIDs)
+				completion(newArticleIDs, changedArticleIDs)
 			}
 		}
 	}

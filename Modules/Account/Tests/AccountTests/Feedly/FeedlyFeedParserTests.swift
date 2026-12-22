@@ -6,12 +6,13 @@
 //  Copyright © 2020 Ranchero Software, LLC. All rights reserved.
 //
 
-import XCTest
+import Foundation
+import Testing
 @testable import Account
 
-@MainActor final class FeedlyFeedParserTests: XCTestCase {
+@MainActor struct FeedlyFeedParserTests {
 
-	func testParsing() {
+	@Test func parsing() {
 		let name = "Test Feed"
 		let website = "tests://nnw/feed/1"
 		let url = "tests://nnw/feed.xml"
@@ -19,13 +20,13 @@ import XCTest
 		let updated = Date.distantPast
 		let feed = FeedlyFeed(id: id, title: name, updated: updated, website: website)
 		let parser = FeedlyFeedParser(feed: feed)
-		XCTAssertEqual(parser.title, name)
-		XCTAssertEqual(parser.homePageURL, website)
-		XCTAssertEqual(parser.url, url)
-		XCTAssertEqual(parser.feedID, id)
+		#expect(parser.title == name)
+		#expect(parser.homePageURL == website)
+		#expect(parser.url == url)
+		#expect(parser.feedID == id)
 	}
 
-	func testSanitization() {
+	@Test func sanitization() {
 		let name = "Test Feed"
 		let website = "tests://nnw/feed/1"
 		let url = "tests://nnw/feed.xml"
@@ -33,9 +34,9 @@ import XCTest
 		let updated = Date.distantPast
 		let feed = FeedlyFeed(id: id, title: "<div style=\"direction:rtl;text-align:right\">\(name)</div>", updated: updated, website: website)
 		let parser = FeedlyFeedParser(feed: feed)
-		XCTAssertEqual(parser.title, name)
-		XCTAssertEqual(parser.homePageURL, website)
-		XCTAssertEqual(parser.url, url)
-		XCTAssertEqual(parser.feedID, id)
+		#expect(parser.title == name)
+		#expect(parser.homePageURL == website)
+		#expect(parser.url == url)
+		#expect(parser.feedID == id)
 	}
 }

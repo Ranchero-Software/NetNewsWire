@@ -6,23 +6,23 @@
 //  Copyright © 2020 Ranchero Software, LLC. All rights reserved.
 //
 
-import XCTest
+import Testing
 @testable import Account
 
-@MainActor final class FeedlyCollectionParserTests: XCTestCase {
+@MainActor struct FeedlyCollectionParserTests {
 
-	func testParsing() {
+	@Test func parsing() {
 		let collection = FeedlyCollection(feeds: [], label: "Test Collection", id: "test/collection/1")
 		let parser = FeedlyCollectionParser(collection: collection)
-		XCTAssertEqual(parser.folderName, collection.label)
-		XCTAssertEqual(parser.externalID, collection.id)
+		#expect(parser.folderName == collection.label)
+		#expect(parser.externalID == collection.id)
 	}
 
-	func testSanitization() {
+	@Test func sanitization() {
 		let name = "Test Collection"
 		let collection = FeedlyCollection(feeds: [], label: "<div style=\"direction:rtl;text-align:right\">\(name)</div>", id: "test/collection/1")
 		let parser = FeedlyCollectionParser(collection: collection)
-		XCTAssertEqual(parser.folderName, name)
-		XCTAssertEqual(parser.externalID, collection.id)
+		#expect(parser.folderName == name)
+		#expect(parser.externalID == collection.id)
 	}
 }

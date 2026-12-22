@@ -7,8 +7,8 @@
 
 #if os(macOS)
 
-import XCTest
 import AppKit
+import Testing
 @testable import RSCore
 
 // MultilineTextFieldSizer measures text height with NSTextFieldCell.cellSize(forBounds:),
@@ -21,16 +21,14 @@ import AppKit
 // A wrong compensation shows up as a one-line wrap flip (a ~17px jump), which the tolerance
 // below catches.
 
-@MainActor final class MultilineTextFieldSizerTests: XCTestCase {
+@MainActor struct MultilineTextFieldSizerTests {
 
 	private let widths = Array(stride(from: 101, through: 699, by: 5))
 	private let numberOfLinesCases = [2, 4, 6]
 
-	private lazy var fonts: [NSFont] = {
-		[NSFont.systemFont(ofSize: 11), NSFont.systemFont(ofSize: 13), NSFont.boldSystemFont(ofSize: 14)]
-	}()
+	private let fonts = [NSFont.systemFont(ofSize: 11), NSFont.systemFont(ofSize: 13), NSFont.boldSystemFont(ofSize: 14)]
 
-	func testCellSizeMatchesFittingSize() {
+	@Test func cellSizeMatchesFittingSize() {
 		var maxDelta = 0
 		var worst = ""
 		for string in corpus {
@@ -49,7 +47,7 @@ import AppKit
 				}
 			}
 		}
-		XCTAssertLessThanOrEqual(maxDelta, 1, "cellSize height drifted from fittingSize by \(maxDelta)px — \(worst)")
+		#expect(maxDelta <= 1, "cellSize height drifted from fittingSize by \(maxDelta)px — \(worst)")
 	}
 }
 

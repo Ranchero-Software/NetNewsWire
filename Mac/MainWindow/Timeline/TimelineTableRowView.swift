@@ -47,6 +47,15 @@ final class TimelineTableRowView: NSTableRowView {
 		super.init(coder: coder)
 	}
 
+	/// The table may set selection and emphasis before adding the cell view.
+	override func didAddSubview(_ subview: NSView) {
+		super.didAddSubview(subview)
+		if let cellView = subview as? TimelineTableCellView {
+			cellView.isEmphasized = isEmphasized
+			cellView.isSelected = isSelected
+		}
+	}
+
 	private var cellView: TimelineTableCellView? {
 		for oneSubview in subviews {
 			if let foundView = oneSubview as? TimelineTableCellView {

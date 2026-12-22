@@ -7,8 +7,8 @@
 
 #if os(macOS)
 
-import XCTest
 import AppKit
+import Testing
 @testable import RSCore
 
 // SingleLineTextFieldSizer measures with NSTextFieldCell.cellSize, which skips the Auto Layout
@@ -16,13 +16,11 @@ import AppKit
 // width and height (no inset compensation needed). This test guards that equivalence — both
 // dimensions matter, since the timeline uses the measured width to position the date and feed name.
 
-@MainActor final class SingleLineTextFieldSizerTests: XCTestCase {
+@MainActor struct SingleLineTextFieldSizerTests {
 
-	private lazy var fonts: [NSFont] = {
-		[NSFont.systemFont(ofSize: 11), NSFont.systemFont(ofSize: 12), NSFont.systemFont(ofSize: 13), NSFont.boldSystemFont(ofSize: 14)]
-	}()
+	private let fonts = [NSFont.systemFont(ofSize: 11), NSFont.systemFont(ofSize: 12), NSFont.systemFont(ofSize: 13), NSFont.boldSystemFont(ofSize: 14)]
 
-	func testCellSizeMatchesFittingSize() {
+	@Test func cellSizeMatchesFittingSize() {
 		var maxWidthDelta = 0
 		var maxHeightDelta = 0
 		var worst = ""
@@ -55,8 +53,8 @@ import AppKit
 			}
 		}
 
-		XCTAssertLessThanOrEqual(maxWidthDelta, 1, "cellSize width drifted from fittingSize by \(maxWidthDelta)px — \(worst)")
-		XCTAssertLessThanOrEqual(maxHeightDelta, 1, "cellSize height drifted from fittingSize by \(maxHeightDelta)px — \(worst)")
+		#expect(maxWidthDelta <= 1, "cellSize width drifted from fittingSize by \(maxWidthDelta)px — \(worst)")
+		#expect(maxHeightDelta <= 1, "cellSize height drifted from fittingSize by \(maxHeightDelta)px — \(worst)")
 	}
 
 	private var corpus: [String] {

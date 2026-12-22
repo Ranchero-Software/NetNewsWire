@@ -1,5 +1,185 @@
 # Mac Release Notes
 
+### 7.4.1 7257 21 Dec 2026 - branch: main tag: mac-7.4.1
+
+Changes since 7.4:
+
+Added a setting to Settings > Timeline — Keep selected articles when filtering. It’s on by default. When it’s off, filtering removes selected articles too, and the next article gets selected so you keep your place in the list
+Stopped removing articles from the Starred smart feed as soon as they’re unstarred — they stay until you use the Clean Up command or leave the feed
+Made the Clean Up command available in the Starred smart feed when there are unstarred articles to remove
+
+### 7.4.1b2 7256 20 Dec 2026 - branch: main tag: mac-7.4.1b2
+
+Added a setting to Settings > Timeline — Keep selected articles when filtering. It’s on by default. When it’s off, filtering removes selected articles too, and the next article gets selected so you keep your place in the list
+Stopped removing articles from the Starred smart feed as soon as they’re unstarred — they stay until you use the Clean Up command or leave the feed
+Made the Clean Up command available in the Starred smart feed when there are unstarred articles to remove
+
+### 7.4.1b1 7255 19 Dec 2026 - branch: main tag: mac-7.4.1b1
+
+Kept the selected article in the timeline and in the article view when hiding read articles, cleaning up, or marking all, above, or below as read, so you don’t lose what you’re reading or lose your place
+Kept the selected article in the Starred smart feed when unstarring
+
+### 7.4 7253 16 Dec 2026 - branch: main tag: mac-7.4
+
+Changes since 7.3.1:
+
+Added Miniflux syncing — sign in with a username and password or an API token. Thanks to Dave Marquard (who also does the awesome NetNewsWire themes site) for this feature!
+Added a Mark as Read setting to Settings > General — manually only, when selected (the default), or when selected or scrolled past
+Added marking articles read as they scroll past the top of the timeline (when that setting is on) — an article counts as scrolled past once it’s mostly under the toolbar. Undo restores everything that one stretch of scrolling marked. Articles aren’t marked while a trackpad scroll or scroller drag is still in progress, or when they scroll back into view before they would be marked
+Added space after the last article when marking read on scroll, so the last articles can scroll past the top too
+Made Mark All as Read remove read articles from the timeline when the read-articles filter is on — from the sidebar’s and the timeline’s contextual menus too, and when double-clicking a feed. Matches iOS
+Made cleaning up the timeline (Mark All as Read with the read filter on, turning on the read filter, or the Clean Up command) remove the selected article too, if it’s read
+Made undo of Mark All as Read restore the previous selection right away
+Added a Share menu to the File menu — you can add keyboard shortcuts using System Settings feature for adding keyboard shortcuts to apps
+Changed the Mark All as Read toolbar icon to a checkmark in a circle, so it doesn’t look so large and out-of-place with the other toolbar icons
+Made unstarred articles leave the Starred smart feed right away (unless the article is selected)
+Kept the open article in the Starred smart feed when it’s unstarred on another device or by a sync service
+Made the timeline take focus when the sidebar is collapsed — at launch, and after Go to Today, All Unread, or Starred
+Restyled the status bar — lighter, with a subtle gradient in light mode, and without the etching, shadows, grip, and divider
+Stopped syncing article content to iCloud for unread articles — starred articles still sync their content. Removed the setting for it
+Stopped requiring iCloud Drive when adding an iCloud account, since syncing no longer needs it
+Made the article view use a high-resolution copy of the main image (via srcset) when the feed has one
+Improved detection of seemingly-duplicated images, so we get less of images that appear to be shown twice (especially with Feedbin)
+Made the article view show the article’s own content when Reader View fails, instead of staying on Loading…
+Made the article view inspectable with Safari’s Web Inspector
+Refreshed the footnote popovers, and stopped footnote buttons from shrinking or getting underlined in the default theme
+Added Reader View requests and failures to the Activity and Error logs
+Made Error log entries for feed download and parse errors more concise — they no longer repeat the HTTP status or feed URL, and parse errors now include the feed URL
+Added support for some additional invalid-but-parseable date formats
+Updated the Tiqoe Dark theme — styles for Ghost, xkcd, Cat and Girl, Atavist, ProPublica, and Daring Fireball, and article text that keeps the same line length at different font sizes
+Fixed bug where clicking an inactive window to activate it could open the clicked article in the browser
+Fixed bug where Reader View appeared not to work for some articles where it would have worked
+Fixed bug where the article view’s top inset was wrong after showing or hiding the toolbar
+Fixed bug where marking the selected article as read drew its unread indicator in blue on blue
+Fixed bug where the same article in two accounts (On My Mac and iCloud, for instance) could be confused when selecting or restoring the selection
+Fixed bug where some WordPress lazy-loaded images were stretched in the article view
+
+### 7.4b6 7251 15 Dec 2026 - branch: main tag: mac-7.4b6
+
+Lightened the status bar and removed grip and divider
+Made the timeline take focus when the sidebar is collapsed — at launch, and after Go to Today, All Unread, or Starred
+Fixed bug where some WordPress lazy-loaded images were stretched in the article view
+
+### 7.4b5 7249 14 Dec 2026 - branch: main tag: mac-7.4b5
+
+Stopped showing the feed’s image in Reader View when the web page has its own images, which avoids one of the major causes of showing the same image twice
+
+### 7.4b4 7248 8 Dec 2026 - branch: main tag: mac-7.4b4
+
+Stopped marking articles read on scroll while a trackpad scroll or scroller drag is still in progress, and when articles scroll back into view before they would be marked
+
+### 7.4b3 7247 7 Dec 2026 - branch: main tag: mac-7.4b3
+
+Made Mark All as Read remove read articles from the timeline when the read-articles filter is on — from the sidebar’s and the timeline’s contextual menus too, and when double-clicking a feed. Matches iOS
+Made cleaning up the timeline (Mark All as Read with the read filter on, turning on the read filter, or the Clean Up command) remove the selected article too, if it’s read
+Made undo of Mark All as Read restore the previous selection right away
+Kept the open article in the Starred smart feed when it’s unstarred on another device or by a sync service
+Hid the Next button after the last article in the timeline — it’s off for now
+Made the article view show the article’s own content when Reader View fails, instead of staying on Loading…
+Added Reader View requests and failures to the Activity and Error logs
+Made Error log entries for feed download and parse errors more concise — they no longer repeat the HTTP status or feed URL, and parse errors now include the feed URL
+Flattened the status bar — removed some etching and shadows
+Fixed bug where the same article in two accounts (On My Mac and iCloud, for instance) could be confused when selecting or restoring the selection
+
+### 7.4b2 7246 5 Dec 2026 - branch: main tag: mac-7.4b2
+
+Added a Mark as Read setting to Settings > General — manually only, when selected (the default), or when selected or scrolled past
+Added marking articles read as they scroll past the top of the timeline (when that setting is on) — an article counts as scrolled past once it’s mostly under the toolbar. Undo restores everything that one stretch of scrolling marked
+Added space after the last article when marking read on scroll, so the last articles can scroll past the top too
+Added a Next button after the last article in the timeline — it goes to the next feed or folder with unread articles. Usable via keyboard with down arrow from the last article (or tab, with keyboard navigation on), then press Return or Space. (Standard layout only)
+Added a Share menu to the File menu — you can add keyboard shortcuts using System Settings feature for adding keyboard shortcuts to apps
+Changed the Mark All as Read toolbar icon to a checkmark in a circle, so it doesn’t look so large and out-of-place with the other toolbar icons
+Made unstarred articles leave the Starred smart feed right away (unless the article is selected)
+Stopped syncing article content to iCloud for unread articles — starred articles still sync their content. Removed the setting for it
+Stopped requiring iCloud Drive when adding an iCloud account, since syncing no longer needs it
+Made the article view use a high-resolution copy of the main image (via srcset) when the feed has one
+Improved detection of seemingly-duplicated images, so we get less of images that appear to be shown twice (especially with Feedbin)
+Refreshed the footnote popovers, and stopped footnote buttons from shrinking or getting underlined in the default theme
+Added support for some additional invalid-but-parseable date formats
+Fixed bug where clicking an inactive window to activate it could open the clicked article in the browser
+Fixed bug where Reader View didn’t work for some articles
+Fixed bug where the article view’s top inset was wrong after showing or hiding the toolbar
+Fixed bug where marking the selected article as read drew its unread indicator in blue on blue
+Updated the Tiqoe Dark theme — styles for Ghost, xkcd, Cat and Girl, Atavist, ProPublica, and Daring Fireball, and article text that keeps the same line length at different font sizes
+
+### 7.4b1 7245 27 Nov 2026 - branch: main tag: mac-7.4b1
+
+Added Miniflux syncing — sign in with a username and password or an API token. Thanks to Dave Marquard (who also does the awesome NetNewsWire themes site) for this feature!
+Made the article view inspectable with Safari’s Web Inspector
+
+### 7.3.1 7242 19 Nov 2026 - branch: main tag: mac-7.3.1
+
+Same as 7.3.1b1 — just bumped the version.
+
+Changes since 7.3:
+
+Fixed bug where smart feeds might not appear in the sidebar
+Stopped refreshing Reddit feeds, since Reddit no longer offers RSS feeds
+Renamed the feed notification setting to Notify About New Articles, in the inspector and in the sidebar’s contextual menu
+Changed the Create button to Add when adding a Feedbin, NewsBlur, or Reader API account
+Updated the Tiqoe Dark theme — styles for primary images, enclosures, and captions, and fixes for TechCrunch, Macworld, and the-ebook-reader articles
+
+### 7.3.1b1 7240 18 Nov 2026 - branch: main tag: mac-7.3.1b1
+
+Fixed bug where smart feeds might not appear in the sidebar
+Stopped refreshing Reddit feeds, since Reddit no longer offers RSS feeds
+Renamed the feed notification setting to Notify About New Articles, in the inspector and in the sidebar’s contextual menu
+Changed the Create button to Add when adding a Feedbin, NewsBlur, or Reader API account
+Updated the Tiqoe Dark theme — styles for primary images, enclosures, and captions, and fixes for TechCrunch, Macworld, and the-ebook-reader articles
+
+### 7.3 7239 17 Nov 2026 - branch: main tag: mac-7.3
+
+Same as 7.3b9 — just bumped the version.
+
+Changes since 7.2.1:
+
+Restored the status bar from NetNewsWire of Yore (NetNewsWire 1-3) pretty much exactly. Show and hide it via the View menu. Status bar includes a gear menu for various commands, a status report next to it (click to change what’s shown), current URL, and Themes menu. Clicking the progress indicator during a refresh opens the Current Activity window
+Added an Appearance settings pane — appearance (system, light, or dark), sidebar text size, sidebar icons, which smart feeds to show (Today, All Unread, Starred), and the article theme and text size (moved from General)
+Added a Timeline settings pane — text size, feed icons (automatic, always, or never), feed icon size, thumbnails, rows (full title with no preview, or title and preview in 1 to 6 lines), separators, fading read articles, and showing the feed name and date above the title (on by default)
+Added a Grayscale icons setting to Settings > Appearance — for feed icons and author avatars (article thumbnails stay in color)
+Made separators a regular setting (it was a hidden preference) — your existing choice carries over
+Reorganized the View menu into sections — sidebar, timeline, status bar, and toolbar
+Added a Themes Gallery command to the Help menu, and renamed Discourse Forum to NetNewsWire Forum
+Made the main window’s split view dividers a little darker in light mode
+Added article thumbnails to the timeline — choose large or small in Settings > Timeline. Default is none. (Works in standard layout but not column layout)
+Made rows fit their content (variable row heights) in the timeline
+Made timeline rows always show the author or feed name, instead of leaving that spot empty
+Fixed bug where the last article in the timeline had a separator below it
+Added support for enclosures and Media RSS
+Added enclosures to the article view — you can see images from Mastodon feeds, play an MP3 or video, etc.
+Made YouTube enclosures play in the privacy-enhanced YouTube player (youtube-nocookie.com)
+Made the article view show plain text or media:description when an article has no HTML content
+Used an item’s only Gravatar as its author’s avatar, even when the author name is a username
+Made image downloading kinder to servers — honors Retry-After, waits after errors, and limits downloads to two at a time per host
+Added Gray theme — inspired by newsprint design but not meant to be a literal copy
+Added Plum theme — uses the same layout as the Gray theme but with color
+Added [[primary_media]] and [[enclosures]] tags for themes — primary_media is the article’s main image, video, or audio from the feed, when the article’s HTML doesn’t already include it
+Allowed themes to include a template7.3.html file, which is used in 7.3 and later instead of template.html
+Added an optional grayscaleIcon key to theme Info.plist files — when true, the feed icon or author avatar in the article view is grayscale. The Gray theme uses this new feature
+Updated the built-in themes to use [[primary_media]] and [[enclosures]]
+Added netnewswire, feed, feeds, and x-netnewswire-feed as allowed link schemes in the article view — so clicking a link to install a theme (for instance) works
+Fixed extra vertical space in MacRumors articles
+Fixed inline footnotes in FreshRSS articles
+Fixed embedded YouTube videos (and other iframes) not loading on sites that use Optimole lazy loading
+Fixed blog.rust-lang.org articles — JavaScript is turned off for them, and their noscript content is shown
+Fixed footnote popover positioning near the edge of the article view and after resizing the window on Duo
+Fixed bug where deleting a feed could remove the wrong row (usually the next row) from the sidebar
+Fixed bug where restoring with no article selected, then clicking an article, would auto-scroll the article view
+Fixed bug where double-clicking an article in an inactive window could open the wrong article
+Made double-clicking an article in an inactive window mark it as read
+
+### 7.3b9 7237 16 Nov 2026 - branch: main tag: mac-7.3b9
+
+Added Open Themes Folder and Open Themes Gallery commands to the bottom of the themes menu in the status bar
+Added a Themes Gallery command to the Help menu, and renamed Discourse Forum to NetNewsWire Forum
+Made the filename of an audio enclosure a link — it’s underlined in the Default, Gray, Plum, and Verdana Revival themes
+Fixed duplicate images in brettterpstra.com articles
+Skipped Blogger’s tiny thumbnail as an article’s primary image
+Allowed thumbnail downloading in Low Data Mode
+Made the activity log show every thumbnail download (not just failures), with the feed name and article title
+Fixed bug where double-clicking an article in an inactive window could open the wrong article
+Made double-clicking an article in an inactive window mark it as read
+
 ### 7.3b8 7235 11 Nov 2026 - branch: main tag: mac-7.3b8
 
 Added Gray theme — inspired by newsprint design but not meant to be a literal copy

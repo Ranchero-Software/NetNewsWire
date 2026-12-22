@@ -24,11 +24,11 @@ public struct CloudKitStats: Sendable {
 	public let unreadArticleCount: Int
 	public let readArticleCount: Int
 
-	public func cleanUpPlan(syncUnreadContent: Bool) -> CloudKitCleanUpPlan {
+	public func cleanUpPlan() -> CloudKitCleanUpPlan {
 		CloudKitCleanUpPlan(
 			staleStatusCount: staleStatusCount,
 			readContentCount: readArticleCount,
-			unreadContentCount: syncUnreadContent ? 0 : unreadArticleCount
+			unreadContentCount: unreadArticleCount
 		)
 	}
 }

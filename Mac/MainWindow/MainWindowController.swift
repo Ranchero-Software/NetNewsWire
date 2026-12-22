@@ -10,8 +10,10 @@ import AppKit
 import os
 import UserNotifications
 import Articles
+import ArticleExtractor
 import Account
 import RSCore
+import RSCoreObjC
 
 enum TimelineSourceMode {
 	case regular, search
@@ -25,9 +27,9 @@ final class MainWindowController: NSWindowController, NSUserInterfaceValidations
 	private var isShowingExtractedArticle = false
 	private var articleExtractor: ArticleExtractor?
 	private var sharingServicePickerDelegate: SharingServicePickerDelegate?
+	private var sharingServiceDelegate: SharingServiceDelegate?
 
 	private let windowAutosaveName = NSWindow.FrameAutosaveName("MainWindow")
-	private static let mainWindowWidthsStateKey = "mainWindowWidthsStateKey"
 
 	private var currentFeedOrFolder: AnyObject? {
 		// Nil for none or multiple selection.
@@ -117,6 +119,7 @@ final class MainWindowController: NSWindowController, NSUserInterfaceValidations
 		installSplitViewController(for: timelineLayout)
 
 		sharingServicePickerDelegate = SharingServicePickerDelegate(self.window)
+		sharingServiceDelegate = SharingServiceDelegate(self.window)
 
 		NotificationCenter.default.addObserver(self, selector: #selector(handleUserDefaultsDidChange(_:)), name: UserDefaults.didChangeNotification, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(refreshProgressDidChange(_:)), name: .AccountRefreshDidBegin, object: nil)
@@ -181,11 +184,6 @@ final class MainWindowController: NSWindowController, NSUserInterfaceValidations
 			Self.logger.debug("MainWindowController: restoring state from UserDefaults: \(state)")
 			window?.setFrameUsingName(windowAutosaveName, force: true)
 			restoreState(from: state)
-		} else if let state = AppDefaults.legacyWindowState {
-			// Migrate from previous window state data. Delete data when finished.
-			window?.setFrameUsingName(windowAutosaveName, force: true)
-			restoreLegacyState(from: state)
-			AppDefaults.deleteLegacyWindowState()
 		}
 	}
 
@@ -584,14 +582,17 @@ final class MainWindowController: NSWindowController, NSUserInterfaceValidations
 
 	@IBAction func gotoToday(_ sender: Any?) {
 		sidebarViewController?.gotoToday(sender)
+		focusTimelineIfSidebarIsCollapsed()
 	}
 
 	@IBAction func gotoAllUnread(_ sender: Any?) {
 		sidebarViewController?.gotoAllUnread(sender)
+		focusTimelineIfSidebarIsCollapsed()
 	}
 
 	@IBAction func gotoStarred(_ sender: Any?) {
 		sidebarViewController?.gotoStarred(sender)
+		focusTimelineIfSidebarIsCollapsed()
 	}
 
 	@IBAction func toolbarShowShareMenu(_ sender: Any?) {
@@ -616,8 +617,7 @@ final class MainWindowController: NSWindowController, NSUserInterfaceValidations
 			return
 		}
 
-		let sortedArticles = selectedArticles.sortedByDate(.orderedAscending)
-		let items = sortedArticles.map { ArticlePasteboardWriter(article: $0) }
+		let items = pasteboardWriters(for: selectedArticles)
 
 		detailViewController?.fetchSelectedHTML { selectedHTML in
 			self.sharingServicePickerDelegate?.selectedHTML = selectedHTML
@@ -625,6 +625,39 @@ final class MainWindowController: NSWindowController, NSUserInterfaceValidations
 			sharingServicePicker.delegate = self.sharingServicePickerDelegate
 			sharingServicePicker.show(relativeTo: anchorRect, of: anchorView, preferredEdge: .minY)
 		}
+	}
+
+	/// Items for the File ▸ Share submenu: sharing services for the selected articles. Empty when nothing is selected.
+	func shareMenuItems() -> [NSMenuItem] {
+		guard let selectedArticles, !selectedArticles.isEmpty else {
+			return []
+		}
+
+		let items = pasteboardWriters(for: selectedArticles)
+		let standardServices = NSSharingService.sharingServices(forItems_noDeprecationWarning: items) as? [NSSharingService] ?? []
+		let services = SharingServicePickerDelegate.filteredSharingServices(standardServices) + SharingServicePickerDelegate.customSharingServices(for: items)
+		return services.map { service in
+			service.delegate = sharingServiceDelegate
+			let menuItem = NSMenuItem(title: service.menuItemTitle, action: #selector(performSharingService(_:)), keyEquivalent: "")
+			menuItem.target = self
+			menuItem.rs_shouldShowImage = true
+			menuItem.image = service.image
+			#if compiler(>=6.4)
+			// preferredImageVisibility is new in macOS 27, which hides menu item images by default.
+			if #available(macOS 27, *) {
+				menuItem.preferredImageVisibility = .visible
+			}
+			#endif
+			menuItem.representedObject = SharingServiceMenuItemInfo(service: service, items: items)
+			return menuItem
+		}
+	}
+
+	@objc func performSharingService(_ sender: Any?) {
+		guard let menuItem = sender as? NSMenuItem, let info = menuItem.representedObject as? SharingServiceMenuItemInfo else {
+			return
+		}
+		info.service.perform(withItems: info.items)
 	}
 
 	@IBAction func moveFocusToSearchField(_ sender: Any?) {
@@ -726,6 +759,10 @@ extension MainWindowController: SidebarDelegate {
 	func sidebarInvalidatedRestorationState(_: SidebarViewController) {
 		Self.logger.debug("MainWindowController: sidebarInvalidatedRestorationState")
 		invalidateRestorableState()
+	}
+
+	func sidebar(_: SidebarViewController, markAllAsRead articles: [Article], in objects: [AnyObject]) {
+		regularTimelineViewController?.markAllAsRead(articles, in: objects)
 	}
 }
 
@@ -845,6 +882,13 @@ extension MainWindowController: NSSearchFieldDelegate {
 extension MainWindowController: ArticleExtractorDelegate {
 
 	func articleExtractionDidFail(with: Error) {
+		// Replace the Loading page with the article’s own content.
+		// <https://github.com/Ranchero-Software/NetNewsWire/issues/5429>
+		if let article = oneSelectedArticle, articleExtractor?.state != .cancelled, detailViewController?.state(for: timelineSourceMode) == .loading {
+			let detailState = DetailState.article(article, restoreArticleWindowScrollY)
+			restoreArticleWindowScrollY = nil
+			detailViewController?.setState(detailState, mode: timelineSourceMode)
+		}
 		makeToolbarValidate()
 	}
 
@@ -931,6 +975,16 @@ extension MainWindowController: MainWindowStatusBarViewDelegate {
 }
 
 // MARK: - NSToolbarDelegate
+
+private final class SharingServiceMenuItemInfo {
+	let service: NSSharingService
+	let items: [Any]
+
+	init(service: NSSharingService, items: [Any]) {
+		self.service = service
+		self.items = items
+	}
+}
 
 extension NSToolbarItem.Identifier {
 	static let newFeed = NSToolbarItem.Identifier("newFeed")
@@ -1284,7 +1338,7 @@ private extension MainWindowController {
 		return (splitViewController, contentSplitViewController)
 	}
 
-	func makeEmptySplitViewController(isVertical: Bool, splitView: NSSplitView = MainWindowSplitView()) -> NSSplitViewController {
+	func makeEmptySplitViewController(isVertical: Bool, splitView: NSSplitView = NSSplitView()) -> NSSplitViewController {
 		let splitViewController = NSSplitViewController()
 		splitViewController.splitView = splitView
 		splitViewController.splitView.isVertical = isVertical
@@ -1441,36 +1495,11 @@ private extension MainWindowController {
 		sidebarViewController?.restoreState(from: state.sidebarWindowState)
 
 		timelineContainerViewController?.restoreState(from: state.timelineWindowState)
+		focusTimelineIfSidebarIsCollapsed()
 		restoreArticleWindowScrollY = state.detailWindowState?.windowScrollY
 
 		let isShowingExtractedArticle = state.detailWindowState?.isShowingExtractedArticle ?? false
 		if isShowingExtractedArticle {
-			startArticleExtractorForCurrentLink()
-		}
-	}
-
-	/// Restore state using pre-secure-state-restoration data.
-	///
-	/// It’s up to the caller to call this only when:
-	/// 1. Legacy state exists, and
-	/// 2. Secure state data does not exist.
-	///
-	/// TODO: delete this for NetNewsWire 7.
-	func restoreLegacyState(from state: [AnyHashable: Any]) {
-		if let fullScreen = state[UserInfoKey.windowFullScreenState] as? Bool, fullScreen {
-			window?.toggleFullScreen(self)
-		}
-		restoreLegacySplitViewState(from: state)
-
-		sidebarViewController?.restoreLegacyState(from: state)
-
-		let articleWindowScrollY = state[UserInfoKey.articleWindowScrollY] as? CGFloat
-		restoreArticleWindowScrollY = articleWindowScrollY
-		timelineContainerViewController?.restoreLegacyState(from: state)
-
-		let isShowingExtractedArticle = state[UserInfoKey.isShowingExtractedArticle] as? Bool ?? false
-		if isShowingExtractedArticle {
-			restoreArticleWindowScrollY = articleWindowScrollY
 			startArticleExtractorForCurrentLink()
 		}
 	}
@@ -1605,6 +1634,10 @@ private extension MainWindowController {
 		return currentTimelineViewController?.canMarkBelowArticlesAsRead() ?? false
 	}
 
+	func pasteboardWriters(for articles: [Article]) -> [ArticlePasteboardWriter] {
+		articles.sortedByDate(.orderedAscending).map { ArticlePasteboardWriter(article: $0) }
+	}
+
 	func canShowShareMenu() -> Bool {
 
 		guard let selectedArticles = selectedArticles else {
@@ -1735,6 +1768,14 @@ private extension MainWindowController {
 		window.makeFirstResponderUnlessDescendantIsFirstResponder(timelineViewController.tableView)
 	}
 
+	/// The sidebar can’t take focus while collapsed, so the timeline takes it instead.
+	func focusTimelineIfSidebarIsCollapsed() {
+		guard sidebarSplitViewItem?.isCollapsed == true else {
+			return
+		}
+		makeTimelineViewFirstResponder()
+	}
+
 	func updateWindowTitle() {
 		guard timelineSourceMode != .search else {
 			let localizedLabel = NSLocalizedString("Search: %@", comment: "Search")
@@ -1782,6 +1823,7 @@ private extension MainWindowController {
 	}
 
 	func startArticleExtractorForCurrentLink() {
+		articleExtractor?.cancel()
 		if let link = currentLink, let extractor = ArticleExtractor(link, delegate: self) {
 			extractor.process()
 			articleExtractor = extractor
@@ -1795,37 +1837,6 @@ private extension MainWindowController {
 		rememberedColumnLayoutTimelineHeight = state.columnLayoutTimelineHeight
 		applyRememberedGeometry()
 		sidebarSplitViewItem?.isCollapsed = state.isSidebarHidden
-	}
-
-	/// Restore main window split view using legacy state restoration data.
-	///
-	/// TODO: Delete this for NetNewsWire 7.
-	func restoreLegacySplitViewState(from state: [AnyHashable: Any]) {
-		guard let splitView = splitViewController?.splitView,
-			  let widths = state[MainWindowController.mainWindowWidthsStateKey] as? [Int],
-			  widths.count == 3,
-			  let window = window else {
-			return
-		}
-
-		let windowWidth = Int(floor(window.frame.width))
-		let dividerThickness: Int = Int(splitView.dividerThickness)
-		let sidebarWidth: Int = widths[0]
-		let timelineWidth: Int = widths[1]
-
-		// Make sure the detail view has its minimum thickness, at least.
-		if windowWidth < sidebarWidth + dividerThickness + timelineWidth + dividerThickness + Self.detailViewMinimumWidth {
-			return
-		}
-
-		rememberedStandardLayoutWidths = widths
-		applyRememberedGeometry()
-
-		let isSidebarHidden = state[UserInfoKey.isSidebarHidden] as? Bool ?? false
-
-		if !(sidebarSplitViewItem?.isCollapsed ?? false) && isSidebarHidden {
-			sidebarSplitViewItem?.isCollapsed = true
-		}
 	}
 
 	func buildToolbarButton(_ itemIdentifier: NSToolbarItem.Identifier, _ title: String, _ image: NSImage, _ selector: String) -> NSToolbarItem {
@@ -1905,16 +1916,6 @@ private extension MainWindowController {
 		// Use the split view’s sidebar pane, not the sidebar view: while the sidebar slides in,
 		// the sidebar view’s position lags a step behind the pane and isn’t updated after the last resize.
 		let dividerPositionInStatusBar = statusBarView.convert(NSPoint(x: sidebarPane.frame.maxX, y: 0), from: splitView)
-
-		// Starting with macOS 26, the content beside the sidebar extends under it, and the divider is a hairline
-		// at the sidebar’s trailing edge. Before that, the divider follows the sidebar.
-		let arrangedSubviews = splitView.arrangedSubviews
-		if arrangedSubviews.count > 1 {
-			let contentExtendsUnderSidebar = arrangedSubviews[1].frame.minX < sidebarPane.frame.maxX
-			let hairline = 1 / (window?.backingScaleFactor ?? 1)
-			statusBarView.sidebarDividerLineOffset = contentExtendsUnderSidebar ? -hairline : 0
-			statusBarView.sidebarDividerLineWidth = contentExtendsUnderSidebar ? hairline : splitView.dividerThickness
-		}
 		statusBarView.sidebarDividerPosition = dividerPositionInStatusBar.x
 	}
 }

@@ -96,6 +96,8 @@ struct ActivityDisplayText {
 			return ActivityDisplayText(title: NSLocalizedString("Downloading metadata", comment: "Downloading metadata"), detail: urlString)
 		case .downloadThumbnail(let imageURL):
 			return ActivityDisplayText(title: NSLocalizedString("Downloading thumbnail", comment: "Downloading thumbnail"), detail: imageURL)
+		case .extractArticle(let articleURL):
+			return ActivityDisplayText(title: NSLocalizedString("Extracting article", comment: "Extracting article"), detail: articleURL)
 		default:
 			return ActivityDisplayText(title: activity.kind.simpleDisplayName ?? "", detail: activity.detail)
 		}

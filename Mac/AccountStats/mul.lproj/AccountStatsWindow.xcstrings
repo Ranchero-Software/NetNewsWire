@@ -10,12 +10,6 @@
             "state" : "new",
             "value" : "Starred"
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Destacados"
-          }
         }
       }
     },
@@ -27,12 +21,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Refresh"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Actualizar"
           }
         }
       }
@@ -46,12 +34,6 @@
             "state" : "new",
             "value" : "Feeds"
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fuentes"
-          }
         }
       }
     },
@@ -63,12 +45,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Articles"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Artículos"
           }
         }
       }
@@ -82,12 +58,6 @@
             "state" : "new",
             "value" : "Databases"
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bases de datos"
-          }
         }
       }
     },
@@ -99,12 +69,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Statuses"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Estados"
           }
         }
       }
@@ -118,12 +82,6 @@
             "state" : "new",
             "value" : "Account"
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cuenta"
-          }
         }
       }
     },
@@ -135,12 +93,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Folders"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Carpetas"
           }
         }
       }
@@ -154,12 +106,6 @@
             "state" : "new",
             "value" : "Vacuum Databases"
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Compactar bases de datos"
-          }
         }
       }
     },
@@ -171,12 +117,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Account Stats"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Estadísticas de cuentas"
           }
         }
       }
@@ -190,12 +130,6 @@
             "state" : "new",
             "value" : "Unread"
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No leídos"
-          }
         }
       }
     },
@@ -207,12 +141,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Vacuuming may make databases faster."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Compactar puede acelerar las bases de datos."
           }
         }
       }

@@ -103,6 +103,20 @@ function convertImgSrc() {
 	});
 }
 
+// WordPress adds sizes="auto, …" to lazy-loaded images. WebKit’s built-in stylesheet gives such images
+// contain: size !important with a 300×150 intrinsic size, which our stylesheet can’t override —
+// the image fills the column width but is only 150px tall.
+function removeAutoSizes() {
+	document.querySelectorAll("img[sizes]").forEach(element => {
+		const sizes = element.getAttribute("sizes").replace(/^\s*auto\s*(,\s*)?/i, "");
+		if (sizes.length === 0) {
+			element.removeAttribute("sizes");
+		} else {
+			element.setAttribute("sizes", sizes);
+		}
+	});
+}
+
 // Wrap tables in an overflow-x: auto; div
 function wrapTables() {
 	var tables = document.querySelectorAll("div.articleBody table");
@@ -310,6 +324,7 @@ function processPage() {
 	inlineVideos();
 	sizeTailwindSVGs();
 	constrainBodyRelativeIframes();
+	removeAutoSizes();
 	convertImgSrc();
 	flattenPreElements();
 	styleLocalFootnotes();

@@ -13,9 +13,11 @@ struct DinosaurRowView: View {
 	// MARK: Variables
 	var dinosaur: DinosaurRow
 
+	private static let iconSpacing: CGFloat = 8
+
 	var body: some View {
 		VStack(alignment: .leading) {
-			HStack(alignment: .top) {
+			HStack(alignment: .top, spacing: Self.iconSpacing) {
 				if let img = IconImageCache.shared.imageFor(dinosaur.feed.sidebarItemID!) {
 					IconImageView(icon: img)
 				} else if let img = dinosaur.feed.smallIcon {

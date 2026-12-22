@@ -5,70 +5,68 @@
 //  Created by Brent Simmons on 3/8/26.
 //
 
-import XCTest
+import Foundation
+import Testing
 import RSWeb
 @testable import Account
 
-@MainActor final class AccountSettingsImporterTests: XCTestCase {
+/// A class so `deinit` can remove each test’s temporary directory.
+@MainActor final class AccountSettingsImporterTests {
 
-	private var tempDirectory: String!
+	private let tempDirectory: String
 	private let accountID = "testAccount123"
 
-	override func setUp() async throws {
-		tempDirectory = (NSTemporaryDirectory() as NSString).appendingPathComponent(UUID().uuidString)
-		try FileManager.default.createDirectory(atPath: tempDirectory, withIntermediateDirectories: true)
+	init() throws {
+		self.tempDirectory = (NSTemporaryDirectory() as NSString).appendingPathComponent(UUID().uuidString)
+		try FileManager.default.createDirectory(atPath: self.tempDirectory, withIntermediateDirectories: true)
 	}
 
-	override func tearDown() async throws {
-		if let tempDirectory {
-			try? FileManager.default.removeItem(atPath: tempDirectory)
-		}
-		tempDirectory = nil
+	deinit {
+		try? FileManager.default.removeItem(atPath: tempDirectory)
 	}
 
 	// MARK: - Tests
 
-	func testNoPlistFile() {
+	@Test func noPlistFile() {
 		let result = AccountSettingsImporter.readSettingsFromPlist(accountID: accountID, dataFolder: tempDirectory)
-		XCTAssertNil(result)
+		#expect(result == nil)
 	}
 
-	func testUnreadablePlistFile() {
+	@Test func unreadablePlistFile() throws {
 		let plistPath = (tempDirectory as NSString).appendingPathComponent("Settings.plist")
-		try! FileManager.default.createDirectory(atPath: plistPath, withIntermediateDirectories: true)
+		try FileManager.default.createDirectory(atPath: plistPath, withIntermediateDirectories: true)
 
 		let result = AccountSettingsImporter.readSettingsFromPlist(accountID: accountID, dataFolder: tempDirectory)
-		XCTAssertNil(result)
+		#expect(result == nil)
 	}
 
-	func testCorruptedPlistFile() {
+	@Test func corruptedPlistFile() throws {
 		let plistPath = (tempDirectory as NSString).appendingPathComponent("Settings.plist")
-		try! "not a plist at all".data(using: .utf8)!.write(to: URL(fileURLWithPath: plistPath))
+		try Data("not a plist at all".utf8).write(to: URL(fileURLWithPath: plistPath))
 
 		let result = AccountSettingsImporter.readSettingsFromPlist(accountID: accountID, dataFolder: tempDirectory)
-		XCTAssertNil(result)
+		#expect(result == nil)
 	}
 
-	func testEmptyPlist() {
-		writePlist([:])
+	@Test func emptyPlist() throws {
+		try writePlist([:])
 
-		let result = AccountSettingsImporter.readSettingsFromPlist(accountID: accountID, dataFolder: tempDirectory)
-		XCTAssertNotNil(result)
-		XCTAssertNil(result?.name)
-		XCTAssertNil(result?.isActive)
-		XCTAssertNil(result?.username)
-		XCTAssertNil(result?.lastArticleFetchStartTime)
-		XCTAssertNil(result?.lastRefreshCompletedDate)
-		XCTAssertNil(result?.endpointURL)
-		XCTAssertNil(result?.externalID)
-		XCTAssertNil(result?.conditionalGetInfo)
+		let result = try #require(AccountSettingsImporter.readSettingsFromPlist(accountID: accountID, dataFolder: tempDirectory))
+		#expect(result.name == nil)
+		#expect(result.isActive == nil)
+		#expect(result.username == nil)
+		#expect(result.lastArticleFetchStartTime == nil)
+		#expect(result.lastRefreshCompletedDate == nil)
+		#expect(result.endpointURL == nil)
+		#expect(result.externalID == nil)
+		#expect(result.conditionalGetInfo == nil)
 	}
 
-	func testAllFields() {
+	@Test func allFields() throws {
 		let fetchDate = Date(timeIntervalSinceReferenceDate: 700000000)
 		let fetchEndDate = Date(timeIntervalSinceReferenceDate: 700000060)
 
-		writePlist([
+		try writePlist([
 			"name": "My Account",
 			"isActive": false,
 			"username": "testuser",
@@ -78,53 +76,48 @@ import RSWeb
 			"externalID": "ext-42"
 		])
 
-		let result = AccountSettingsImporter.readSettingsFromPlist(accountID: accountID, dataFolder: tempDirectory)
-		XCTAssertNotNil(result)
-		XCTAssertEqual(result?.name, "My Account")
-		XCTAssertEqual(result?.isActive, false)
-		XCTAssertEqual(result?.username, "testuser")
-		XCTAssertEqual(result?.lastArticleFetchStartTime?.timeIntervalSinceReferenceDate ?? .nan, fetchDate.timeIntervalSinceReferenceDate, accuracy: 0.001)
-		XCTAssertEqual(result?.lastRefreshCompletedDate?.timeIntervalSinceReferenceDate ?? .nan, fetchEndDate.timeIntervalSinceReferenceDate, accuracy: 0.001)
-		XCTAssertEqual(result?.endpointURL, URL(string: "https://example.com/api"))
-		XCTAssertEqual(result?.externalID, "ext-42")
+		let result = try #require(AccountSettingsImporter.readSettingsFromPlist(accountID: accountID, dataFolder: tempDirectory))
+		#expect(result.name == "My Account")
+		#expect(result.isActive == false)
+		#expect(result.username == "testuser")
+		#expect(abs(try #require(result.lastArticleFetchStartTime).timeIntervalSince(fetchDate)) < 0.001)
+		#expect(abs(try #require(result.lastRefreshCompletedDate).timeIntervalSince(fetchEndDate)) < 0.001)
+		#expect(result.endpointURL == URL(string: "https://example.com/api"))
+		#expect(result.externalID == "ext-42")
 	}
 
-	func testConditionalGetInfo() {
-		writePlist([
+	@Test func conditionalGetInfo() throws {
+		try writePlist([
 			"conditionalGetInfo": [
 				"https://example.com/feed1": ["lastModified": "Wed, 01 Jan 2025 00:00:00 GMT", "etag": "abc123"],
 				"https://example.com/feed2": ["etag": "def456"]
 			]
 		])
 
-		let result = AccountSettingsImporter.readSettingsFromPlist(accountID: accountID, dataFolder: tempDirectory)
-		XCTAssertNotNil(result)
+		let result = try #require(AccountSettingsImporter.readSettingsFromPlist(accountID: accountID, dataFolder: tempDirectory))
 
-		let info1 = result?.conditionalGetInfo?["https://example.com/feed1"]
-		XCTAssertNotNil(info1)
-		XCTAssertEqual(info1?.lastModified, "Wed, 01 Jan 2025 00:00:00 GMT")
-		XCTAssertEqual(info1?.etag, "abc123")
+		let info1 = try #require(result.conditionalGetInfo?["https://example.com/feed1"])
+		#expect(info1.lastModified == "Wed, 01 Jan 2025 00:00:00 GMT")
+		#expect(info1.etag == "abc123")
 
-		let info2 = result?.conditionalGetInfo?["https://example.com/feed2"]
-		XCTAssertNotNil(info2)
-		XCTAssertNil(info2?.lastModified)
-		XCTAssertEqual(info2?.etag, "def456")
+		let info2 = try #require(result.conditionalGetInfo?["https://example.com/feed2"])
+		#expect(info2.lastModified == nil)
+		#expect(info2.etag == "def456")
 	}
 
-	func testConditionalGetInfoBothNil() {
-		writePlist([
+	@Test func conditionalGetInfoBothNil() throws {
+		try writePlist([
 			"conditionalGetInfo": [
 				"https://example.com/feed": [String: String]()
 			]
 		])
 
-		let result = AccountSettingsImporter.readSettingsFromPlist(accountID: accountID, dataFolder: tempDirectory)
-		XCTAssertNotNil(result)
+		let result = try #require(AccountSettingsImporter.readSettingsFromPlist(accountID: accountID, dataFolder: tempDirectory))
 		// Both lastModified and etag are nil, so HTTPConditionalGetInfo init returns nil
-		XCTAssertNil(result?.conditionalGetInfo?["https://example.com/feed"])
+		#expect(result.conditionalGetInfo?["https://example.com/feed"] == nil)
 	}
 
-	func testEndpointURLAsDictionary() {
+	@Test func endpointURLAsDictionary() throws {
 		let plistPath = (tempDirectory as NSString).appendingPathComponent("Settings.plist")
 		let plistXML = """
 		<?xml version="1.0" encoding="UTF-8"?>
@@ -149,52 +142,53 @@ import RSWeb
 		</dict>
 		</plist>
 		"""
-		try! plistXML.data(using: .utf8)!.write(to: URL(fileURLWithPath: plistPath))
+		try Data(plistXML.utf8).write(to: URL(fileURLWithPath: plistPath))
 
-		let result = AccountSettingsImporter.readSettingsFromPlist(accountID: accountID, dataFolder: tempDirectory)
-		XCTAssertNotNil(result)
-		XCTAssertEqual(result?.endpointURL, URL(string: "http://example.local:8090/api/greader.php"))
-		XCTAssertEqual(result?.isActive, true)
-		XCTAssertEqual(result?.username, "cool-username")
-		XCTAssertNotNil(result?.lastArticleFetchStartTime)
-		XCTAssertNotNil(result?.lastRefreshCompletedDate)
-		XCTAssertNil(result?.conditionalGetInfo)
-		XCTAssertNil(result?.name)
-		XCTAssertNil(result?.externalID)
+		let result = try #require(AccountSettingsImporter.readSettingsFromPlist(accountID: accountID, dataFolder: tempDirectory))
+		#expect(result.endpointURL == URL(string: "http://example.local:8090/api/greader.php"))
+		#expect(result.isActive == true)
+		#expect(result.username == "cool-username")
+		#expect(result.lastArticleFetchStartTime != nil)
+		#expect(result.lastRefreshCompletedDate != nil)
+		#expect(result.conditionalGetInfo == nil)
+		#expect(result.name == nil)
+		#expect(result.externalID == nil)
 	}
 
-	func testEndpointURLAsDictionaryWithBase() {
-		writePlist([
+	@Test func endpointURLAsDictionaryWithBase() throws {
+		try writePlist([
 			"endpointURL": ["relative": "/api/greader.php", "base": "http://example.local:8090"]
 		])
 
-		let result = AccountSettingsImporter.readSettingsFromPlist(accountID: accountID, dataFolder: tempDirectory)
-		XCTAssertNotNil(result)
-		XCTAssertEqual(result?.endpointURL?.absoluteString, "http://example.local:8090/api/greader.php")
+		let result = try #require(AccountSettingsImporter.readSettingsFromPlist(accountID: accountID, dataFolder: tempDirectory))
+		#expect(result.endpointURL?.absoluteString == "http://example.local:8090/api/greader.php")
 	}
 
-	func testSubsetOfFields() {
-		writePlist([
+	@Test func subsetOfFields() throws {
+		try writePlist([
 			"name": "Partial Account",
 			"username": "partialuser"
 		])
 
-		let result = AccountSettingsImporter.readSettingsFromPlist(accountID: accountID, dataFolder: tempDirectory)
-		XCTAssertNotNil(result)
-		XCTAssertEqual(result?.name, "Partial Account")
-		XCTAssertEqual(result?.username, "partialuser")
-		XCTAssertNil(result?.isActive)
-		XCTAssertNil(result?.lastArticleFetchStartTime)
-		XCTAssertNil(result?.lastRefreshCompletedDate)
-		XCTAssertNil(result?.endpointURL)
-		XCTAssertNil(result?.externalID)
+		let result = try #require(AccountSettingsImporter.readSettingsFromPlist(accountID: accountID, dataFolder: tempDirectory))
+		#expect(result.name == "Partial Account")
+		#expect(result.username == "partialuser")
+		#expect(result.isActive == nil)
+		#expect(result.lastArticleFetchStartTime == nil)
+		#expect(result.lastRefreshCompletedDate == nil)
+		#expect(result.endpointURL == nil)
+		#expect(result.externalID == nil)
 	}
 
-	// MARK: - Helpers
+}
 
-	private func writePlist(_ dictionary: [String: Any]) {
+// MARK: - Helpers
+
+private extension AccountSettingsImporterTests {
+
+	func writePlist(_ dictionary: [String: Any]) throws {
 		let plistPath = (tempDirectory as NSString).appendingPathComponent("Settings.plist")
-		let data = try! PropertyListSerialization.data(fromPropertyList: dictionary, format: .xml, options: 0)
-		try! data.write(to: URL(fileURLWithPath: plistPath))
+		let data = try PropertyListSerialization.data(fromPropertyList: dictionary, format: .xml, options: 0)
+		try data.write(to: URL(fileURLWithPath: plistPath))
 	}
 }

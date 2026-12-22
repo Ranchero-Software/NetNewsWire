@@ -24,6 +24,14 @@ public enum SignificantImageFilter {
 		hasSignificantDimensions(width: width, height: height) && !isBlockedURL(urlString) && !hasDecorativeClass(htmlClass) && !isSharingLink(enclosingLinkURLString)
 	}
 
+	/// A site’s stand-in for an article with no image of its own.
+	public static func isPlaceholder(urlString: String) -> Bool {
+		guard let url = URL(string: urlString), let host = url.host()?.lowercased() else {
+			return false
+		}
+		return matches(host: host, path: url.path().lowercased(), placeholderImagePrefixes)
+	}
+
 	public static func hasSignificantDimensions(width: Int?, height: Int?) -> Bool {
 		if let width, width < minimumDimension {
 			return false
@@ -65,6 +73,11 @@ private extension SignificantImageFilter {
 		(host: "s.w.org", pathPrefix: "/images/core/emoji/"),
 		(host: "s0.wp.com", pathPrefix: "/i/blank.jpg"),
 		(host: "stats.wordpress.com", pathPrefix: "/")
+	]
+
+	/// Hosts include their subdomains. Path prefixes are lowercase.
+	static let placeholderImagePrefixes: [HostAndPathPrefix] = [
+		(host: "boston.com", pathPrefix: "/wp-content/themes/bdc-2020/assets/images/feed-placeholder.png")
 	]
 
 	/// Share endpoints. Hosts include their subdomains. Path prefixes are lowercase.
@@ -111,7 +124,7 @@ private extension SignificantImageFilter {
 		if !photoFileExtensions.contains(url.pathExtension.lowercased()), url.pathComponents.contains(where: { blockedPathComponents.contains($0.lowercased()) }) {
 			return true
 		}
-		if matches(host: host, path: url.path().lowercased(), blockedImagePrefixes) {
+		if matches(host: host, path: url.path().lowercased(), blockedImagePrefixes) || isPlaceholder(urlString: urlString) {
 			return true
 		}
 		return MediaRSS.isGravatar(url)

@@ -17,6 +17,7 @@ public enum ActivityOwner: Sendable, Hashable {
 	case avatarDownloader
 	case htmlMetadataDownloader
 	case thumbnailDownloader
+	case articleExtractor
 
 	public var displayName: String {
 		switch self {
@@ -36,6 +37,8 @@ public enum ActivityOwner: Sendable, Hashable {
 			return NSLocalizedString("HTML Metadata", bundle: .module, comment: "Activity owner name")
 		case .thumbnailDownloader:
 			return NSLocalizedString("Thumbnails", bundle: .module, comment: "Activity owner name")
+		case .articleExtractor:
+			return NSLocalizedString("Reader View", bundle: .module, comment: "Reader View")
 		}
 	}
 
@@ -50,7 +53,8 @@ public enum ActivityOwner: Sendable, Hashable {
 			(.faviconDownloader, .faviconDownloader),
 			(.avatarDownloader, .avatarDownloader),
 			(.htmlMetadataDownloader, .htmlMetadataDownloader),
-			(.thumbnailDownloader, .thumbnailDownloader):
+			(.thumbnailDownloader, .thumbnailDownloader),
+			(.articleExtractor, .articleExtractor):
 			return true
 		case (.account(let lhsID, _), .account(let rhsID, _)):
 			return lhsID == rhsID
@@ -78,6 +82,8 @@ public enum ActivityOwner: Sendable, Hashable {
 			hasher.combine(6)
 		case .thumbnailDownloader:
 			hasher.combine(7)
+		case .articleExtractor:
+			hasher.combine(8)
 		}
 	}
 }

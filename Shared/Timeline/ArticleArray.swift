@@ -20,6 +20,12 @@ typealias ArticleArray = [Article]
 		return self[row]
 	}
 
+	/// Matches by identity, since an article’s content may have changed in a refresh.
+	func row(for article: Article) -> Int? {
+		let articleKey = ArticleIdentityKey(article)
+		return firstIndex { ArticleIdentityKey($0) == articleKey }
+	}
+
 	func article(matching articleSpecifier: ArticleSpecifier) -> Article? {
 		first { articleSpecifier.matchesArticle($0) }
 	}
@@ -45,6 +51,22 @@ typealias ArticleArray = [Article]
 			}
 		}
 
+		return nil
+	}
+
+	/// The article to select after removing the selected articles: the closest remaining one below them, or else above.
+	/// Nil if any of the removed articles is still in the remaining articles.
+	func nextArticle(afterRemoved removedArticleKeys: Set<ArticleIdentityKey>, in remainingArticles: ArticleArray) -> Article? {
+		guard removedArticleKeys.isDisjoint(with: remainingArticles.articleIdentityKeys()), let lastRemovedRow = lastIndex(where: { removedArticleKeys.contains(ArticleIdentityKey($0)) }) else {
+			return nil
+		}
+		let remainingArticlesByKey = Dictionary(remainingArticles.map { (ArticleIdentityKey($0), $0) }, uniquingKeysWith: { first, _ in first })
+		let candidates = articlesBelow(position: lastRemovedRow) + articlesAbove(position: lastRemovedRow).reversed()
+		for article in candidates {
+			if let remainingArticle = remainingArticlesByKey[ArticleIdentityKey(article)] {
+				return remainingArticle
+			}
+		}
 		return nil
 	}
 
@@ -112,7 +134,7 @@ typealias ArticleArray = [Article]
 	}
 
 	func articlesAbove(article: Article) -> [Article] {
-		guard let position = firstIndex(of: article) else {	return [] }
+		guard let position = row(for: article) else {	return [] }
 		return articlesAbove(position: position)
 	}
 
@@ -123,7 +145,7 @@ typealias ArticleArray = [Article]
 	}
 
 	func articlesBelow(article: Article) -> [Article] {
-		guard let position = firstIndex(of: article) else {	return [] }
+		guard let position = row(for: article) else {	return [] }
 		return articlesBelow(position: position)
 	}
 

@@ -8,15 +8,15 @@
 
 import Articles
 import Foundation
-import XCTest
+import Testing
 
 @testable import NetNewsWire
 
-@MainActor final class ArticleSorterTests: XCTestCase {
+@MainActor struct ArticleSorterTests {
 
 	// MARK: sortByDate ascending tests
 
-	func testSortByDateAscending() {
+	@Test func sortByDateAscending() {
 		let now = Date()
 
 		let article1 = makeArticle(date: now.addingTimeInterval(-60.0), articleID: "1", feedID: "4")
@@ -27,14 +27,14 @@ import XCTest
 		let articles = [article1, article2, article3, article4]
 		let sortedArticles = ArticleSorter.sortedByDate(articles: articles, sortDirection: .orderedAscending, groupByFeed: false)
 
-		XCTAssertEqual(sortedArticles.count, articles.count)
-		XCTAssertEqual(sortedArticles.articleAtRow(0), article4)
-		XCTAssertEqual(sortedArticles.articleAtRow(1), article1)
-		XCTAssertEqual(sortedArticles.articleAtRow(2), article2)
-		XCTAssertEqual(sortedArticles.articleAtRow(3), article3)
+		#expect(sortedArticles.count == articles.count)
+		#expect(sortedArticles.articleAtRow(0) == article4)
+		#expect(sortedArticles.articleAtRow(1) == article1)
+		#expect(sortedArticles.articleAtRow(2) == article2)
+		#expect(sortedArticles.articleAtRow(3) == article3)
 	}
 
-	func testSortByDateAscendingWithSameDate() {
+	@Test func sortByDateAscendingWithSameDate() {
 		let now = Date()
 
 		// Articles with the same date should end up being sorted by their article ID
@@ -47,15 +47,15 @@ import XCTest
 		let articles = [article1, article2, article3, article4, article5]
 		let sortedArticles = ArticleSorter.sortedByDate(articles: articles, sortDirection: .orderedAscending, groupByFeed: false)
 
-		XCTAssertEqual(sortedArticles.count, articles.count)
-		XCTAssertEqual(sortedArticles.articleAtRow(0), article5)
-		XCTAssertEqual(sortedArticles.articleAtRow(1), article4)
-		XCTAssertEqual(sortedArticles.articleAtRow(2), article1)
-		XCTAssertEqual(sortedArticles.articleAtRow(3), article2)
-		XCTAssertEqual(sortedArticles.articleAtRow(4), article3)
+		#expect(sortedArticles.count == articles.count)
+		#expect(sortedArticles.articleAtRow(0) == article5)
+		#expect(sortedArticles.articleAtRow(1) == article4)
+		#expect(sortedArticles.articleAtRow(2) == article1)
+		#expect(sortedArticles.articleAtRow(3) == article2)
+		#expect(sortedArticles.articleAtRow(4) == article3)
 	}
 
-	func testSortByDateAscendingWithGroupByFeed() {
+	@Test func sortByDateAscendingWithGroupByFeed() {
 		let now = Date()
 
 		let article1 = makeArticle(date: Date(timeInterval: -100.0, since: now), articleID: "1", feedID: "1")
@@ -79,26 +79,26 @@ import XCTest
 			names[$0.feedID] ?? ""
 		}
 
-		XCTAssertEqual(sortedArticles.count, 9)
+		#expect(sortedArticles.count == 9)
 
 		// Gordy's feed articles
-		XCTAssertEqual(sortedArticles.articleAtRow(0), article4)
-		XCTAssertEqual(sortedArticles.articleAtRow(1), article5)
+		#expect(sortedArticles.articleAtRow(0) == article4)
+		#expect(sortedArticles.articleAtRow(1) == article5)
 		// Jenny's feed articles
-		XCTAssertEqual(sortedArticles.articleAtRow(2), article3)
-		XCTAssertEqual(sortedArticles.articleAtRow(3), article2)
-		XCTAssertEqual(sortedArticles.articleAtRow(4), article6)
+		#expect(sortedArticles.articleAtRow(2) == article3)
+		#expect(sortedArticles.articleAtRow(3) == article2)
+		#expect(sortedArticles.articleAtRow(4) == article6)
 		// Phil's feed articles
-		XCTAssertEqual(sortedArticles.articleAtRow(5), article1)
-		XCTAssertEqual(sortedArticles.articleAtRow(6), article7)
+		#expect(sortedArticles.articleAtRow(5) == article1)
+		#expect(sortedArticles.articleAtRow(6) == article7)
 		// Zippy's feed articles
-		XCTAssertEqual(sortedArticles.articleAtRow(7), article8)
-		XCTAssertEqual(sortedArticles.articleAtRow(8), article9)
+		#expect(sortedArticles.articleAtRow(7) == article8)
+		#expect(sortedArticles.articleAtRow(8) == article9)
 	}
 
 	// MARK: sortByDate descending tests
 
-	func testSortByDateDescending() {
+	@Test func sortByDateDescending() {
 		let now = Date()
 
 		let article1 = makeArticle(date: now.addingTimeInterval(-60.0), articleID: "1", feedID: "4")
@@ -109,14 +109,14 @@ import XCTest
 		let articles = [article1, article2, article3, article4]
 		let sortedArticles = ArticleSorter.sortedByDate(articles: articles, sortDirection: .orderedDescending, groupByFeed: false)
 
-		XCTAssertEqual(sortedArticles.count, articles.count)
-		XCTAssertEqual(sortedArticles.articleAtRow(0), article3)
-		XCTAssertEqual(sortedArticles.articleAtRow(1), article2)
-		XCTAssertEqual(sortedArticles.articleAtRow(2), article1)
-		XCTAssertEqual(sortedArticles.articleAtRow(3), article4)
+		#expect(sortedArticles.count == articles.count)
+		#expect(sortedArticles.articleAtRow(0) == article3)
+		#expect(sortedArticles.articleAtRow(1) == article2)
+		#expect(sortedArticles.articleAtRow(2) == article1)
+		#expect(sortedArticles.articleAtRow(3) == article4)
 	}
 
-	func testSortByDateDescendingWithSameDate() {
+	@Test func sortByDateDescendingWithSameDate() {
 		let now = Date()
 
 		// Articles with the same date should end up being sorted by their article ID
@@ -129,15 +129,15 @@ import XCTest
 		let articles = [article1, article2, article3, article4, article5]
 		let sortedArticles = ArticleSorter.sortedByDate(articles: articles, sortDirection: .orderedDescending, groupByFeed: false)
 
-		XCTAssertEqual(sortedArticles.count, articles.count)
-		XCTAssertEqual(sortedArticles.articleAtRow(0), article1)
-		XCTAssertEqual(sortedArticles.articleAtRow(1), article2)
-		XCTAssertEqual(sortedArticles.articleAtRow(2), article3)
-		XCTAssertEqual(sortedArticles.articleAtRow(3), article4)
-		XCTAssertEqual(sortedArticles.articleAtRow(4), article5)
+		#expect(sortedArticles.count == articles.count)
+		#expect(sortedArticles.articleAtRow(0) == article1)
+		#expect(sortedArticles.articleAtRow(1) == article2)
+		#expect(sortedArticles.articleAtRow(2) == article3)
+		#expect(sortedArticles.articleAtRow(3) == article4)
+		#expect(sortedArticles.articleAtRow(4) == article5)
 	}
 
-	func testSortByDateDescendingWithGroupByFeed() {
+	@Test func sortByDateDescendingWithGroupByFeed() {
 		let now = Date()
 
 		let article1 = makeArticle(date: Date(timeInterval: -100.0, since: now), articleID: "1", feedID: "1")
@@ -161,26 +161,26 @@ import XCTest
 			names[$0.feedID] ?? ""
 		}
 
-		XCTAssertEqual(sortedArticles.count, 9)
+		#expect(sortedArticles.count == 9)
 
 		// Gordy's feed articles
-		XCTAssertEqual(sortedArticles.articleAtRow(0), article5)
-		XCTAssertEqual(sortedArticles.articleAtRow(1), article4)
+		#expect(sortedArticles.articleAtRow(0) == article5)
+		#expect(sortedArticles.articleAtRow(1) == article4)
 		// Jenny's feed articles
-		XCTAssertEqual(sortedArticles.articleAtRow(2), article6)
-		XCTAssertEqual(sortedArticles.articleAtRow(3), article2)
-		XCTAssertEqual(sortedArticles.articleAtRow(4), article3)
+		#expect(sortedArticles.articleAtRow(2) == article6)
+		#expect(sortedArticles.articleAtRow(3) == article2)
+		#expect(sortedArticles.articleAtRow(4) == article3)
 		// Phil's feed articles
-		XCTAssertEqual(sortedArticles.articleAtRow(5), article7)
-		XCTAssertEqual(sortedArticles.articleAtRow(6), article1)
+		#expect(sortedArticles.articleAtRow(5) == article7)
+		#expect(sortedArticles.articleAtRow(6) == article1)
 		// Zippy's feed articles
-		XCTAssertEqual(sortedArticles.articleAtRow(7), article8)
-		XCTAssertEqual(sortedArticles.articleAtRow(8), article9)
+		#expect(sortedArticles.articleAtRow(7) == article8)
+		#expect(sortedArticles.articleAtRow(8) == article9)
 	}
 
 	// MARK: Additional group by feed tests
 
-	func testGroupByFeedWithCaseInsensitiveFeedNames() {
+	@Test func groupByFeedWithCaseInsensitiveFeedNames() {
 		let now = Date()
 
 		let article1 = makeArticle(date: now, articleID: "1", feedID: "1")
@@ -198,18 +198,18 @@ import XCTest
 			names[$0.feedID] ?? ""
 		}
 
-		XCTAssertEqual(sortedArticles.count, articles.count)
+		#expect(sortedArticles.count == articles.count)
 
 		// Apple's feed articles
-		XCTAssertEqual(sortedArticles.articleAtRow(0), article3)
-		XCTAssertEqual(sortedArticles.articleAtRow(1), article5)
+		#expect(sortedArticles.articleAtRow(0) == article3)
+		#expect(sortedArticles.articleAtRow(1) == article5)
 		// Phil's feed articles
-		XCTAssertEqual(sortedArticles.articleAtRow(2), article1)
-		XCTAssertEqual(sortedArticles.articleAtRow(3), article2)
-		XCTAssertEqual(sortedArticles.articleAtRow(4), article4)
+		#expect(sortedArticles.articleAtRow(2) == article1)
+		#expect(sortedArticles.articleAtRow(3) == article2)
+		#expect(sortedArticles.articleAtRow(4) == article4)
 	}
 
-	func testGroupByFeedWithSameFeedNames() {
+	@Test func groupByFeedWithSameFeedNames() {
 		let now = Date()
 
 		// Articles with the same feed name should be sorted by feed ID
@@ -224,17 +224,17 @@ import XCTest
 			"Phil's Feed"
 		}
 
-		XCTAssertEqual(sortedArticles.count, articles.count)
-		XCTAssertEqual(sortedArticles.articleAtRow(0), article3)
-		XCTAssertEqual(sortedArticles.articleAtRow(1), article5)
-		XCTAssertEqual(sortedArticles.articleAtRow(2), article1)
-		XCTAssertEqual(sortedArticles.articleAtRow(3), article2)
-		XCTAssertEqual(sortedArticles.articleAtRow(4), article4)
+		#expect(sortedArticles.count == articles.count)
+		#expect(sortedArticles.articleAtRow(0) == article3)
+		#expect(sortedArticles.articleAtRow(1) == article5)
+		#expect(sortedArticles.articleAtRow(2) == article1)
+		#expect(sortedArticles.articleAtRow(3) == article2)
+		#expect(sortedArticles.articleAtRow(4) == article4)
 	}
 
 	// MARK: sorted(by:) tests
 
-	func testSortedByParametersDateMatchesSortedByDate() {
+	@Test func sortedByParametersDateMatchesSortedByDate() {
 		let now = Date()
 
 		let article1 = makeArticle(date: now.addingTimeInterval(-60.0), articleID: "1", feedID: "4")
@@ -245,12 +245,12 @@ import XCTest
 		let parameters = ArticleSortParameters(key: .date, direction: .orderedDescending)
 		let sortedArticles = ArticleSorter.sorted(articles: articles, parameters: parameters)
 
-		XCTAssertEqual(sortedArticles, ArticleSorter.sortedByDate(articles: articles, sortDirection: .orderedDescending, groupByFeed: false))
-		XCTAssertEqual(sortedArticles.articleAtRow(0), article3)
-		XCTAssertEqual(sortedArticles.articleAtRow(2), article1)
+		#expect(sortedArticles == ArticleSorter.sortedByDate(articles: articles, sortDirection: .orderedDescending, groupByFeed: false))
+		#expect(sortedArticles.articleAtRow(0) == article3)
+		#expect(sortedArticles.articleAtRow(2) == article1)
 	}
 
-	func testSortedByTitleAscendingIgnoresCaseAndBreaksTiesByNewestDate() {
+	@Test func sortedByTitleAscendingIgnoresCaseAndBreaksTiesByNewestDate() {
 		let now = Date()
 
 		let article1 = makeArticle(date: now, articleID: "1", feedID: "1", title: "banana")
@@ -262,13 +262,13 @@ import XCTest
 		let parameters = ArticleSortParameters(key: .title, direction: .orderedAscending)
 		let sortedArticles = ArticleSorter.sorted(articles: articles, parameters: parameters)
 
-		XCTAssertEqual(sortedArticles.articleAtRow(0), article4)
-		XCTAssertEqual(sortedArticles.articleAtRow(1), article2)
-		XCTAssertEqual(sortedArticles.articleAtRow(2), article3)
-		XCTAssertEqual(sortedArticles.articleAtRow(3), article1)
+		#expect(sortedArticles.articleAtRow(0) == article4)
+		#expect(sortedArticles.articleAtRow(1) == article2)
+		#expect(sortedArticles.articleAtRow(2) == article3)
+		#expect(sortedArticles.articleAtRow(3) == article1)
 	}
 
-	func testSortedByTitleAscendingOrdersNumbersByValue() {
+	@Test func sortedByTitleAscendingOrdersNumbersByValue() {
 		let now = Date()
 
 		let article1 = makeArticle(date: now, articleID: "1", feedID: "1", title: "Episode 10")
@@ -279,12 +279,12 @@ import XCTest
 		let parameters = ArticleSortParameters(key: .title, direction: .orderedAscending)
 		let sortedArticles = ArticleSorter.sorted(articles: articles, parameters: parameters)
 
-		XCTAssertEqual(sortedArticles.articleAtRow(0), article3)
-		XCTAssertEqual(sortedArticles.articleAtRow(1), article2)
-		XCTAssertEqual(sortedArticles.articleAtRow(2), article1)
+		#expect(sortedArticles.articleAtRow(0) == article3)
+		#expect(sortedArticles.articleAtRow(1) == article2)
+		#expect(sortedArticles.articleAtRow(2) == article1)
 	}
 
-	func testSortedByTitleDescending() {
+	@Test func sortedByTitleDescending() {
 		let now = Date()
 
 		let article1 = makeArticle(date: now, articleID: "1", feedID: "1", title: "banana")
@@ -295,12 +295,12 @@ import XCTest
 		let parameters = ArticleSortParameters(key: .title, direction: .orderedDescending)
 		let sortedArticles = ArticleSorter.sorted(articles: articles, parameters: parameters)
 
-		XCTAssertEqual(sortedArticles.articleAtRow(0), article3)
-		XCTAssertEqual(sortedArticles.articleAtRow(1), article1)
-		XCTAssertEqual(sortedArticles.articleAtRow(2), article2)
+		#expect(sortedArticles.articleAtRow(0) == article3)
+		#expect(sortedArticles.articleAtRow(1) == article1)
+		#expect(sortedArticles.articleAtRow(2) == article2)
 	}
 
-	func testSortedByFeedAscendingMatchesGroupByFeed() {
+	@Test func sortedByFeedAscendingMatchesGroupByFeed() {
 		let now = Date()
 
 		let article1 = makeArticle(date: now.addingTimeInterval(-100.0), articleID: "1", feedID: "1")
@@ -316,13 +316,13 @@ import XCTest
 		}
 
 		// Jenny's feed, newest first, then Phil's feed.
-		XCTAssertEqual(sortedArticles.articleAtRow(0), article2)
-		XCTAssertEqual(sortedArticles.articleAtRow(1), article3)
-		XCTAssertEqual(sortedArticles.articleAtRow(2), article4)
-		XCTAssertEqual(sortedArticles.articleAtRow(3), article1)
+		#expect(sortedArticles.articleAtRow(0) == article2)
+		#expect(sortedArticles.articleAtRow(1) == article3)
+		#expect(sortedArticles.articleAtRow(2) == article4)
+		#expect(sortedArticles.articleAtRow(3) == article1)
 	}
 
-	func testSortedByFeedDescendingReversesFeedOrderOnly() {
+	@Test func sortedByFeedDescendingReversesFeedOrderOnly() {
 		let now = Date()
 
 		let article1 = makeArticle(date: now.addingTimeInterval(-100.0), articleID: "1", feedID: "1")
@@ -338,13 +338,13 @@ import XCTest
 		}
 
 		// Phil's feed, newest first, then Jenny's feed.
-		XCTAssertEqual(sortedArticles.articleAtRow(0), article4)
-		XCTAssertEqual(sortedArticles.articleAtRow(1), article1)
-		XCTAssertEqual(sortedArticles.articleAtRow(2), article2)
-		XCTAssertEqual(sortedArticles.articleAtRow(3), article3)
+		#expect(sortedArticles.articleAtRow(0) == article4)
+		#expect(sortedArticles.articleAtRow(1) == article1)
+		#expect(sortedArticles.articleAtRow(2) == article2)
+		#expect(sortedArticles.articleAtRow(3) == article3)
 	}
 
-	func testSortedByUnreadDescendingPutsUnreadOnTop() {
+	@Test func sortedByUnreadDescendingPutsUnreadOnTop() {
 		let now = Date()
 
 		let article1 = makeArticle(date: now, articleID: "1", feedID: "1", read: true)
@@ -356,13 +356,13 @@ import XCTest
 		let parameters = ArticleSortParameters(key: .unread, direction: .orderedDescending)
 		let sortedArticles = ArticleSorter.sorted(articles: articles, parameters: parameters)
 
-		XCTAssertEqual(sortedArticles.articleAtRow(0), article4)
-		XCTAssertEqual(sortedArticles.articleAtRow(1), article2)
-		XCTAssertEqual(sortedArticles.articleAtRow(2), article3)
-		XCTAssertEqual(sortedArticles.articleAtRow(3), article1)
+		#expect(sortedArticles.articleAtRow(0) == article4)
+		#expect(sortedArticles.articleAtRow(1) == article2)
+		#expect(sortedArticles.articleAtRow(2) == article3)
+		#expect(sortedArticles.articleAtRow(3) == article1)
 	}
 
-	func testSortedByStarredAscendingPutsStarredOnBottom() {
+	@Test func sortedByStarredAscendingPutsStarredOnBottom() {
 		let now = Date()
 
 		let article1 = makeArticle(date: now, articleID: "1", feedID: "1", starred: true)
@@ -373,9 +373,9 @@ import XCTest
 		let parameters = ArticleSortParameters(key: .starred, direction: .orderedAscending)
 		let sortedArticles = ArticleSorter.sorted(articles: articles, parameters: parameters)
 
-		XCTAssertEqual(sortedArticles.articleAtRow(0), article2)
-		XCTAssertEqual(sortedArticles.articleAtRow(1), article3)
-		XCTAssertEqual(sortedArticles.articleAtRow(2), article1)
+		#expect(sortedArticles.articleAtRow(0) == article2)
+		#expect(sortedArticles.articleAtRow(1) == article3)
+		#expect(sortedArticles.articleAtRow(2) == article1)
 	}
 }
 

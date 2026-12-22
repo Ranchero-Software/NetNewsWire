@@ -24,4 +24,32 @@ final class MD5PerformanceTests: XCTestCase {
 			}
 		}
 	}
+
+	func testMD5StringPerformance() {
+		let s1 = "These are the times that try men’s souls."
+		let s2 = "These are the times that men’s souls."
+		let s3 = "These ar th time that try men’s souls."
+		let s4 = "These are the times that try men’s."
+		let s5 = "These are the that try men’s souls."
+		let s6 = "These are times that try men’s souls."
+		let s7 = "are the times that try men’s souls."
+		let s8 = "These the times that try men’s souls."
+		let s9 = "These are the times tht try men’s souls."
+		let s10 = "These are the times that try men's souls."
+
+		self.measure {
+			for _ in 0..<1000 {
+				_ = s1.md5String
+				_ = s2.md5String
+				_ = s3.md5String
+				_ = s4.md5String
+				_ = s5.md5String
+				_ = s6.md5String
+				_ = s7.md5String
+				_ = s8.md5String
+				_ = s9.md5String
+				_ = s10.md5String
+			}
+		}
+	}
 }

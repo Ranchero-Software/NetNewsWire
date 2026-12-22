@@ -23,10 +23,6 @@ let package = Package(
 				.enableUpcomingFeature("NonisolatedNonsendingByDefault"),
 				.enableUpcomingFeature("InferIsolatedConformances")
 			]
-		),
-		.testTarget(
-			name: "CloudKitSyncTests",
-			dependencies: ["CloudKitSync"]
 		)
 	]
 )

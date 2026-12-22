@@ -15,6 +15,9 @@ extension Notification.Name {
 	static let WebInspectorEnabledDidChange = Notification.Name("WebInspectorEnabledDidChange")
 	static let sidebarShowsIconsDidChange = Notification.Name("SidebarShowsIconsDidChangeNotification")
 	static let articleSwipeNavigationEnabledDidChange = Notification.Name("ArticleSwipeNavigationEnabledDidChangeNotification")
+	static let useSystemBrowserDidChange = Notification.Name("UseSystemBrowserDidChangeNotification")
+	static let articleContentJavascriptEnabledDidChange = Notification.Name("ArticleContentJavascriptEnabledDidChangeNotification")
+	static let articleFullscreenAvailableDidChange = Notification.Name("ArticleFullscreenAvailableDidChangeNotification")
 	static let grayscaleIconsDidChange = Notification.Name("GrayscaleIconsDidChangeNotification")
 	static let sidebarSmartFeedsVisibilityDidChange = Notification.Name("SidebarSmartFeedsVisibilityDidChangeNotification")
 	static let timelineIconSizeDidChange = Notification.Name("TimelineIconSizeDidChangeNotification")
@@ -22,4 +25,5 @@ extension Notification.Name {
 	static let timelineShowFullTitlesDidChange = Notification.Name("TimelineShowFullTitlesDidChangeNotification")
 	static let timelineFadeReadArticlesDidChange = Notification.Name("TimelineFadeReadArticlesDidChangeNotification")
 	static let timelineFeedNameAndDateAboveTitleDidChange = Notification.Name("TimelineFeedNameAndDateAboveTitleDidChangeNotification")
+	static let timelineKeepSelectedArticlesDidChange = Notification.Name("TimelineKeepSelectedArticlesDidChangeNotification")
 }

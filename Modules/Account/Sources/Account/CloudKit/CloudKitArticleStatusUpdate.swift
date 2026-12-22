@@ -22,13 +22,11 @@ struct CloudKitArticleStatusUpdate {
 	var articleID: String
 	var statuses: [SyncStatus]
 	var article: Article?
-	var syncArticleContentForUnreadArticles: @Sendable () -> Bool
 
-	init?(articleID: String, statuses: [SyncStatus], article: Article?, syncArticleContentForUnreadArticles: @escaping @Sendable () -> Bool) {
+	init?(articleID: String, statuses: [SyncStatus], article: Article?) {
 		self.articleID = articleID
 		self.statuses = statuses
 		self.article = article
-		self.syncArticleContentForUnreadArticles = syncArticleContentForUnreadArticles
 
 		let rec = record
 		// This is an invalid status update.  The article is required for new and all
@@ -46,13 +44,8 @@ struct CloudKitArticleStatusUpdate {
 			return .new
 		}
 
-		if let article {
-			if article.status.starred {
-				return .all
-			}
-			if !article.status.read && syncArticleContentForUnreadArticles() {
-				return .all
-			}
+		if let article, article.status.starred {
+			return .all
 		}
 
 		return .statusOnly

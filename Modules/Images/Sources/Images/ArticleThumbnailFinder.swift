@@ -71,7 +71,7 @@ extension Notification.Name {
 			return chosenThumbnailURL.thumbnailURL
 		}
 
-		let thumbnailURL = providedThumbnailURL(for: article, mode: mode) ?? cachedOrParsedHTMLThumbnailURLs(for: article).first { !hasFailed($0) } ?? usableProvidedURL(Self.normalizedURLString(article.rawThumbnailLink))
+		let thumbnailURL = providedThumbnailURL(for: article, mode: mode) ?? cachedOrParsedHTMLThumbnailURLs(for: article).first { !hasFailed($0) } ?? usableProvidedURL(Self.thumbnailLink(article))
 		if chosenThumbnailURLs[mode, default: [:]].count >= Self.maxChosenThumbnailURLCount {
 			chosenThumbnailURLs[mode] = nil
 		}
@@ -208,7 +208,7 @@ private extension ArticleThumbnailFinder {
 	func providedThumbnailURL(for article: Article, mode: ThumbnailMode) -> String? {
 		switch mode {
 		case .small:
-			usableProvidedURL(Self.normalizedURLString(article.rawThumbnailLink)) ?? usableProvidedURL(Self.normalizedURLString(article.rawImageLink)) ?? usableProvidedURL(Self.firstSignificantImageAttachmentURL(article))
+			usableProvidedURL(Self.thumbnailLink(article)) ?? usableProvidedURL(Self.normalizedURLString(article.rawImageLink)) ?? usableProvidedURL(Self.firstSignificantImageAttachmentURL(article))
 		case .large:
 			usableProvidedURL(Self.normalizedURLString(article.rawImageLink)) ?? usableProvidedURL(Self.firstSignificantImageAttachmentURL(article))
 		}
@@ -250,6 +250,14 @@ private extension ArticleThumbnailFinder {
 			thumbnailURLs[articleHTML.articleID] = articleHTML.parsedThumbnailURLs()
 		}
 		return thumbnailURLs
+	}
+
+	/// Nil when the article’s image is a placeholder, since a sync service’s thumbnail is its crop of that image.
+	static func thumbnailLink(_ article: Article) -> String? {
+		if let rawImageLink = article.rawImageLink, SignificantImageFilter.isPlaceholder(urlString: rawImageLink) {
+			return nil
+		}
+		return normalizedURLString(article.rawThumbnailLink)
 	}
 
 	static func firstSignificantImageAttachmentURL(_ article: Article) -> String? {

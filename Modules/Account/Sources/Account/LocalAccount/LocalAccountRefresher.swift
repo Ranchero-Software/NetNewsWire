@@ -87,13 +87,12 @@ import os
 
 	@MainActor private func refreshFeeds(_ feeds: Set<Feed>, completion: (() -> Void)? = nil) {
 		let specialCaseCutoffDate = Date().bySubtracting(hours: 25)
-		let redditURLToRefresh = Self.redditURLToRefresh(in: feeds)
 
 		var filteredFeeds = Set<Feed>()
 		var skippedFeeds = [(Feed, String)]() // feed and skip reason
 
 		for feed in feeds {
-			let (shouldSkip, reason) = Self.feedShouldBeSkipped(feed, specialCaseCutoffDate, redditURLToRefresh)
+			let (shouldSkip, reason) = Self.feedShouldBeSkipped(feed, specialCaseCutoffDate)
 			if shouldSkip, let reason {
 				skippedFeeds.append((feed, reason))
 			} else {
@@ -330,7 +329,7 @@ import os
 				}
 				self.feedsErrored += 1
 				if let account = feed.account {
-					let errorLogUserInfo = ErrorLogUserInfoKey.userInfo(sourceName: account.nameForDisplay, sourceID: account.type.rawValue, operation: "Parsing feed", errorMessage: "\(error.localizedDescription): \(url.absoluteString)")
+					let errorLogUserInfo = ErrorLogUserInfoKey.userInfo(sourceName: account.nameForDisplay, sourceID: account.type.rawValue, operation: "Parsing feed: \(feed.url)", errorMessage: AccountError.detailedErrorMessage(error))
 					NotificationCenter.default.post(name: .appDidEncounterError, object: self, userInfo: errorLogUserInfo)
 				}
 				return
@@ -367,11 +366,7 @@ import os
 		feed.lastCheckDate = Date()
 		feed.lastResponseCode = statusCode
 
-		let webserviceError = WebserviceError.httpError(status: statusCode, responseBody: nil)
-		let statusDescription = webserviceError.localizedDescription
-		let errorMessage = "HTTP \(statusCode) \(statusDescription): \(url.absoluteString)"
-		let error = NSError(domain: "NetNewsWire", code: statusCode, userInfo: [NSLocalizedDescriptionKey: errorMessage])
-
+		let error = WebserviceError.httpError(status: statusCode, responseBody: nil)
 		reportFeedRefreshError(feed: feed, error: error, activityKind: .refreshFeedContent(feedURL: feed.url))
 	}
 
@@ -383,7 +378,7 @@ import os
 		return connectivityErrorCodes.contains(error.code)
 	}
 
-	private func reportFeedRefreshError(feed: Feed, error: Error, activityKind: ActivityKind) {
+	private func reportFeedRefreshError(feed: Feed, error: Error, activityKind: ActivityKind, fileName: String = #fileID, functionName: String = #function, lineNumber: Int = #line) {
 		if let activityOwner {
 			ActivityLog.shared.didFail(activityOwner, kind: activityKind, error: error)
 		}
@@ -391,7 +386,7 @@ import os
 		guard let account = feed.account else {
 			return
 		}
-		let errorLogUserInfo = ErrorLogUserInfoKey.userInfo(sourceName: account.nameForDisplay, sourceID: account.type.rawValue, operation: "Downloading feed: \(feed.url)", errorMessage: AccountError.detailedErrorMessage(error))
+		let errorLogUserInfo = ErrorLogUserInfoKey.userInfo(sourceName: account.nameForDisplay, sourceID: account.type.rawValue, operation: "Downloading feed: \(feed.url)", errorMessage: AccountError.detailedErrorMessage(error), fileName: fileName, functionName: functionName, lineNumber: lineNumber)
 		NotificationCenter.default.post(name: .appDidEncounterError, object: self, userInfo: errorLogUserInfo)
 	}
 
@@ -488,7 +483,11 @@ private extension LocalAccountRefresher {
 	]
 
 	/// Returns whether this feed should be skipped and the reason if so.
-	static func feedShouldBeSkipped(_ feed: Feed, _ specialCaseCutoffDate: Date, _ redditURLToRefresh: String?) -> (Bool, String?) {
+	static func feedShouldBeSkipped(_ feed: Feed, _ specialCaseCutoffDate: Date) -> (Bool, String?) {
+		let (skipForReddit, redditReason) = feedShouldBeSkippedForRedditReasons(feed)
+		if skipForReddit {
+			return (true, redditReason)
+		}
 		let (skipForCacheControl, cacheControlReason) = feedShouldBeSkippedForCacheControlReasons(feed)
 		if skipForCacheControl {
 			return (true, cacheControlReason)
@@ -497,10 +496,6 @@ private extension LocalAccountRefresher {
 		if skipForDisallowedHost {
 			return (true, disallowedHostReason)
 		}
-		let (skipForReddit, redditReason) = feedShouldBeSkippedForRedditReasons(feed, redditURLToRefresh)
-		if skipForReddit {
-			return (true, redditReason)
-		}
 		let (skipForTiming, timingReason) = feedShouldBeSkippedForTimingReasons(feed, specialCaseCutoffDate)
 		if skipForTiming {
 			return (true, timingReason)
@@ -508,26 +503,12 @@ private extension LocalAccountRefresher {
 		return (false, nil)
 	}
 
-	/// Reddit rate-limits to one feed per minute, so we
-	/// refresh the least recently checked one.
-	static func redditURLToRefresh(in feeds: Set<Feed>) -> String? {
-		let redditFeeds = feeds.filter { SpecialCase.urlStringMatchesDomain($0.url, [SpecialCase.redditHostName]) }
-		let winner = redditFeeds.min { ($0.lastCheckDate ?? .distantPast) < ($1.lastCheckDate ?? .distantPast) }
-		return winner?.url
-	}
-
-	static func feedShouldBeSkippedForRedditReasons(_ feed: Feed, _ redditURLToRefresh: String?) -> (Bool, String?) {
+	static func feedShouldBeSkippedForRedditReasons(_ feed: Feed) -> (Bool, String?) {
 		guard SpecialCase.urlStringMatchesDomain(feed.url, [SpecialCase.redditHostName]) else {
 			return (false, nil)
 		}
-		if feed.url == redditURLToRefresh {
-			return (false, nil)
-		}
-		var reason = "Skipped — Reddit allows only one feed per minute"
-		if let redditURLToRefresh {
-			reason += " — refreshing \(redditURLToRefresh) this time"
-		}
-		return (true, reason)
+		Self.logger.info("LocalAccountRefresher: Dropping request because it’s Reddit, which no longer provides feeds: \(feed.url)")
+		return (true, "Skipped — Reddit feed — Reddit no longer offers RSS feeds")
 	}
 
 	static func feedShouldBeSkippedForDisallowedHostReasons(_ feed: Feed) -> (Bool, String?) {

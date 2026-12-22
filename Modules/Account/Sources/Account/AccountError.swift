@@ -106,17 +106,23 @@ extension AccountError {
 			return NSLocalizedString("The service returned an invalid response.", comment: "Invalid response from service")
 		}
 
+		// The description already includes the HTTP status — the bridged domain and code don’t help.
+		if error is WebserviceError {
+			return error.localizedDescription + (WebserviceError.serverResponseSuffix(for: error) ?? "")
+		}
+
 		let nsError = error as NSError
 		var message = error.localizedDescription
 		if !nsError.domain.isEmpty {
 			message += " (\(nsError.domain) \(nsError.code))"
 		}
-		if let underlyingError = nsError.userInfo[NSUnderlyingErrorKey] as? Error {
+		// An underlying error with the same code (such as CFNetwork under NSURLErrorDomain) adds nothing.
+		if let underlyingError = nsError.userInfo[NSUnderlyingErrorKey] as? Error, (underlyingError as NSError).code != nsError.code {
 			let underlyingNSError = underlyingError as NSError
 			message += " -- underlying: \(underlyingError.localizedDescription) (\(underlyingNSError.domain) \(underlyingNSError.code))"
 		}
-		if case WebserviceError.httpError(_, let responseBody) = error, let responseBody {
-			message += " -- server response: \(responseBody)"
+		if let serverResponseSuffix = WebserviceError.serverResponseSuffix(for: error) {
+			message += serverResponseSuffix
 		}
 		return message
 	}

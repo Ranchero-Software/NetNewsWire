@@ -56,6 +56,8 @@ let appName = "NetNewsWire"
 	@IBOutlet var showStatusBarMenuItem: NSMenuItem?
 	@IBOutlet var showStatusBarThemeMenuMenuItem: NSMenuItem?
 	@IBOutlet var checkForUpdatesMenuItem: NSMenuItem!
+	@IBOutlet var shareMenuItem: NSMenuItem?
+	@IBOutlet var shareMenu: NSMenu?
 
 	var unreadCount = 0 {
 		didSet {
@@ -116,6 +118,9 @@ let appName = "NetNewsWire"
 			crashReporter.enable()
 			self.crashReporter = crashReporter
 		}
+
+		// Register before window restoration, which happens before applicationDidFinishLaunching.
+		AppDefaults.registerDefaults()
 
 		AccountManager.shared.start()
 
@@ -183,7 +188,6 @@ let appName = "NetNewsWire"
 			Self.logger.error("Failed to start software updater with error: \(error.localizedDescription)")
 		}
 
-		AppDefaults.registerDefaults()
 		let isFirstRun = AppDefaults.isFirstRun
 		if isFirstRun {
 			Self.logger.debug("Is first run.")
@@ -721,6 +725,10 @@ let appName = "NetNewsWire"
 		HelpURL.discourse.open()
 	}
 
+	@IBAction func openThemesGallery(_ sender: Any?) {
+		HelpURL.themesGallery.open()
+	}
+
 	@IBAction func showHelp(_ sender: Any?) {
 		HelpURL.helpHome.open()
 	}
@@ -839,13 +847,13 @@ extension AppDelegate {
 		accountStatsWindowController?.showWindow(self)
 	}
 
-	@IBAction func showiCloudDriveMissingAlert(_ sender: Any?) {
+	@IBAction func showiCloudUnavailableAlert(_ sender: Any?) {
 		// Manual testing for alert in AccountsAddCloudKitWindowController
 		// Check for:
 		// - Expected text
 		// - Button for opening Settings
 		// - Button works
-		mainWindowController?.presentError(AddCloudKitAccountError.iCloudDriveMissing)
+		mainWindowController?.presentError(AddCloudKitAccountError.iCloudUnavailable)
 	}
 }
 
@@ -1050,6 +1058,28 @@ extension AppDelegate: ScriptingAppDelegate {
     var scriptingSelectedFeeds: [Feed] {
         scriptingMainWindowController?.scriptingSelectedFeeds ?? []
     }
+}
+
+// MARK: - NSMenuDelegate
+
+extension AppDelegate: NSMenuDelegate {
+
+	func menuNeedsUpdate(_ menu: NSMenu) {
+		guard let shareMenuItem, let shareMenu, shareMenuItem.menu === menu else {
+			return
+		}
+
+		let menuItems = mainWindowController?.shareMenuItems() ?? []
+		shareMenu.removeAllItems()
+
+		// With no action and no submenu, menu autoenabling dims the item.
+		shareMenuItem.submenu = menuItems.isEmpty ? nil : shareMenu
+
+		// Add items after the submenu is attached: user-defined shortcuts match on the full menu path (File ▸ Share ▸ item).
+		for menuItem in menuItems {
+			shareMenu.addItem(menuItem)
+		}
+	}
 }
 
 extension AppDelegate: NSWindowRestoration {

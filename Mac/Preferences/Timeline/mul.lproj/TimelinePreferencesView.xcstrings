@@ -25,6 +25,18 @@
         }
       }
     },
+    "tlB-kS-0c1.title" : {
+      "comment" : "Class = \"NSButtonCell\"; title = \"Keep selected articles when filtering\"; ObjectID = \"tlB-kS-0c1\";",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Keep selected articles when filtering"
+          }
+        }
+      }
+    },
     "tlB-sP-0c1.title" : {
       "comment" : "Class = \"NSButtonCell\"; title = \"Show separators\"; ObjectID = \"tlB-sP-0c1\";",
       "extractionState" : "extracted_with_value",

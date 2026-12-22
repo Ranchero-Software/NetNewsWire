@@ -39,14 +39,10 @@ enum CloudKitAccountDelegateError: LocalizedError, Sendable {
 
 	private let syncDatabase: SyncDatabase
 
-	private let container: CKContainer = {
-		let orgID = Bundle.main.object(forInfoDictionaryKey: "OrganizationIdentifier") as! String
-		return CKContainer(identifier: "iCloud.\(orgID).NetNewsWire")
-	}()
+	private let container = CloudKitAccountDelegate.makeContainer()
 
 	private let accountZone: CloudKitAccountZone
 	private let articlesZone: CloudKitArticlesZone
-	private let syncArticleContentForUnreadArticles: @Sendable () -> Bool
 
 	private let mainThreadOperationQueue = MainThreadOperationQueue()
 	private let refresher: LocalAccountRefresher
@@ -94,12 +90,8 @@ enum CloudKitAccountDelegateError: LocalizedError, Sendable {
 
 	init(dataFolder: String) {
 		Self.logger.debug("CloudKitAccountDelegate: \(#function, privacy: .public)")
-		let syncArticleContentForUnreadArticles: @Sendable () -> Bool = {
-			UserDefaults.standard.bool(forKey: AccountManager.syncArticleContentForUnreadArticlesKey)
-		}
-		self.syncArticleContentForUnreadArticles = syncArticleContentForUnreadArticles
 		self.accountZone = CloudKitAccountZone(container: container)
-		self.articlesZone = CloudKitArticlesZone(container: container, syncArticleContentForUnreadArticles: syncArticleContentForUnreadArticles)
+		self.articlesZone = CloudKitArticlesZone(container: container)
 
 		let databaseFilePath = (dataFolder as NSString).appendingPathComponent("Sync.sqlite3")
 		self.syncDatabase = SyncDatabase(databasePath: databaseFilePath)
@@ -111,6 +103,25 @@ enum CloudKitAccountDelegateError: LocalizedError, Sendable {
 		NotificationCenter.default.addObserver(self, selector: #selector(syncProgressDidChange(_:)), name: .progressInfoDidChange, object: syncProgress)
 		NotificationCenter.default.addObserver(self, selector: #selector(handleCKAccountChanged(_:)), name: .CKAccountChanged, object: nil)
 		Self.logger.debug("CloudKitAccountDelegate: \(#function, privacy: .public) did complete")
+	}
+
+	nonisolated static func makeContainer() -> CKContainer {
+		let orgID = Bundle.main.object(forInfoDictionaryKey: "OrganizationIdentifier") as! String
+		return CKContainer(identifier: "iCloud.\(orgID).NetNewsWire")
+	}
+
+	/// False when there’s no iCloud account, the account is restricted, or iCloud is turned off for this app.
+	/// True when the status check itself fails, since sync reports its own errors.
+	nonisolated static func isiCloudAvailable() async -> Bool {
+		guard let status = try? await makeContainer().accountStatus() else {
+			return true
+		}
+		switch status {
+		case .noAccount, .restricted:
+			return false
+		default:
+			return true
+		}
 	}
 
 	// CKAccountChanged can arrive on any thread.
@@ -741,10 +752,9 @@ enum CloudKitAccountDelegateError: LocalizedError, Sendable {
 		guard let account else {
 			throw CloudKitAccountDelegateError.unknown
 		}
-		let syncUnreadContent = AccountManager.shared.syncArticleContentForUnreadArticles
 		do {
 			try await account.logActivity(kind: .cleanUpCloudKitRecords, detail: "Manual") {
-				try await articlesZone.cleanUpRecordsUsingCache(account: account, syncUnreadContent: syncUnreadContent, deleteStaleRecords: false, progress: progress)
+				try await articlesZone.cleanUpRecordsUsingCache(account: account, deleteStaleRecords: false, progress: progress)
 			}
 		} catch {
 			Self.logger.error("CloudKitAccountDelegate: cleanUpCloudKit error: \(error)")
@@ -1140,7 +1150,6 @@ private extension CloudKitAccountDelegate {
 			let op = CloudKitSendStatusOperation(account: account,
 												 articlesZone: articlesZone,
 												 database: syncDatabase,
-												 syncArticleContentForUnreadArticles: syncArticleContentForUnreadArticles,
 												 syncErrorHandler: syncErrorHandler)
 			op.completionBlock = { mainThreadOperation in
 				Self.logger.debug("CloudKitAccountDelegate: \(#function, privacy: .public) did complete")
@@ -1213,12 +1222,11 @@ private extension CloudKitAccountDelegate {
 
 		Self.logger.info("CloudKitAccountDelegate: running weekly record cleanup")
 		do {
-			let syncUnreadContent = AccountManager.shared.syncArticleContentForUnreadArticles
 			let successMessage: (Int) -> String? = { count in
 				count == 0 ? "no records deleted" : "deleted \(count) record\(count == 1 ? "" : "s")"
 			}
 			let deleted = try await account.logActivity(kind: .cleanUpCloudKitRecords, detail: "Weekly", successMessage: successMessage) { () -> Int in
-				try await articlesZone.cleanUpRecords(account: account, syncUnreadContent: syncUnreadContent, deleteStaleRecords: false)
+				try await articlesZone.cleanUpRecords(account: account, deleteStaleRecords: false)
 			}
 			Self.logger.info("CloudKitAccountDelegate: weekly cleanup deleted \(deleted, privacy: .public) records")
 		} catch {

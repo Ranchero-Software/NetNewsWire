@@ -1,5 +1,262 @@
 # iOS Release Notes
 
+### 7.4.1 build 7256 20 Dec 2026 - branch: main tag: iOS-7.4.1-7256
+
+Submitted to App Store 21 Dec. 2026. Originally a TestFlight release.
+
+Changes since 7.4:
+
+Added a setting to Settings > Timeline — Keep Selected Articles When Filtering. It’s on by default. When it’s off, filtering removes the selected article too, and the next article gets selected so you keep your place in the list. (The article you’re reading always stays when the article view covers the timeline, as on iPhone)
+Stopped removing articles from the Starred smart feed as soon as they’re unstarred — they stay until you leave the feed or use the Clean Up keyboard command
+Made the Clean Up keyboard command remove unstarred articles from the Starred smart feed
+Fixed bug where timeline toolbar could be missing
+Made marking-read-while-scrolling work more reliably on iPad
+Turned off the swipe-back-from-anywhere gesture in the article view when Swipe Between Articles is on, since it conflicted with swiping between articles. (Swiping from the left edge still goes back to the timeline)
+
+Changes since 7.4.1 build 7255:
+
+Added a setting to Settings > Timeline — Keep Selected Articles When Filtering. It’s on by default. When it’s off, filtering removes the selected article too, and the next article gets selected so you keep your place in the list. (The article you’re reading always stays when the article view covers the timeline, as on iPhone)
+Stopped removing articles from the Starred smart feed as soon as they’re unstarred — they stay until you leave the feed or use the Clean Up keyboard command
+Made the Clean Up keyboard command remove unstarred articles from the Starred smart feed
+
+### 7.4.1 build 7255 19 Dec 2026 - branch: main tag: iOS-7.4.1-7255
+
+Kept the selected article in the timeline and in the article view when hiding read articles, cleaning up, or marking all, above, or below as read, so you don’t lose what you’re reading or lose your place
+Kept the selected article in the Starred smart feed when unstarring
+Fixed (we hope, again) a crash when the article view hides or shows the navigation bar and toolbar
+
+### 7.4.1 build 7254 18 Dec 2026 - branch: main tag: iOS-7.4.1-7254
+
+Fixed bug where timeline toolbar could be missing
+Made marking-read-while-scrolling work more reliably on iPad
+Turned off the swipe-back-from-anywhere gesture in the article view when Swipe Between Articles is on, since it conflicted with swiping between articles. (Swiping from the left edge still goes back to the timeline)
+
+### 7.4 build 7252 15 Dec 2026 - branch: main tag: iOS-7.4-7252
+
+Submitted to App Store 16 Dec. 2026. Originally a TestFlight release.
+
+Changes since 7.3.1:
+
+Added Miniflux syncing — sign in with a username and password or an API token. Thanks to Dave Marquard (who also does the awesome NetNewsWire themes site) for this feature!
+Added a Mark as Read setting to Settings > General — manually only, when selected (the default), or when selected or scrolled past
+Added marking articles read as they scroll past the top of the timeline (when that setting is on) — an article counts as scrolled past once it’s mostly under the navigation bar. Undo restores everything that one stretch of scrolling marked. Articles aren’t marked while a finger is still on the screen, or when they scroll back into view before they would be marked
+Added space after the last article when marking read on scroll, so the last articles can scroll past the top too
+Made cleaning up the timeline (Mark All as Read with the read filter on, or turning on the read filter) remove the selected article too, if it’s read
+Made undo of Mark All as Read restore the previous selection right away
+Simplified the Mark All as Read confirmation — dropped the Open Settings button and message
+Changed the Mark All as Read toolbar icon to a checkmark in a circle, so it doesn’t look so large and out-of-place with the other toolbar icons
+Made unstarred articles leave the Starred smart feed right away (unless the article is selected)
+Kept the open article in the Starred smart feed when it’s unstarred on another device or by a sync service
+Made tapping the current article in the timeline show it again, instead of doing nothing, after returning to the timeline
+Kept the timeline’s selected article in place when the iPad sidebar shows or hides. Thanks to Dave Marquard for this fix!
+Stopped syncing article content to iCloud for unread articles — starred articles still sync their content. Removed the setting for it
+Stopped requiring iCloud Drive when adding an iCloud account, since syncing no longer needs it
+Switched Find in Article to the system find bar — fixes a bug on iPad where the find bar kept the previous article’s text and results, and Next and Previous did nothing
+Made the article view use a high-resolution copy of the main image (via srcset) when the feed has one
+Improved detection of seemingly-duplicated images, so we get less of images that appear to be shown twice (especially with Feedbin)
+Stopped showing the feed’s image in Reader View when the web page has its own images, which avoids one of the major causes of showing the same image twice
+Made Reader View available in the toolbar’s overflow menu when there isn’t room for its button
+Made the article view inspectable with Safari’s Web Inspector
+Stopped scripts in embedded iframes from navigating the article view to another page
+Refreshed the footnote popovers, and stopped footnote buttons from shrinking in the default theme
+Kept the reader’s place in an article when the split view changes display mode
+Made long feed and folder names in the sidebar truncate at the end
+Added Reader View requests and failures to the Activity and Error logs
+Made Error log entries for feed download and parse errors more concise — they no longer repeat the HTTP status or feed URL, and parse errors now include the feed URL
+Added support for some additional invalid-but-parseable date formats
+Updated the Tiqoe Dark theme — styles for Ghost, xkcd, Cat and Girl, Atavist, ProPublica, and Daring Fireball, and article text that keeps the same line length at different font sizes
+Fixed (we think, we hope) a crash on iPhone on iOS 27 when the article view hides or shows the navigation bar and toolbar
+Fixed a crash when a feed’s title is just a combining mark
+Fixed a hang when tapping More in a swipe action in the sidebar or timeline, for feeds with many articles
+Fixed a flash of white in the article view in dark mode
+Fixed bug where the article view’s scroll indicator was dark in dark mode
+Fixed bug where Reader View didn’t work for some articles
+Fixed bug where some WordPress lazy-loaded images were stretched in the article view
+Fixed bug where the same article in two accounts (On My iPhone and iCloud, for instance) could be confused when selecting or restoring the selection
+Fixed bug where a sidebar row could overlap another row while the sidebar’s width was changing
+Fixed bug in Add Feed where the cursor jumped to the end of the text on the first edit
+Fixed bug on iPad where resizing the window could change the saved sidebar setting
+Fixed bug on Duo where the Reader View and Share buttons could be drawn in the navigation bar
+Fixed the timeline’s scroll indicator placement on Duo when the toolbar is on the right edge
+Fixed the spacing to the right of the feed icon in Settings > Dinosaurs
+
+Changes since build 7251:
+
+Fixed bug where the article view toolbar didn’t show
+
+### 7.4 build 7251 15 Dec 2026 - branch: main tag: iOS-7.4-7251
+
+Brought back the extra space after the last article in the timeline when marking read on scroll is on, so the last articles get marked read when scrolled past again, not when shown — the change in the previous beta was not an improvement
+Fixed bug where some WordPress lazy-loaded images were stretched in the article view
+Fixed (we think, we hope) a crash on iPhone on iOS 27 when the article view hides or shows the navigation bar and toolbar
+
+### 7.4 build 7250 14 Dec 2026 - branch: main tag: iOS-7.4-7250
+
+Made the last articles in the timeline get marked read when they’re shown, rather than scrolled past, when marking read on scroll is on — and removed the extra space after the last article
+Stopped showing the feed’s image in Reader View when the web page has its own images, which avoids one of the major causes of showing the same image twice
+Made Reader View available in the toolbar’s overflow menu when there isn’t room for its button
+Fixed bug where the article view’s scroll indicator was dark in dark mode
+Fixed bug in Add Feed where the cursor jumped to the end of the text on the first edit
+Fixed bug on iPad where resizing the window could change the saved sidebar setting
+
+### 7.4 build 7248 8 Dec 2026 - branch: main tag: iOS-7.4-7248
+
+Stopped marking articles read on scroll while a finger is still on the screen, and when articles scroll back into view before they would be marked
+Kept the timeline’s selected article in place when the iPad sidebar shows or hides. Thanks to Dave Marquard for this fix!
+Fixed the spacing to the right of the feed icon in Settings > Dinosaurs
+
+### 7.4 build 7247 7 Dec 2026 - branch: main tag: iOS-7.4-7247
+
+Made cleaning up the timeline (Mark All as Read with the read filter on, or turning on the read filter) remove the selected article too, if it’s read
+Made undo of Mark All as Read restore the previous selection right away
+Kept the open article in the Starred smart feed when it’s unstarred on another device or by a sync service
+Hid the Next button after the last article in the timeline — it’s off for now
+Made tapping the current article in the timeline show it again, instead of doing nothing, after returning to the timeline
+Stopped scripts in embedded iframes from navigating the article view to another page
+Added Reader View requests and failures to the Activity and Error logs
+Made Error log entries for feed download and parse errors more concise — they no longer repeat the HTTP status or feed URL, and parse errors now include the feed URL
+Fixed bug on Duo where the Reader View and Share buttons could be drawn in the navigation bar
+Fixed the timeline’s scroll indicator placement on Duo when the toolbar is on the right edge
+Fixed bug where the same article in two accounts (On My iPhone and iCloud, for instance) could be confused when selecting or restoring the selection
+
+### 7.4 build 7246 5 Dec 2026 - branch: main tag: iOS-7.4-7246
+
+Added a Mark as Read setting to Settings > General — manually only, when selected (the default), or when selected or scrolled past
+Added marking articles read as they scroll past the top of the timeline (when that setting is on) — an article counts as scrolled past once it’s mostly under the navigation bar. Undo restores everything that one stretch of scrolling marked
+Added space after the last article when marking read on scroll, so the last articles can scroll past the top too
+Added a Next button after the last article in the timeline — it goes to the next feed or folder with unread articles. Usable via keyboard with down arrow from the last article, then press Return or Space
+Changed the Mark All as Read toolbar icon to a checkmark in a circle, so it doesn’t look so large and out-of-place with the other toolbar icons
+Made unstarred articles leave the Starred smart feed right away (unless the article is selected)
+Stopped syncing article content to iCloud for unread articles — starred articles still sync their content. Removed the setting for it
+Stopped requiring iCloud Drive when adding an iCloud account, since syncing no longer needs it
+Made the article view use a high-resolution copy of the main image (via srcset) when the feed has one
+Improved detection of seemingly-duplicated images, so we get less of images that appear to be shown twice (especially with Feedbin)
+Refreshed the footnote popovers, and stopped footnote buttons from shrinking in the default theme
+Added support for some additional invalid-but-parseable date formats
+Kept the reader’s place in an article when the split view changes display mode
+Fixed a flash of white in the article view in dark mode
+Fixed a crash when a feed’s title is just a combining mark
+Fixed bug where a sidebar row could overlap another row while the sidebar’s width was changing
+Made long feed and folder names in the sidebar truncate at the end
+Fixed bug where Reader View didn’t work for some articles
+Updated the Tiqoe Dark theme — styles for Ghost, xkcd, Cat and Girl, Atavist, ProPublica, and Daring Fireball, and article text that keeps the same line length at different font sizes
+
+### 7.4 build 7245 27 Nov 2026 - branch: main tag: iOS-7.4-7245
+
+Added Miniflux syncing — sign in with a username and password or an API token. Thanks to Dave Marquard (who also does the awesome NetNewsWire themes site) for this feature!
+Made the article view inspectable with Safari’s Web Inspector
+Switched Find in Article to the system find bar — fixes a bug on iPad where the find bar kept the previous article’s text and results, and Next and Previous did nothing
+Fixed a hang when tapping More in a swipe action in the sidebar or timeline, for feeds with many articles
+Simplified the Mark All as Read confirmation — dropped the Open Settings button and message
+
+### 7.3.1 build 7244 21 Nov 2026 - branch: main tag: iOS-7.3.1-7244
+
+Changes since 7.3:
+
+Moved the Reader View button into the vertical row of buttons on Duo
+Moved the next-unread button to right below the next and previous buttons on Duo, when the buttons are in a vertical row — easier to reach with your thumb
+Stopped refreshing Reddit feeds, since Reddit no longer offers RSS feeds
+Updated the Tiqoe Dark theme — styles for primary images, enclosures, and captions, and fixes for TechCrunch, Macworld, and the-ebook-reader articles
+Fixed a bug where installing a theme from the themes gallery in Settings didn’t show the install prompt
+
+Changes since build 7243:
+
+Fixed a bug where installing a theme from the themes gallery in Settings didn’t show the install prompt
+
+### 7.3.1 build 7243 20 Nov 2026 - branch: main tag: iOS-7.3.1-7243
+
+Fix (hopefully, we think) a crash related to a nil title in the navbar
+
+### 7.3.1 build 7241 19 Nov 2026 - branch: main tag: iOS-7.3.1-7241
+
+Moved the Reader View button into the vertical row of buttons on Duo
+Moved the next-unread button to right below the next and previous buttons on Duo, when the buttons are in a vertical row — easier to reach with your thumb
+Stopped refreshing Reddit feeds, since Reddit no longer offers RSS feeds
+Updated the Tiqoe Dark theme — styles for primary images, enclosures, and captions, and fixes for TechCrunch, Macworld, and the-ebook-reader articles
+
+### 7.3 build 7238 16 Nov 2026 - branch: main tag: iOS-7.3-7238
+
+Changes since 7.2:
+
+Bumped minimum iOS version from 17 to 18
+
+Rebuilt Settings in SwiftUI, with separate Appearance, Sidebar, Timeline, and Articles screens, and an icon for each row
+Added Show Today, Show All Unread, and Show Starred settings, to hide smart feeds
+Added a Show Feed Icons setting for the sidebar
+Added a Grayscale Icons setting — for feed icons and author avatars (article thumbnails stay in color)
+Added a Feed Icons setting to Settings > Timeline — Automatic (folders, smart feeds, and authors with avatars), Always, or Never
+Added Fade Read Articles, Feed Name and Date Above Title (on by default), and Full Titles, No Preview settings to Settings > Timeline
+Added a Show Previews in Context Menus setting
+Added a Swipe to Next/Previous Article setting — off for new users, on for existing users
+Added a link to the themes gallery in the themes screen
+Added version string to the About view
+Added a Copy command to the version string in Settings and in the About view — touch and hold to copy
+
+Added article thumbnails to the timeline — choose large or small in Settings > Timeline. Default is none
+Changed the background behind feed icons to the system fill color
+Made timeline rows always show the author or feed name, instead of leaving that spot empty
+Made the timeline separators more visible — they now use the standard iOS separator color
+Added an article preview to the timeline context menu — touch and hold an article to see it, and tap the preview to open the article
+Made a swiped timeline row update (read, unread, or starred) before it animates back into place
+Added an entry to the Errors Log when a tap in the timeline is ignored
+
+Made arrow key navigation work from the timeline to the article view and back, and made the up and down arrow keys scroll the article view
+Made a left-edge swipe over an article reveal the timeline
+Made iPad better remember sidebar visibility changes you make
+Made the sidebar show on first run on Duo
+Fixed bug where going back to the timeline from a fullscreen article would forget that you were in fullscreen mode
+Kept the reader’s place better in an article across a rotation
+Refreshed the Find in Article controls — translucent, with spacing that adjusts for the keyboard
+Made the Current Activity sheet opaque — looked muddy in dark mode
+
+Added support for enclosures and Media RSS
+Added enclosures to the article view (at the bottom) — you can see images from Mastodon feeds, play an MP3, etc.
+Made YouTube enclosures play in the privacy-enhanced YouTube player (youtube-nocookie.com)
+Made the article view show plain text or media:description when an article has no HTML content
+Used an item’s only Gravatar as its author’s avatar, even when the author name is a username
+Made image downloading kinder to servers — honors Retry-After, waits after errors, and limits downloads to two at a time per host
+
+Added Gray theme — inspired by newsprint design but not meant to be a literal copy
+Added Plum theme — uses the same layout as the Gray theme but with color
+Added [[primary_media]] and [[enclosures]] tags for themes — primary_media is the article’s main image, video, or audio from the feed, when the article’s HTML doesn’t already include it
+Allowed themes to include a template7.3.html file, which is used in 7.3 and later instead of template.html
+Added an optional grayscaleIcon key to theme Info.plist files — when true, the feed icon or author avatar in the article view is grayscale. The Gray theme uses this new feature
+Updated the built-in themes to use [[primary_media]] and [[enclosures]]
+
+Fixed extra vertical space in MacRumors articles
+Fixed inline footnotes in FreshRSS articles
+Fixed embedded YouTube videos (and other iframes) not loading on sites that use Optimole lazy loading
+Fixed blog.rust-lang.org articles — JavaScript is turned off for them, and their noscript content is shown
+
+Fixed the layout and resizing of the full-screen image viewer on Duo
+Fixed bug with footnote popover positioning on Duo
+Removed the empty navigation bar over articles when the bar buttons move to the side on iPhone Duo
+Fixed a case where the article view could fail to load because no web view was ready
+Worked around an Apple crashing bug in iOS 27.2
+
+Changes since 7.3 (7237):
+
+Fixed bug where separators didn’t appear in the timeline settings screen
+
+### 7.3 build 7237 16 Nov 2026 - branch: main tag: iOS-7.3-7237
+
+Rebuilt Settings in SwiftUI, with separate Appearance, Sidebar, Timeline, and Articles screens, and an icon for each row
+Reorganized Settings slightly to make it easier to navigate
+Added a link to the themes gallery in the themes screen
+Added a Swipe to Next/Previous Article setting — off for new users, on for existing users
+Made arrow key navigation work from the timeline to the article view and back, and made the up and down arrow keys scroll the article view
+Made iPad better remember sidebar visibility changes user makes
+Made the sidebar show on first run on Duo
+Fixed bug where going back to the timeline from a fullscreen article would forget that you were in fullscreen mode
+Made a swiped timeline row update (read, unread, or starred) before it animates back into place
+Made the Current Activity sheet opaque — looked muddy in dark mode
+Made the filename of an audio enclosure a link
+Fixed duplicate images in brettterpstra.com articles
+Skipped Blogger’s tiny thumbnail as an article’s primary image
+Allowed thumbnail downloading in Low Data Mode
+Made the activity log show every thumbnail download (not just failures), with the feed name and article title
+Fixed a case where the article view could fail to load because no web view was ready
+
 ### 7.3 build 7236 12 Nov 2026 - branch: main tag: iOS-7.3-7236
 
 Added Gray theme — inspired by newsprint design but not meant to be a literal copy

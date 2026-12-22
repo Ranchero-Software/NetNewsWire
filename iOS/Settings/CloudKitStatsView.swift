@@ -160,7 +160,7 @@ struct CloudKitStatsView: View {
 		Section {
 			statsRow(NSLocalizedString("Article Content Records", comment: "Article content records header"), model.stats.articleCount, isHeader: true)
 			iconStatsRow(NSLocalizedString("Starred", comment: "Starred"), systemImage: "star.fill", iconColor: .yellow, model.stats.starredArticleCount, iconBaselineOffset: 1)
-			iconStatsRow(NSLocalizedString("Unread", comment: "Unread"), systemImage: "circle.fill", iconColor: .accentColor, model.stats.unreadArticleCount, isWarning: !syncUnreadContent)
+			iconStatsRow(NSLocalizedString("Unread", comment: "Unread"), systemImage: "circle.fill", iconColor: .accentColor, model.stats.unreadArticleCount, isWarning: true)
 			statsRow(NSLocalizedString("Read", comment: "Read row label"), model.stats.readArticleCount, isWarning: true)
 		}
 	}
@@ -224,10 +224,6 @@ struct CloudKitStatsView: View {
 	}
 
 	// MARK: - Shared Helpers
-
-	private var syncUnreadContent: Bool {
-		AccountManager.shared.syncArticleContentForUnreadArticles
-	}
 
 	private func iconStatsRow(_ label: String, systemImage: String, iconColor: Color, _ count: Int, iconBaselineOffset: CGFloat = 0, isWarning: Bool = false) -> some View {
 		HStack {
@@ -299,11 +295,7 @@ struct CloudKitStatsView: View {
 	}
 
 	private func staleCleanUpConfirmationText() -> String {
-		if syncUnreadContent {
-			return NSLocalizedString("This will delete any read content records.\n\nThis may take several minutes.", comment: "Clean up confirmation when sync unread is on and plan is stale")
-		} else {
-			return NSLocalizedString("This will delete any not-starred content records.\n\nThis may take several minutes.", comment: "Clean up confirmation when plan is stale")
-		}
+		NSLocalizedString("This will delete any not-starred content records.\n\nThis may take several minutes.", comment: "Clean up confirmation when plan is stale")
 	}
 
 	private func cleanUpPhaseText(_ phase: CloudKitCleanUpPhase) -> String {

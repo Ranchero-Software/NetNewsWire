@@ -9,6 +9,9 @@
             <connections>
                 <outlet property="defaultBrowserPopup" destination="Ci4-fW-KjU" id="7Nh-nU-Sbc"/>
                 <outlet property="hideUnreadCountsButton" destination="uC3-hD-nRb" id="uC3-oT-lTc"/>
+                <outlet property="markReadManuallyButton" destination="mR5-rB-r01" id="mR5-oT-o01"/>
+                <outlet property="markReadOnSelectionButton" destination="mR5-rB-r02" id="mR5-oT-o02"/>
+                <outlet property="markReadOnSelectionOrScrollButton" destination="mR5-rB-r03" id="mR5-oT-o03"/>
                 <outlet property="showUnreadCountDotButton" destination="uC2-dS-hRb" id="uC2-oT-lTb"/>
                 <outlet property="showUnreadCountsButton" destination="uC1-sH-wRb" id="uC1-oT-lTa"/>
                 <outlet property="view" destination="WnV-px-wCT" id="gPv-Ow-1a1"/>
@@ -17,14 +20,14 @@
         <customObject id="-1" userLabel="First Responder" customClass="FirstResponder"/>
         <customObject id="-3" userLabel="Application" customClass="NSObject"/>
         <view id="WnV-px-wCT">
-            <rect key="frame" x="0.0" y="0.0" width="515" height="453"/>
+            <rect key="frame" x="0.0" y="0.0" width="515" height="533"/>
             <autoresizingMask key="autoresizingMask"/>
             <subviews>
                 <customView horizontalHuggingPriority="1000" verticalHuggingPriority="1000" horizontalCompressionResistancePriority="1000" verticalCompressionResistancePriority="1000" translatesAutoresizingMaskIntoConstraints="NO" id="Ut3-yd-q6G">
-                    <rect key="frame" x="62" y="16" width="390" height="421"/>
+                    <rect key="frame" x="62" y="16" width="390" height="501"/>
                     <subviews>
                         <textField focusRingType="none" horizontalHuggingPriority="251" verticalHuggingPriority="750" translatesAutoresizingMaskIntoConstraints="NO" id="f4H-6I-KoK">
-                            <rect key="frame" x="-2" y="401" width="106" height="16"/>
+                            <rect key="frame" x="-2" y="481" width="106" height="16"/>
                             <textFieldCell key="cell" lineBreakMode="truncatingTail" sendsActionOnEndEditing="YES" alignment="right" title="Unread Counts:" id="wAn-gW-UJc">
                                 <font key="font" metaFont="system"/>
                                 <color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/>
@@ -32,7 +35,7 @@
                             </textFieldCell>
                         </textField>
                         <button verticalHuggingPriority="750" translatesAutoresizingMaskIntoConstraints="NO" id="uC1-sH-wRb">
-                            <rect key="frame" x="110" y="401" width="280" height="16"/>
+                            <rect key="frame" x="110" y="481" width="280" height="16"/>
                             <buttonCell key="cell" type="radio" title="Show" bezelStyle="regularSquare" imagePosition="left" alignment="left" state="on" inset="2" id="uC1-cL-sHw">
                                 <behavior key="behavior" changeContents="YES" doesNotDimImage="YES" lightByContents="YES"/>
                                 <font key="font" metaFont="system"/>
@@ -42,7 +45,7 @@
                             </connections>
                         </button>
                         <button tag="1" verticalHuggingPriority="750" translatesAutoresizingMaskIntoConstraints="NO" id="uC2-dS-hRb">
-                            <rect key="frame" x="110" y="379" width="280" height="16"/>
+                            <rect key="frame" x="110" y="459" width="280" height="16"/>
                             <buttonCell key="cell" type="radio" title="Show dot" bezelStyle="regularSquare" imagePosition="left" alignment="left" inset="2" id="uC2-cL-dSh">
                                 <behavior key="behavior" changeContents="YES" doesNotDimImage="YES" lightByContents="YES"/>
                                 <font key="font" metaFont="system"/>
@@ -52,7 +55,7 @@
                             </connections>
                         </button>
                         <button tag="2" verticalHuggingPriority="750" translatesAutoresizingMaskIntoConstraints="NO" id="uC3-hD-nRb">
-                            <rect key="frame" x="110" y="357" width="280" height="16"/>
+                            <rect key="frame" x="110" y="437" width="280" height="16"/>
                             <buttonCell key="cell" type="radio" title="Hide" bezelStyle="regularSquare" imagePosition="left" alignment="left" inset="2" id="uC3-cL-hDn">
                                 <behavior key="behavior" changeContents="YES" doesNotDimImage="YES" lightByContents="YES"/>
                                 <font key="font" metaFont="system"/>
@@ -61,7 +64,45 @@
                                 <action selector="unreadCountDisplaySettingDidChange:" target="-2" id="uC3-aC-tNc"/>
                             </connections>
                         </button>
-                        <box verticalHuggingPriority="750" boxType="separator" translatesAutoresizingMaskIntoConstraints="NO" id="uCs-sP-rTr">
+                        <textField focusRingType="none" horizontalHuggingPriority="251" verticalHuggingPriority="750" translatesAutoresizingMaskIntoConstraints="NO" id="mR1-lB-l01">
+                            <rect key="frame" x="-2" y="401" width="106" height="16"/>
+                            <textFieldCell key="cell" lineBreakMode="truncatingTail" sendsActionOnEndEditing="YES" alignment="right" title="Mark as Read:" id="mR1-lB-c01">
+                                <font key="font" metaFont="system"/>
+                                <color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/>
+                                <color key="backgroundColor" name="controlColor" catalog="System" colorSpace="catalog"/>
+                            </textFieldCell>
+                        </textField>
+                        <button verticalHuggingPriority="750" translatesAutoresizingMaskIntoConstraints="NO" id="mR5-rB-r01">
+                            <rect key="frame" x="110" y="401" width="280" height="16"/>
+                            <buttonCell key="cell" type="radio" title="Manually only" bezelStyle="regularSquare" imagePosition="left" alignment="left" inset="2" id="mR5-cL-c01">
+                                <behavior key="behavior" changeContents="YES" doesNotDimImage="YES" lightByContents="YES"/>
+                                <font key="font" metaFont="system"/>
+                            </buttonCell>
+                            <connections>
+                                <action selector="markReadBehaviorDidChange:" target="-2" id="mR5-aC-a01"/>
+                            </connections>
+                        </button>
+                        <button tag="1" verticalHuggingPriority="750" translatesAutoresizingMaskIntoConstraints="NO" id="mR5-rB-r02">
+                            <rect key="frame" x="110" y="379" width="280" height="16"/>
+                            <buttonCell key="cell" type="radio" title="When selected" bezelStyle="regularSquare" imagePosition="left" alignment="left" state="on" inset="2" id="mR5-cL-c02">
+                                <behavior key="behavior" changeContents="YES" doesNotDimImage="YES" lightByContents="YES"/>
+                                <font key="font" metaFont="system"/>
+                            </buttonCell>
+                            <connections>
+                                <action selector="markReadBehaviorDidChange:" target="-2" id="mR5-aC-a02"/>
+                            </connections>
+                        </button>
+                        <button tag="2" verticalHuggingPriority="750" translatesAutoresizingMaskIntoConstraints="NO" id="mR5-rB-r03">
+                            <rect key="frame" x="110" y="357" width="280" height="16"/>
+                            <buttonCell key="cell" type="radio" title="When selected or scrolled past" bezelStyle="regularSquare" imagePosition="left" alignment="left" inset="2" id="mR5-cL-c03">
+                                <behavior key="behavior" changeContents="YES" doesNotDimImage="YES" lightByContents="YES"/>
+                                <font key="font" metaFont="system"/>
+                            </buttonCell>
+                            <connections>
+                                <action selector="markReadBehaviorDidChange:" target="-2" id="mR5-aC-a03"/>
+                            </connections>
+                        </button>
+                        <box verticalHuggingPriority="750" boxType="separator" translatesAutoresizingMaskIntoConstraints="NO" id="mR4-sP-s01">
                             <rect key="frame" x="0.0" y="334" width="389" height="5"/>
                         </box>
                         <textField focusRingType="none" horizontalHuggingPriority="251" verticalHuggingPriority="750" translatesAutoresizingMaskIntoConstraints="NO" id="92N-8I-bOs">
@@ -239,7 +280,22 @@
                         <constraint firstItem="hQy-ng-ijd" firstAttribute="top" secondItem="Yrc-6Q-kx8" secondAttribute="bottom" constant="20" id="7iQ-QN-Ubh"/>
                         <constraint firstItem="Yrc-6Q-kx8" firstAttribute="leading" secondItem="UI6-sq-M15" secondAttribute="leading" id="AQY-vT-qR7"/>
                         <constraint firstItem="yrg-M3-Dbz" firstAttribute="leading" secondItem="Ut3-yd-q6G" secondAttribute="leading" id="Bmt-Mn-CCl"/>
-                        <constraint firstItem="UI6-sq-M15" firstAttribute="top" secondItem="uCs-sP-rTr" secondAttribute="bottom" constant="20" id="DMk-OP-dpa"/>
+                        <constraint firstItem="UI6-sq-M15" firstAttribute="top" secondItem="mR4-sP-s01" secondAttribute="bottom" constant="20" id="DMk-OP-dpa"/>
+                        <constraint firstItem="mR5-rB-r01" firstAttribute="top" secondItem="uC3-hD-nRb" secondAttribute="bottom" constant="20" id="mRc-01-c01"/>
+                        <constraint firstItem="mR5-rB-r01" firstAttribute="leading" secondItem="UI6-sq-M15" secondAttribute="leading" id="mRc-02-c02"/>
+                        <constraint firstAttribute="trailing" secondItem="mR5-rB-r01" secondAttribute="trailing" id="mRc-03-c03"/>
+                        <constraint firstItem="mR5-rB-r02" firstAttribute="top" secondItem="mR5-rB-r01" secondAttribute="bottom" constant="6" symbolic="YES" id="mRc-10-c10"/>
+                        <constraint firstItem="mR5-rB-r02" firstAttribute="leading" secondItem="UI6-sq-M15" secondAttribute="leading" id="mRc-11-c11"/>
+                        <constraint firstAttribute="trailing" secondItem="mR5-rB-r02" secondAttribute="trailing" id="mRc-12-c12"/>
+                        <constraint firstItem="mR5-rB-r03" firstAttribute="top" secondItem="mR5-rB-r02" secondAttribute="bottom" constant="6" symbolic="YES" id="mRc-13-c13"/>
+                        <constraint firstItem="mR5-rB-r03" firstAttribute="leading" secondItem="UI6-sq-M15" secondAttribute="leading" id="mRc-14-c14"/>
+                        <constraint firstAttribute="trailing" secondItem="mR5-rB-r03" secondAttribute="trailing" id="mRc-15-c15"/>
+                        <constraint firstItem="mR1-lB-l01" firstAttribute="firstBaseline" secondItem="mR5-rB-r01" secondAttribute="firstBaseline" id="mRc-06-c06"/>
+                        <constraint firstItem="mR4-sP-s01" firstAttribute="top" secondItem="mR5-rB-r03" secondAttribute="bottom" constant="20" id="mRc-07-c07"/>
+                        <constraint firstItem="mR1-lB-l01" firstAttribute="leading" secondItem="Ut3-yd-q6G" secondAttribute="leading" id="mRc-04-c04"/>
+                        <constraint firstItem="mR1-lB-l01" firstAttribute="trailing" secondItem="92N-8I-bOs" secondAttribute="trailing" id="mRc-05-c05"/>
+                        <constraint firstItem="mR4-sP-s01" firstAttribute="leading" secondItem="Ut3-yd-q6G" secondAttribute="leading" id="mRc-08-c08"/>
+                        <constraint firstAttribute="trailing" secondItem="mR4-sP-s01" secondAttribute="trailing" constant="1" id="mRc-09-c09"/>
                         <constraint firstItem="Ubm-Pk-l7x" firstAttribute="top" secondItem="Ci4-fW-KjU" secondAttribute="bottom" constant="12" id="E3r-xf-7aZ"/>
                         <constraint firstAttribute="bottom" secondItem="SFF-mL-yc8" secondAttribute="bottom" constant="4" id="FAd-wh-IFu"/>
                         <constraint firstItem="yrg-M3-Dbz" firstAttribute="trailing" secondItem="92N-8I-bOs" secondAttribute="trailing" id="JbY-CP-pK8"/>
@@ -284,9 +340,6 @@
                         <constraint firstAttribute="trailing" secondItem="uC3-hD-nRb" secondAttribute="trailing" id="uCi-tR-r03"/>
                         <constraint firstItem="f4H-6I-KoK" firstAttribute="firstBaseline" secondItem="uC1-sH-wRb" secondAttribute="firstBaseline" id="uCj-bL-lbl"/>
                         <constraint firstItem="f4H-6I-KoK" firstAttribute="leading" secondItem="Ut3-yd-q6G" secondAttribute="leading" id="uCk-lD-lbl"/>
-                        <constraint firstItem="uCs-sP-rTr" firstAttribute="top" secondItem="uC3-hD-nRb" secondAttribute="bottom" constant="20" id="uCl-tP-sep"/>
-                        <constraint firstItem="uCs-sP-rTr" firstAttribute="leading" secondItem="Ut3-yd-q6G" secondAttribute="leading" id="uCm-lD-sep"/>
-                        <constraint firstAttribute="trailing" secondItem="uCs-sP-rTr" secondAttribute="trailing" constant="1" id="uCn-tR-sep"/>
                         <constraint firstItem="wtY-Zd-Ps9" firstAttribute="leading" secondItem="UI6-sq-M15" secondAttribute="leading" id="vaG-fM-WwJ"/>
                         <constraint firstItem="j0t-Wa-UTL" firstAttribute="leading" secondItem="UI6-sq-M15" secondAttribute="leading" constant="22" id="xSA-4l-R2v"/>
                         <constraint firstItem="ucw-vG-yLt" firstAttribute="leading" secondItem="Ut3-yd-q6G" secondAttribute="leading" id="xmq-Ob-wCJ"/>

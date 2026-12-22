@@ -10,6 +10,7 @@ import Foundation
 import WebKit
 import RSCore
 import Articles
+import ArticleExtractor
 import RSWeb
 
 enum DetailState: Equatable {
@@ -104,6 +105,15 @@ final class DetailViewController: NSViewController, WKUIDelegate {
 			detailStateForRegular = state
 		case .search:
 			detailStateForSearch = state
+		}
+	}
+
+	func state(for mode: TimelineSourceMode) -> DetailState {
+		switch mode {
+		case .regular:
+			detailStateForRegular
+		case .search:
+			detailStateForSearch
 		}
 	}
 

@@ -16,8 +16,8 @@ import RSCore
 	func statusBarView(_ statusBarView: MainWindowStatusBarView, moveSidebarDividerTo position: CGFloat)
 }
 
-/// The bar along the bottom of the main window: gear menu, count, sidebar grip, article link, theme menu.
-/// The left section lines up with the sidebar, and the sidebar divider continues down through the bar. Dragging at the divider moves it.
+/// The bar along the bottom of the main window: gear menu, count, article link, theme menu.
+/// The left section lines up with the sidebar. Dragging at the sidebar’s edge moves the sidebar divider.
 /// Subviews are laid out manually in `layout()`.
 final class MainWindowStatusBarView: NSView {
 
@@ -32,19 +32,6 @@ final class MainWindowStatusBarView: NSView {
 		}
 	}
 
-	/// Where the split view draws the divider line, relative to `sidebarDividerPosition`, and how wide.
-	/// The line through the bar uses these so it lines up with the divider above it.
-	var sidebarDividerLineOffset: CGFloat = 0 {
-		didSet {
-			needsDisplay = true
-		}
-	}
-	var sidebarDividerLineWidth: CGFloat = 1 {
-		didSet {
-			needsDisplay = true
-		}
-	}
-
 	/// The sidebar divider’s x position in this view’s coordinates, or nil when the sidebar is collapsed.
 	var sidebarDividerPosition: CGFloat? {
 		didSet {
@@ -53,7 +40,6 @@ final class MainWindowStatusBarView: NSView {
 				splitHandleView.isHidden = sidebarDividerPosition == nil
 				countLabel.isHidden = sidebarDividerPosition == nil
 				needsLayout = true
-				needsDisplay = true
 			}
 		}
 	}
@@ -86,38 +72,20 @@ final class MainWindowStatusBarView: NSView {
 	private static let spacingBeforeThemeMenu: CGFloat = 8
 	private static let progressIndicatorWidth: CGFloat = 40
 
-	private static let topLineColor = dynamicColor(lightWhite: 168 / 255, darkWhite: 0.04)
-	// A hairline just below the top line, so the bar looks raised.
-	private static let highlightColor = NSColor(name: nil) { appearance in
-		NSColor(white: 1, alpha: isDark(appearance) ? 0.07 : 0.7)
-	}
-	// Lighter than the grip.
-	private static let dividerColor = dynamicColor(lightWhite: 176 / 255, darkWhite: 0.28)
-	private static let gripColor = dynamicColor(lightWhite: 120 / 255, darkWhite: 0.45)
+	// Gray, darker than the window background, so the bar stands apart from the panes above it.
+	// In light mode it’s a gradient, lighter at the top. In dark mode it’s flat.
+	private static let lightBackgroundGradient = NSGradient(starting: gray(lightBackgroundTopWhite), ending: gray(lightBackgroundBottomWhite))
+	private static let darkBackgroundColor = gray(darkBackgroundWhite)
+	private static let lightBackgroundTopWhite: CGFloat = 0.97
+	private static let lightBackgroundBottomWhite: CGFloat = 0.95
+	private static let darkBackgroundWhite: CGFloat = 0.18
+	private static let topToBottomGradientAngle: CGFloat = -90
+	private static let topLineColor = NSColor.separatorColor
 
-	// The ||| grip: three hairlines, the last one 6.5 points before the divider.
-	private static let gripLineCount = 3
-	private static let gripLineInterval: CGFloat = 5
-	private static let gripLineHeight: CGFloat = 12
-	private static let gripTrailingInset: CGFloat = 6.5
-	// The drag area covers the grip and extends past the divider.
+	// The drag area straddles the sidebar’s edge.
 	private static let dragAreaReachBeforeDivider: CGFloat = 17
 	private static let dragAreaReachAfterDivider: CGFloat = 6
-	private static let textColor = dynamicColor(lightWhite: 44 / 255, darkWhite: 0.85)
-	private static let gradient = NSGradient(starting: dynamicColor(lightWhite: 200 / 255, darkWhite: 0.14), ending: dynamicColor(lightWhite: 236 / 255, darkWhite: 0.22))
-	// Bottom to top, so the gradient starts with the darker color at the bottom.
-	private static let gradientAngle: CGFloat = 90
-
-	/// The etched look: a light line just below the text and icons. In dark mode, a dark line.
-	static let etchedShadow: NSShadow = {
-		let shadow = NSShadow()
-		shadow.shadowOffset = NSSize(width: 0, height: -1)
-		shadow.shadowBlurRadius = 0
-		shadow.shadowColor = NSColor(name: nil) { appearance in
-			isDark(appearance) ? NSColor(white: 0, alpha: 0.5) : NSColor(white: 1, alpha: 0.65)
-		}
-		return shadow
-	}()
+	private static let textColor = NSColor.labelColor
 
 	override init(frame frameRect: NSRect) {
 		super.init(frame: frameRect)
@@ -148,7 +116,7 @@ final class MainWindowStatusBarView: NSView {
 			x = leftContentMaxX + Self.progressSpacing
 		}
 
-		// The count shows only with the sidebar. It fills the space up to the grip, so all of it is clickable.
+		// The count shows only with the sidebar. It fills the space up to the drag area, so all of it is clickable.
 		if let sidebarDividerPosition {
 			let countMaxX = sidebarDividerPosition - Self.countClickAreaTrailingInset
 			place(countLabel, x: x, width: countMaxX - x, contentHeight: contentHeight)
@@ -169,44 +137,15 @@ final class MainWindowStatusBarView: NSView {
 
 	override func draw(_ dirtyRect: NSRect) {
 		// Draw within bounds only: views don’t clip to bounds by default, and dirtyRect can extend past them.
-		if let gradient = Self.gradient {
-			gradient.draw(in: bounds, angle: Self.gradientAngle)
+		if effectiveAppearance.isDarkMode {
+			Self.darkBackgroundColor.setFill()
+			bounds.fill()
+		} else {
+			Self.lightBackgroundGradient?.draw(in: bounds, angle: Self.topToBottomGradientAngle)
 		}
 
 		Self.topLineColor.setFill()
 		NSRect(x: bounds.minX, y: bounds.maxY - Self.topLineThickness, width: bounds.width, height: Self.topLineThickness).fill()
-
-		let hairline = 1 / (window?.backingScaleFactor ?? 1)
-		Self.highlightColor.setFill()
-		NSRect(x: bounds.minX, y: bounds.maxY - Self.topLineThickness - hairline, width: bounds.width, height: hairline).fill()
-
-		// The sidebar divider continues through the bar as a hairline, with the ||| grip just before it.
-		guard let sidebarDividerPosition else {
-			return
-		}
-		Self.dividerColor.setFill()
-		let dividerX = sidebarDividerPosition + sidebarDividerLineOffset
-		let contentHeight = bounds.height - Self.topLineThickness
-		NSRect(x: dividerX, y: bounds.minY, width: sidebarDividerLineWidth, height: contentHeight).fill()
-
-		// Each grip line is etched, like the text: a highlight hairline just to its right.
-		let gripY = floor((contentHeight - Self.gripLineHeight) / 2)
-		let gripEtchColor = Self.etchedShadow.shadowColor
-		for index in 0..<Self.gripLineCount {
-			let distanceFromLastLine = CGFloat(Self.gripLineCount - 1 - index) * Self.gripLineInterval
-			let x = dividerX - Self.gripTrailingInset - distanceFromLastLine
-			Self.gripColor.setFill()
-			NSRect(x: x, y: gripY, width: hairline, height: Self.gripLineHeight).fill()
-			if let gripEtchColor {
-				gripEtchColor.setFill()
-				NSRect(x: x + hairline, y: gripY, width: hairline, height: Self.gripLineHeight).fill()
-			}
-		}
-	}
-
-	override func viewDidChangeEffectiveAppearance() {
-		super.viewDidChangeEffectiveAppearance()
-		updateThemePopUpButtonShadow()
 	}
 
 	// MARK: - Notifications
@@ -282,6 +221,16 @@ final class MainWindowStatusBarView: NSView {
 
 	@objc func showActivityWindow(_ sender: Any?) {
 		NSApp.sendAction(#selector(AppDelegate.showActivityWindow(_:)), to: nil, from: self)
+	}
+
+	@objc func openThemesFolder(_ sender: Any?) {
+		NSWorkspace.shared.open(URL(fileURLWithPath: ArticleThemesManager.shared.folderPath))
+		selectCurrentThemeInPopUpButton()
+	}
+
+	@objc func openThemesGallery(_ sender: Any?) {
+		HelpURL.themesGallery.open()
+		selectCurrentThemeInPopUpButton()
 	}
 }
 
@@ -359,7 +308,6 @@ private extension MainWindowStatusBarView {
 		let themeDescription = NSLocalizedString("Article Theme", comment: "Article Theme")
 		themePopUpButton.setAccessibilityLabel(themeDescription)
 		themePopUpButton.toolTip = themeDescription
-		updateThemePopUpButtonShadow()
 
 		// The split handle is added last so it’s on top: it straddles the left section’s edge.
 		for view in [gearButton, progressIndicator, countLabel, linkLabel, themePopUpButton, splitHandleView] {
@@ -391,25 +339,17 @@ private extension MainWindowStatusBarView {
 		NotificationCenter.default.addObserver(self, selector: #selector(handleUserDefaultsDidChange(_:)), name: UserDefaults.didChangeNotification, object: nil)
 	}
 
-	static func isDark(_ appearance: NSAppearance) -> Bool {
-		appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+	static func gray(_ white: CGFloat) -> NSColor {
+		NSColor(srgbRed: white, green: white, blue: white, alpha: 1)
 	}
 
-	static func dynamicColor(lightWhite: CGFloat, darkWhite: CGFloat) -> NSColor {
-		NSColor(name: nil) { appearance in
-			let white = isDark(appearance) ? darkWhite : lightWhite
-			return NSColor(srgbRed: white, green: white, blue: white, alpha: 1)
-		}
-	}
-
-	/// Etched text, as in the count and the link.
-	static func etchedString(_ string: String, font: NSFont, lineBreakMode: NSLineBreakMode) -> NSAttributedString {
+	/// Text for the count and the link.
+	static func attributedString(_ string: String, font: NSFont, lineBreakMode: NSLineBreakMode) -> NSAttributedString {
 		let paragraphStyle = NSMutableParagraphStyle()
 		paragraphStyle.lineBreakMode = lineBreakMode
 		let attributes: [NSAttributedString.Key: Any] = [
 			.font: font,
 			.foregroundColor: textColor,
-			.shadow: etchedShadow,
 			.paragraphStyle: paragraphStyle
 		]
 		return NSAttributedString(string: string, attributes: attributes)
@@ -444,7 +384,7 @@ private extension MainWindowStatusBarView {
 
 	func setCountText(_ text: String) {
 		let font = NSFont.monospacedDigitSystemFont(ofSize: Self.fontSize, weight: .regular)
-		countLabel.attributedStringValue = Self.etchedString(text, font: font, lineBreakMode: .byTruncatingTail)
+		countLabel.attributedStringValue = Self.attributedString(text, font: font, lineBreakMode: .byTruncatingTail)
 	}
 
 	static var showsUnreadCounts: Bool {
@@ -508,31 +448,31 @@ private extension MainWindowStatusBarView {
 			return
 		}
 		let font = NSFont.systemFont(ofSize: Self.fontSize)
-		linkLabel.attributedStringValue = Self.etchedString(link.strippingHTTPOrHTTPSScheme, font: font, lineBreakMode: .byTruncatingMiddle)
+		linkLabel.attributedStringValue = Self.attributedString(link.strippingHTTPOrHTTPSScheme, font: font, lineBreakMode: .byTruncatingMiddle)
 		linkLabel.toolTip = link
 	}
 
 	// MARK: - Theme
 
 	func updateThemePopUpButton() {
-		themePopUpButton.menu = ArticleThemesManager.shared.makeArticleThemeMenu()
-		themePopUpButton.selectItem(withTitle: ArticleThemesManager.shared.currentThemeName)
+		let menu = ArticleThemesManager.shared.makeArticleThemeMenu()
+		menu.addItem(NSMenuItem.separator())
+		addThemeCommand(to: menu, title: NSLocalizedString("Open Themes Folder", comment: "Open Themes Folder"), action: #selector(openThemesFolder(_:)))
+		addThemeCommand(to: menu, title: NSLocalizedString("Open Themes Gallery", comment: "Open Themes Gallery"), action: #selector(openThemesGallery(_:)))
+		themePopUpButton.menu = menu
+		selectCurrentThemeInPopUpButton()
 		updateThemePopUpButtonVisibility()
 	}
 
-	/// Etches the pop-up button’s title and arrows. A view’s shadow doesn’t follow appearance changes, so it’s resolved here.
-	func updateThemePopUpButtonShadow() {
-		let shadow = NSShadow()
-		// A view’s shadow offset is in its own coordinates, and the pop-up button is flipped.
-		let offset = Self.etchedShadow.shadowOffset
-		shadow.shadowOffset = NSSize(width: offset.width, height: themePopUpButton.isFlipped ? -offset.height : offset.height)
-		shadow.shadowBlurRadius = Self.etchedShadow.shadowBlurRadius
-		effectiveAppearance.performAsCurrentDrawingAppearance {
-			if let cgColor = Self.etchedShadow.shadowColor?.cgColor {
-				shadow.shadowColor = NSColor(cgColor: cgColor)
-			}
-		}
-		themePopUpButton.shadow = shadow
+	func addThemeCommand(to menu: NSMenu, title: String, action: Selector) {
+		let menuItem = NSMenuItem(title: title, action: action, keyEquivalent: "")
+		menuItem.target = self
+		menu.addItem(menuItem)
+	}
+
+	/// Choosing a command in the pop-up button selects it, so this puts the current theme back.
+	func selectCurrentThemeInPopUpButton() {
+		themePopUpButton.selectItem(withTitle: ArticleThemesManager.shared.currentThemeName)
 	}
 
 	func updateThemePopUpButtonVisibility() {

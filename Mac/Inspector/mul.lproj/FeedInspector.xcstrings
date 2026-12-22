@@ -10,29 +10,17 @@
             "state" : "new",
             "value" : "Always use Reader view"
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Usar siempre la vista de lector"
-          }
         }
       }
     },
     "Bw5-c7-yDX.title" : {
-      "comment" : "Class = \"NSButtonCell\"; title = \"Show notifications for new articles\"; ObjectID = \"Bw5-c7-yDX\";",
+      "comment" : "Class = \"NSButtonCell\"; title = \"Notify about new articles\"; ObjectID = \"Bw5-c7-yDX\";",
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Show notifications for new articles"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mostrar notificaciones de artículos nuevos"
+            "value" : "Notify about new articles"
           }
         }
       }
@@ -46,12 +34,6 @@
             "state" : "new",
             "value" : "Home Page"
           }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Página de inicio"
-          }
         }
       }
     },
@@ -63,12 +45,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Feed"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fuente"
           }
         }
       }

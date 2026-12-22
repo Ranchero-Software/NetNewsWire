@@ -6,48 +6,39 @@
 //  Copyright © 2018 Olof Hellman. All rights reserved.
 //
 
-import XCTest
+import Foundation
+import Testing
 
-@MainActor final class ScriptingTests: AppleScriptXCTestCase {
-    /*
-        @function testGenericScript
-        @brief  An example of how a script can be run as part of an XCTest
-                the applescript returns 
-                     {test_result:true, script_result:"Geoducks!"}
-                doIndividualScript() verifies the test_result portion
-                this code verifies the script_result portion
-    */
-    func testGenericScript() {
-        let scriptResult = doIndividualScript(filename: "testGenericScript")
-        XCTAssert(scriptResult?.stringValue == "Geoducks!")
-    }
+/// Set by NetNewsWire-CI.xctestplan. Test plan skippedTests entries don’t skip these Swift Testing tests.
+private let skipScriptingTestsEnvironmentKey = "SKIP_SCRIPTING_TESTS"
 
-    func testGetUrlScript() {
-        _ = doIndividualScript(filename: "testGetURL")
-    }
+@MainActor @Suite(.disabled(if: ProcessInfo.processInfo.environment[skipScriptingTestsEnvironmentKey] != nil, "AppleScript tests can’t run on CI")) struct ScriptingTests {
 
-    func testNameAndUrlOfEveryFeedScript() {
-        _ = doIndividualScript(filename: "testNameAndUrlOfEveryFeed")
-    }
+	// An example of how a script can be run as part of a test.
+	// The script returns {test_result:true, script_result:"Geoducks!"}.
+	// runTestScript verifies test_result. This test verifies script_result.
+	@Test func genericScript() {
+		let scriptResult = runTestScript(named: "testGenericScript")
+		#expect(scriptResult?.stringValue == "Geoducks!")
+	}
 
-    func testNameOfEveryFolderScript() {
-        _ = doIndividualScript(filename: "testNameOfEveryFolder")
-    }
+	@Test func getURLScript() {
+		runTestScript(named: "testGetURL")
+	}
 
-    func testNameOfAuthorsScript() {
-        _ = doIndividualScript(filename: "testNameOfAuthors")
-    }
+	@Test func nameAndURLOfEveryFeedScript() {
+		runTestScript(named: "testNameAndUrlOfEveryFeed")
+	}
 
-    func testFeedExists() {
-        _ = doIndividualScript(filename: "testFeedExists")
-    }
+	@Test func nameOfEveryFolderScript() {
+		runTestScript(named: "testNameOfEveryFolder")
+	}
 
-    func doIndividualScriptWithExpectation(filename: String) {
-        let scriptExpectation = self.expectation(description: filename+"expectation")
-		DispatchQueue.main.async {
-             _ = self.doIndividualScript(filename: filename)
-             scriptExpectation.fulfill()
-        }
-        self.wait(for: [scriptExpectation], timeout: 60)
-    }
+	@Test func nameOfAuthorsScript() {
+		runTestScript(named: "testNameOfAuthors")
+	}
+
+	@Test func feedExists() {
+		runTestScript(named: "testFeedExists")
+	}
 }

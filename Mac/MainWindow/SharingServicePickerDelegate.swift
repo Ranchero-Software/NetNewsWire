@@ -20,12 +20,16 @@ import RSCore
 	}
 
 	@MainActor func sharingServicePicker(_ sharingServicePicker: NSSharingServicePicker, sharingServicesForItems items: [Any], proposedSharingServices proposedServices: [NSSharingService]) -> [NSSharingService] {
-		let filteredServices = proposedServices.filter { $0.menuItemTitle != "NetNewsWire" }
-		return filteredServices + SharingServicePickerDelegate.customSharingServices(for: items, selectedHTML: selectedHTML)
+		SharingServicePickerDelegate.filteredSharingServices(proposedServices) + SharingServicePickerDelegate.customSharingServices(for: items, selectedHTML: selectedHTML)
 	}
 
 	func sharingServicePicker(_ sharingServicePicker: NSSharingServicePicker, delegateFor sharingService: NSSharingService) -> NSSharingServiceDelegate? {
 		return sharingServiceDelegate
+	}
+
+	/// Removes NetNewsWire’s own share extension.
+	@MainActor static func filteredSharingServices(_ services: [NSSharingService]) -> [NSSharingService] {
+		services.filter { $0.menuItemTitle != "NetNewsWire" }
 	}
 
 	@MainActor static func customSharingServices(for items: [Any], selectedHTML: String? = nil) -> [NSSharingService] {

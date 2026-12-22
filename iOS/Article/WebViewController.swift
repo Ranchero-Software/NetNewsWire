@@ -12,6 +12,7 @@ import RSCore
 import RSWeb
 import Account
 import Articles
+import ArticleExtractor
 import SafariServices
 import MessageUI
 import Images
@@ -36,8 +37,8 @@ final class WebViewController: UIViewController {
 	private var topShowBarsViewConstraint: NSLayoutConstraint!
 	private var bottomShowBarsViewConstraint: NSLayoutConstraint!
 
-	private var webView: PreloadedWebView? {
-		return view.subviews[0] as? PreloadedWebView
+	private var webView: ArticleWebView? {
+		return view.subviews[0] as? ArticleWebView
 	}
 
 	private var webViewProcessDidTerminate = false
@@ -87,10 +88,15 @@ final class WebViewController: UIViewController {
 	}
 	private var restoreWindowScrollY: Int?
 	private var isChangingSize = false
+	private var lastLayoutWidth: CGFloat = 0
 	private var isArticleContentJavascriptEnabled = AppDefaults.isArticleContentJavascriptEnabled
 
 	override func viewDidLoad() {
 		super.viewDidLoad()
+
+		// Shows through the transparent web view until the article paints.
+		// <https://github.com/Ranchero-Software/NetNewsWire/issues/5587>
+		view.backgroundColor = .systemBackground
 
 		NotificationCenter.default.addObserver(self, selector: #selector(handleFeedIconImageDidChange(_:)), name: .feedIconImageDidChange, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(handleGrayscaleIconsDidChange(_:)), name: .grayscaleIconsDidChange, object: nil)
@@ -115,21 +121,25 @@ final class WebViewController: UIViewController {
 
 	override func viewWillTransition(to size: CGSize, with coordinator: UIViewControllerTransitionCoordinator) {
 		super.viewWillTransition(to: size, with: coordinator)
+		beginSizeChange(coordinator: coordinator)
+	}
 
-		// Ignore mid-transition offsets, then scroll back to the reader’s place.
-		isChangingSize = true
-		coordinator.animate(alongsideTransition: nil) { [weak self] _ in
-			guard let self else {
-				return
-			}
-			restoreScrollAnchor()
-			scrollPositionDidChange()
-			isChangingSize = false
+	override func viewDidLayoutSubviews() {
+		super.viewDidLayoutSubviews()
+
+		// Split view display mode changes and full-screen modal dismissals change the
+		// article’s width without calling viewWillTransition.
+		// <https://github.com/Ranchero-Software/NetNewsWire/issues/5542>
+		let width = view.safeAreaLayoutGuide.layoutFrame.width
+		if lastLayoutWidth > 0 && width != lastLayoutWidth {
+			beginSizeChange(coordinator: transitionCoordinator)
 		}
+		lastLayoutWidth = width
 	}
 
 	override func viewWillDisappear(_ animated: Bool) {
 		super.viewWillDisappear(animated)
+		findInteraction?.dismissFindNavigator()
 		// Pause in-flight media before the view goes away. Leaving a video playing during
 		// dismissal lets WebKit's full-screen entry continuation fire on a stale view
 		// hierarchy and trip a RELEASE_ASSERT in WebFullScreenManagerProxy on iOS 26.
@@ -189,6 +199,8 @@ final class WebViewController: UIViewController {
 		stopArticleExtractor()
 
 		if article != self.article {
+			// The find bar must not stay attached to the previous article.
+			findInteraction?.dismissFindNavigator()
 			self.article = article
 			// A restoration offset belongs only to the article it was saved for.
 			// <https://github.com/Ranchero-Software/NetNewsWire/issues/5243>
@@ -291,11 +303,15 @@ final class WebViewController: UIViewController {
 
 	func showBars(animated: Bool = true) {
 		AppDefaults.articleFullscreenEnabled = false
+		restoreBars(animated: animated)
+	}
+
+	/// Shows the bars without leaving full screen mode, so the next article still opens full screen.
+	func restoreBars(animated: Bool) {
 		coordinator.showStatusBar()
 		topShowBarsViewConstraint?.constant = 0
 		bottomShowBarsViewConstraint?.constant = 0
-		navigationController?.setNavigationBarHidden(false, animated: animated)
-		navigationController?.setToolbarHidden(false, animated: animated)
+		setBarsHidden(false, animated: animated)
 		additionalSafeAreaInsets.bottom = 0
 		setBottomScrollEdgeEffectHidden(false)
 		configureContextMenuInteraction()
@@ -307,10 +323,22 @@ final class WebViewController: UIViewController {
 			coordinator.hideStatusBar()
 			topShowBarsViewConstraint?.constant = -44.0
 			bottomShowBarsViewConstraint?.constant = 44.0
-			navigationController?.setNavigationBarHidden(true, animated: true)
-			navigationController?.setToolbarHidden(true, animated: true)
+			setBarsHidden(true, animated: true)
 			setBottomScrollEdgeEffectHidden(true)
 			configureContextMenuInteraction()
+		}
+	}
+
+	/// Skips calls that wouldn’t change anything.
+	private func setBarsHidden(_ hidden: Bool, animated: Bool) {
+		guard let navigationController else {
+			return
+		}
+		if navigationController.isNavigationBarHidden != hidden {
+			navigationController.setNavigationBarHidden(hidden, animated: animated)
+		}
+		if navigationController.isToolbarHidden != hidden {
+			navigationController.setToolbarHidden(hidden, animated: animated)
 		}
 	}
 
@@ -471,7 +499,7 @@ extension WebViewController: WKNavigationDelegate {
 
 	func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
 		for (index, view) in view.subviews.enumerated() {
-			if index != 0, let oldWebView = view as? PreloadedWebView {
+			if index != 0, let oldWebView = view as? ArticleWebView {
 				oldWebView.removeFromSuperview()
 			}
 		}
@@ -480,6 +508,16 @@ extension WebViewController: WKNavigationDelegate {
 	func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction, preferences: WKWebpagePreferences, decisionHandler: @escaping @MainActor @Sendable (WKNavigationActionPolicy, WKWebpagePreferences) -> Void) {
 
 		preferences.allowsContentJavaScript = WebViewConfiguration.allowsContentJavaScript(for: article)
+
+		// Block an iframe’s script from navigating the whole article view (frame-busting).
+		// Link taps inside an iframe still go through the link handling below.
+		// sourceFrame is declared non-optional but has been reported nil for app-initiated loads.
+		// <https://github.com/Ranchero-Software/NetNewsWire/issues/5543>
+		let sourceFrame: WKFrameInfo? = navigationAction.sourceFrame
+		if navigationAction.navigationType != .linkActivated, let targetFrame = navigationAction.targetFrame, targetFrame.isMainFrame, let sourceFrame, !sourceFrame.isMainFrame {
+			decisionHandler(.cancel, preferences)
+			return
+		}
 
 		if navigationAction.navigationType == .linkActivated {
 			guard let url = navigationAction.request.url else {
@@ -602,6 +640,9 @@ extension WebViewController: UIScrollViewDelegate {
 	}
 
 	@objc func scrollPositionDidChange() {
+		guard !isChangingSize else {
+			return
+		}
 		let articleIDWhenAsked = article?.articleID
 		webView?.evaluateJavaScript("recordScrollAnchor(); window.scrollY") { (scrollY, error) in
 			guard error == nil else {
@@ -648,55 +689,46 @@ private extension WebViewController {
 		}
 
 		webViewProcessDidTerminate = false
-
-		coordinator.webViewProvider.dequeueWebView { webView in
-
-			webView.ready {
-
-				// Add the webview
-				webView.translatesAutoresizingMaskIntoConstraints = false
-				self.view.insertSubview(webView, at: 0)
-				NSLayoutConstraint.activate([
-					self.view.leadingAnchor.constraint(equalTo: webView.leadingAnchor),
-					self.view.trailingAnchor.constraint(equalTo: webView.trailingAnchor),
-					self.view.topAnchor.constraint(equalTo: webView.topAnchor),
-					self.view.bottomAnchor.constraint(equalTo: webView.bottomAnchor)
-				])
-
-				// UISplitViewController reports the wrong size to WKWebView which can cause horizontal
-				// rubberbanding on the iPad.  This interferes with our UIPageViewController preventing
-				// us from easily swiping between WKWebViews.  This hack fixes that.
-				webView.scrollView.contentInset = UIEdgeInsets(top: 0, left: -1, bottom: 0, right: 0)
-
-				webView.scrollView.setZoomScale(1.0, animated: false)
-
-				self.view.setNeedsLayout()
-				self.view.layoutIfNeeded()
-
-				// Configure the webview
-				webView.navigationDelegate = self
-				webView.uiDelegate = self
-				webView.scrollView.delegate = self
-				self.configureContextMenuInteraction()
-
-				// Remove possible existing message handlers
-				webView.configuration.userContentController.removeScriptMessageHandler(forName: MessageName.imageWasClicked)
-				webView.configuration.userContentController.removeScriptMessageHandler(forName: MessageName.imageWasShown)
-				webView.configuration.userContentController.removeScriptMessageHandler(forName: MessageName.showFeedInspector)
-				webView.configuration.userContentController.removeScriptMessageHandler(forName: MessageName.mediaSourceURLs)
-
-				// Add handlers
-				webView.configuration.userContentController.add(WrapperScriptMessageHandler(self), name: MessageName.imageWasClicked)
-				webView.configuration.userContentController.add(WrapperScriptMessageHandler(self), name: MessageName.imageWasShown)
-				webView.configuration.userContentController.add(WrapperScriptMessageHandler(self), name: MessageName.showFeedInspector)
-				webView.configuration.userContentController.add(WrapperScriptMessageHandler(self), name: MessageName.mediaSourceURLs)
-
-				self.renderPage(webView)
-			}
-		}
+		installWebView(ArticleWebView(articleIconSchemeHandler: articleIconSchemeHandler))
 	}
 
-	func renderPage(_ webView: PreloadedWebView?) {
+	func installWebView(_ webView: ArticleWebView) {
+		// Add the webview
+		webView.translatesAutoresizingMaskIntoConstraints = false
+		view.insertSubview(webView, at: 0)
+		NSLayoutConstraint.activate([
+			view.leadingAnchor.constraint(equalTo: webView.leadingAnchor),
+			view.trailingAnchor.constraint(equalTo: webView.trailingAnchor),
+			view.topAnchor.constraint(equalTo: webView.topAnchor),
+			view.bottomAnchor.constraint(equalTo: webView.bottomAnchor)
+		])
+
+		// UISplitViewController reports the wrong size to WKWebView which can cause horizontal
+		// rubberbanding on the iPad.  This interferes with our UIPageViewController preventing
+		// us from easily swiping between WKWebViews.  This hack fixes that.
+		webView.scrollView.contentInset = UIEdgeInsets(top: 0, left: -1, bottom: 0, right: 0)
+
+		webView.scrollView.setZoomScale(1.0, animated: false)
+
+		view.setNeedsLayout()
+		view.layoutIfNeeded()
+
+		// Configure the webview
+		webView.navigationDelegate = self
+		webView.uiDelegate = self
+		webView.scrollView.delegate = self
+		configureContextMenuInteraction()
+
+		// Add handlers
+		webView.configuration.userContentController.add(WrapperScriptMessageHandler(self), name: MessageName.imageWasClicked)
+		webView.configuration.userContentController.add(WrapperScriptMessageHandler(self), name: MessageName.imageWasShown)
+		webView.configuration.userContentController.add(WrapperScriptMessageHandler(self), name: MessageName.showFeedInspector)
+		webView.configuration.userContentController.add(WrapperScriptMessageHandler(self), name: MessageName.mediaSourceURLs)
+
+		renderPage(webView)
+	}
+
+	func renderPage(_ webView: ArticleWebView?) {
 		guard let webView = webView else { return }
 
 		// Rendering during an element-fullscreen transition triggers a WebKit
@@ -740,6 +772,29 @@ private extension WebViewController {
 
 		WebViewConfiguration.addContentBlockingRules(to: webView)
 		webView.loadHTMLString(html, baseURL: URL(string: rendering.baseURL))
+	}
+
+	/// Ignores mid-reflow offsets, then scrolls back to the reader’s place once the new width is in effect.
+	private func beginSizeChange(coordinator: UIViewControllerTransitionCoordinator?) {
+		guard !isChangingSize else {
+			return
+		}
+		isChangingSize = true
+		if let coordinator {
+			coordinator.animate(alongsideTransition: nil) { [weak self] _ in
+				self?.endSizeChange()
+			}
+		} else {
+			DispatchQueue.main.async { [weak self] in
+				self?.endSizeChange()
+			}
+		}
+	}
+
+	private func endSizeChange() {
+		isChangingSize = false
+		restoreScrollAnchor()
+		scrollPositionDidChange()
 	}
 
 	/// Scrolls back to the element that was at the top of the viewport before the article
@@ -811,7 +866,7 @@ private extension WebViewController {
 			var data: Data?
 			// Only a correctly signed routed URL uses the timeline’s copy, so page content can’t claim one.
 			if imageURL.scheme?.caseInsensitiveCompare(ArticleRenderer.articleImageScheme) == .orderedSame, let timelineImageURL = ArticleImageSchemeHandler.imageURL(imageURL) {
-				data = try? await ThumbnailDownloader.shared.fullSizeImageData(url: timelineImageURL, articleTitle: nil)
+				data = try? await ThumbnailDownloader.shared.fullSizeImageData(url: timelineImageURL, feedName: nil, articleTitle: nil)
 			} else {
 				data = try? await Downloader.shared.download(imageURL, userAgentStyle: .browser).data
 			}
@@ -831,7 +886,7 @@ private extension WebViewController {
 		let rect = CGRect(x: CGFloat(clickMessage.x), y: y, width: CGFloat(clickMessage.width), height: CGFloat(clickMessage.height))
 		transition.originFrame = webView.convert(rect, to: nil)
 
-		if navigationController?.navigationBar.isHidden ?? false {
+		if navigationController?.isNavigationBarHidden ?? false {
 			transition.maskFrame = webView.convert(webView.frame, to: nil)
 		} else {
 			transition.maskFrame = webView.convert(webView.safeAreaLayoutGuide.layoutFrame, to: nil)
@@ -1021,62 +1076,18 @@ extension WebViewController: @preconcurrency SFSafariViewControllerDelegate {
 
 // MARK: Find in Article
 
-private struct FindInArticleOptions: Codable {
-	var text: String
-	var caseSensitive = false
-	var regex = false
-}
-
-internal struct FindInArticleState: Codable {
-	struct WebViewClientRect: Codable {
-		let x: Double
-		let y: Double
-		let width: Double
-		let height: Double
-	}
-
-	struct FindInArticleResult: Codable {
-		let rects: [WebViewClientRect]
-		let bounds: WebViewClientRect
-		let index: UInt
-		let matchGroups: [String]
-	}
-
-	let index: UInt?
-	let results: [FindInArticleResult]
-	let count: UInt
-}
-
 extension WebViewController {
 
-	func searchText(_ searchText: String, completionHandler: @escaping (FindInArticleState) -> Void) {
-		guard let json = try? JSONEncoder().encode(FindInArticleOptions(text: searchText)) else {
-			return
-		}
-		let encoded = json.base64EncodedString()
-
-		webView?.evaluateJavaScript("updateFind(\"\(encoded)\")") { (result, error) in
-			guard error == nil,
-				let b64 = result as? String,
-				let rawData = Data(base64Encoded: b64),
-				let findState = try? JSONDecoder().decode(FindInArticleState.self, from: rawData) else {
-					return
-			}
-
-			completionHandler(findState)
-		}
+	var findInteraction: UIFindInteraction? {
+		webView?.findInteraction
 	}
 
-	func endSearch() {
-		webView?.evaluateJavaScript("endFind()")
+	/// Whether the article has selected text to search for.
+	var canUseSelectionForFind: Bool {
+		webView?.canPerformAction(#selector(UIResponder.useSelectionForFind(_:)), withSender: nil) ?? false
 	}
 
-	func selectNextSearchResult() {
-		webView?.evaluateJavaScript("selectNextResult()")
+	func useSelectionForFind() {
+		webView?.useSelectionForFind(nil)
 	}
-
-	func selectPreviousSearchResult() {
-		webView?.evaluateJavaScript("selectPreviousResult()")
-	}
-
 }

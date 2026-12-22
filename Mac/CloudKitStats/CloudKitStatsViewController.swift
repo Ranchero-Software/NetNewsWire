@@ -216,11 +216,6 @@ private extension CloudKitStatsViewController {
 	}
 
 	func staleCleanUpConfirmationText() -> String {
-		let syncUnreadContent = AccountManager.shared.syncArticleContentForUnreadArticles
-		if syncUnreadContent {
-			return NSLocalizedString("This will delete any read content records.\n\nThis may take several minutes.", comment: "Clean up confirmation when sync unread is on and plan is stale")
-		} else {
-			return NSLocalizedString("This will delete any not-starred content records.\n\nThis may take several minutes.", comment: "Clean up confirmation when plan is stale")
-		}
+		NSLocalizedString("This will delete any not-starred content records.\n\nThis may take several minutes.", comment: "Clean up confirmation when plan is stale")
 	}
 }

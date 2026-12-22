@@ -6,63 +6,50 @@
 //  Copyright © 2019 Ranchero Software. All rights reserved.
 //
 
+import AppKit
 import Articles
-import XCTest
+import Testing
 
 @testable import NetNewsWire
 
-@MainActor final class SharingTests: XCTestCase {
+@MainActor struct SharingTests {
 
-    func testSharingSubject() {
-        let sharingServiceDelegate = SharingServiceDelegate(nil)
-        let sharingService = NSSharingService(title: "Chirpy", image: NSImage(size: NSSize.zero), alternateImage: nil, handler: {})
+	@Test func sharingSubject() {
+		let sharingServiceDelegate = SharingServiceDelegate(nil)
+		let sharingService = NSSharingService(title: "Chirpy", image: NSImage(size: NSSize.zero), alternateImage: nil, handler: {})
 
-        sharingService.delegate = sharingServiceDelegate
-        sharingService.perform(withItems: [
-            ArticlePasteboardWriter(article: article(titled: "Immunization"))
-        ])
+		sharingService.delegate = sharingServiceDelegate
+		sharingService.perform(withItems: [
+			ArticlePasteboardWriter(article: article(titled: "Immunization"))
+		])
 
-        XCTAssertEqual("Immunization", sharingService.subject)
-    }
+		#expect(sharingService.subject == "Immunization")
+	}
 
-    func testSharingSubjectMultipleArticles() {
-        let sharingServiceDelegate = SharingServiceDelegate(nil)
-        let sharingService = NSSharingService(title: "Chirpy", image: NSImage(size: NSSize.zero), alternateImage: nil, handler: {})
+	@Test func sharingSubjectMultipleArticles() {
+		let sharingServiceDelegate = SharingServiceDelegate(nil)
+		let sharingService = NSSharingService(title: "Chirpy", image: NSImage(size: NSSize.zero), alternateImage: nil, handler: {})
 
-        sharingService.delegate = sharingServiceDelegate
-        sharingService.perform(withItems: [
-            ArticlePasteboardWriter(article: article(titled: "NetNewsWire Status: Almost Beta")),
-            ArticlePasteboardWriter(article: article(titled: "No Algorithms Follow-Up"))
-        ])
+		sharingService.delegate = sharingServiceDelegate
+		sharingService.perform(withItems: [
+			ArticlePasteboardWriter(article: article(titled: "NetNewsWire Status: Almost Beta")),
+			ArticlePasteboardWriter(article: article(titled: "No Algorithms Follow-Up"))
+		])
 
-        XCTAssertEqual("NetNewsWire Status: Almost Beta, No Algorithms Follow-Up", sharingService.subject)
-    }
+		#expect(sharingService.subject == "NetNewsWire Status: Almost Beta, No Algorithms Follow-Up")
+	}
+}
 
-    private func article(titled title: String) -> Article {
-        let articleId = randomId()
-		return Article(accountID: randomId(),
-					   articleID: articleId,
-					   feedID: randomId(),
-					   uniqueID: randomId(),
-					   title: title,
-					   contentHTML: nil,
-					   contentText: nil,
-					   markdown: nil,
-					   url: nil,
-					   externalURL: nil,
-					   summary: nil,
-					   imageURL: nil,
-					   thumbnailURL: nil,
-					   datePublished: nil,
-					   dateModified: nil,
-					   authors: nil,
-					   attachments: nil,
-					   status: ArticleStatus(articleID: articleId, read: true, dateArrived: Date())
-		)
-    }
+// MARK: - Helpers
 
-    private func randomId() -> String {
-        return UUID().uuidString
-    }
+private extension SharingTests {
 
+	func article(titled title: String) -> Article {
+		let articleID = randomID()
+		return Article(accountID: randomID(), articleID: articleID, feedID: randomID(), uniqueID: randomID(), title: title, contentHTML: nil, contentText: nil, markdown: nil, url: nil, externalURL: nil, summary: nil, imageURL: nil, thumbnailURL: nil, datePublished: nil, dateModified: nil, authors: nil, attachments: nil, status: ArticleStatus(articleID: articleID, read: true, dateArrived: Date()))
+	}
+
+	func randomID() -> String {
+		UUID().uuidString
+	}
 }
