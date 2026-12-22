@@ -526,7 +526,7 @@ final class TimelineViewController: NSViewController, UndoableCommandRunner, Unr
 			}
 		}
 
-		if let article, let link = article.preferredLink {
+		if let link = article.preferredLink {
 			Browser.open(link, invertPreference: NSApp.currentEvent?.modifierFlags.contains(.shift) ?? false)
 			animateBrowserOpen(for: article)
 		}
