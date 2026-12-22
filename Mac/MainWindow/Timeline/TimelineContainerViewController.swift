@@ -32,7 +32,10 @@ final class TimelineContainerViewController: NSViewController {
 		}
 	}
 	// Column layout hides the sort/filter header, and this pins the timeline to the top instead.
-	private lazy var containerViewTopToViewConstraint = containerView.topAnchor.constraint(equalTo: view.topAnchor)
+	private lazy var containerViewTopToViewConstraint = containerView.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor)
+	// Under a translucent toolbar, the timeline starts at the top and scrolls under it.
+	// Its automatic content insets, which follow the safe area, start the rows below the toolbar.
+	private lazy var containerViewTopToEdgeConstraint = containerView.topAnchor.constraint(equalTo: view.topAnchor)
 
 	var currentTimelineViewController: TimelineViewController? {
 		didSet {
@@ -94,6 +97,7 @@ final class TimelineContainerViewController: NSViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
+		view.pinTopAndBottomConstraintsToSafeArea()
         setRepresentedObjects(nil, mode: .regular)
 		showTimeline(for: .regular)
 
@@ -105,6 +109,7 @@ final class TimelineContainerViewController: NSViewController {
 		updateHeaderVisibility()
 
 		NotificationCenter.default.addObserver(self, selector: #selector(handleUserDefaultsDidChange(_:)), name: UserDefaults.didChangeNotification, object: nil)
+		NotificationCenter.default.addObserver(self, selector: #selector(handleToolbarBackgroundDidChange(_:)), name: .toolbarBackgroundDidChange, object: nil)
     }
 
 	// MARK: - Notifications
@@ -117,6 +122,10 @@ final class TimelineContainerViewController: NSViewController {
 
 	private func userDefaultsDidChange() {
 		layout = AppDefaults.timelineLayout
+	}
+
+	@objc func handleToolbarBackgroundDidChange(_ notification: Notification) {
+		updateHeaderVisibility()
 	}
 
 	// MARK: - API
@@ -261,9 +270,13 @@ private extension TimelineContainerViewController {
 	func updateHeaderVisibility() {
 		let isHeaderHidden = layout == .column
 		viewOptionsPopUpButton.isHidden = isHeaderHidden
-		headerSeparator?.isHidden = isHeaderHidden
-		containerViewTopToHeaderConstraint?.isActive = !isHeaderHidden
-		containerViewTopToViewConstraint.isActive = isHeaderHidden
+		// The custom toolbar is directly above the timeline, so the timeline starts at the top, with no separator.
+		headerSeparator?.isHidden = true
+		containerViewTopToHeaderConstraint?.isActive = false
+		let scrollsUnderToolbar = AppDefaults.toolbarBackground == .translucent
+		// Deactivate before activating so the two never conflict.
+		(scrollsUnderToolbar ? containerViewTopToViewConstraint : containerViewTopToEdgeConstraint).isActive = false
+		(scrollsUnderToolbar ? containerViewTopToEdgeConstraint : containerViewTopToViewConstraint).isActive = true
 		updateReadFilterButton()
 	}
 

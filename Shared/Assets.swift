@@ -41,7 +41,6 @@ struct Assets {
 		static let nextUnread = RSImage(symbol: "chevron.down.circle")!
 
 		nonisolated static var nnwFeedIcon: RSImage { RSImage(named: "nnwFeedIcon")! }
-		static var faviconTemplate: RSImage { RSImage(named: "faviconTemplateImage")! }
 
 		static let articleExtractorOff: RSImage = RSImage(symbol: "text.page")!
 		static let articleExtractorOn: RSImage = RSImage(symbol: "text.page.fill")!
@@ -68,6 +67,7 @@ struct Assets {
 		static let readClosed = RSImage(symbol: "largecircle.fill.circle")!
 		static let readOpen = RSImage(symbol: "circle")!
 		static let refresh = RSImage(symbol: "arrow.clockwise")!
+		static let toggleSidebar = RSImage(symbol: "sidebar.left")!
 		static let swipeMarkUnstarred = RSImage(symbol: "star")!
 		static var timelineStar: RSImage { RSImage(named: "timelineStar")! }
 		static var markBelowAsRead: RSImage { RSImage(named: "markBelowAsRead")! }

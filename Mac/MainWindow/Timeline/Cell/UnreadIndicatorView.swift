@@ -33,13 +33,35 @@ final class UnreadIndicatorView: NSView {
 		return NSBezierPath(ovalIn: r)
 	}()
 
-    override func draw(_ dirtyRect: NSRect) {
+	override init(frame frameRect: NSRect) {
+		super.init(frame: frameRect)
+		NotificationCenter.default.addObserver(self, selector: #selector(handleTimelineUnreadIndicatorDidChange(_:)), name: .timelineUnreadIndicatorDidChange, object: nil)
+		NotificationCenter.default.addObserver(self, selector: #selector(handleSelectionColorDidChange(_:)), name: .selectionColorDidChange, object: nil)
+	}
+
+	required init?(coder: NSCoder) {
+		super.init(coder: coder)
+		NotificationCenter.default.addObserver(self, selector: #selector(handleTimelineUnreadIndicatorDidChange(_:)), name: .timelineUnreadIndicatorDidChange, object: nil)
+		NotificationCenter.default.addObserver(self, selector: #selector(handleSelectionColorDidChange(_:)), name: .selectionColorDidChange, object: nil)
+	}
+
+	override func draw(_ dirtyRect: NSRect) {
+		guard let color = AppDefaults.timelineUnreadIndicator.color else {
+			return
+		}
 		if isSelected && isEmphasized {
 			NSColor.white.setFill()
 		} else {
-			NSColor.controlAccentColor.setFill()
+			color.setFill()
 		}
 		UnreadIndicatorView.bezierPath.fill()
-    }
+	}
 
+	@objc func handleTimelineUnreadIndicatorDidChange(_ notification: Notification) {
+		needsDisplay = true
+	}
+
+	@objc func handleSelectionColorDidChange(_ notification: Notification) {
+		needsDisplay = true
+	}
 }

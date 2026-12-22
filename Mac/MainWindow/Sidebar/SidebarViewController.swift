@@ -87,6 +87,10 @@ extension Notification.Name {
 	private static let extraLargeRowHeight: CGFloat = 36
 	private static let extraExtraLargeRowHeight: CGFloat = 42
 	private let keyboardDelegate = SidebarKeyboardDelegate()
+	private var scrollViewTopConstraint: NSLayoutConstraint?
+	// Opaque, over the split view’s translucent sidebar material. Hidden for the System background.
+	private let backgroundView = NSBox()
+	private static let grayUnreadFeedIcon = IconImage(Assets.Images.unreadFeed.image, isSymbol: true, isBackgroundSuppressed: true, preferredColor: TimelineUnreadIndicator.grayColor)
 
 	// MARK: - NSViewController
 
@@ -94,7 +98,31 @@ extension Notification.Name {
 		self.init(nibName: "SidebarView", bundle: nil)
 	}
 
+	override func viewDidLayout() {
+		super.viewDidLayout()
+		updateScrollViewInsets()
+	}
+
 	override func viewDidLoad() {
+		let scrollView = outlineView.enclosingScrollView
+		let scrollViewTopConstraint = view.constraints.first { $0.firstItem === scrollView && $0.firstAttribute == .top && $0.secondItem === view }
+		let safeAreaConstraints = view.pinTopAndBottomConstraintsToSafeArea()
+		if let progressView, let bottomConstraint = progressView.bottomConstraint, let safeAreaBottomConstraint = safeAreaConstraints[ObjectIdentifier(bottomConstraint)] {
+			progressView.bottomConstraint = safeAreaBottomConstraint
+		}
+		if let scrollView, let scrollViewTopConstraint {
+			safeAreaConstraints[ObjectIdentifier(scrollViewTopConstraint)]?.isActive = false
+			let topConstraint = scrollView.topAnchor.constraint(equalTo: view.topAnchor)
+			topConstraint.isActive = true
+			self.scrollViewTopConstraint = topConstraint
+		}
+		updateScrollViewInsets()
+		// After the safe area constraints move, since the background fills the whole view.
+		addBackgroundView()
+		updateBackgroundView()
+		// Clear, so the background view or the sidebar material shows through.
+		outlineView.backgroundColor = .clear
+
 		progressView?.isSuppressed = !showsProgressView
 		outlineView.keyboardDelegate = keyboardDelegate
 		outlineView.dataSource = dataSource
@@ -107,6 +135,11 @@ extension Notification.Name {
 		NotificationCenter.default.addObserver(self, selector: #selector(handleUnreadCountDisplaySettingDidChange(_:)), name: .unreadCountDisplaySettingDidChange, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(handleSidebarShowsIconsDidChange(_:)), name: .sidebarShowsIconsDidChange, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(handleSidebarTextSizeDidChange(_:)), name: .sidebarTextSizeDidChange, object: nil)
+		NotificationCenter.default.addObserver(self, selector: #selector(handleToolbarBackgroundDidChange(_:)), name: .toolbarBackgroundDidChange, object: nil)
+		NotificationCenter.default.addObserver(self, selector: #selector(handleFullHeightSidebarDidChange(_:)), name: .fullHeightSidebarDidChange, object: nil)
+		NotificationCenter.default.addObserver(self, selector: #selector(handleToolbarDisplayModeDidChange(_:)), name: .toolbarDisplayModeDidChange, object: nil)
+		NotificationCenter.default.addObserver(self, selector: #selector(handleSidebarBackgroundDidChange(_:)), name: .sidebarBackgroundDidChange, object: nil)
+		NotificationCenter.default.addObserver(self, selector: #selector(handleTimelineUnreadIndicatorDidChange(_:)), name: .timelineUnreadIndicatorDidChange, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(handleSidebarSmartFeedsVisibilityDidChange(_:)), name: .sidebarSmartFeedsVisibilityDidChange, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(containerChildrenDidChange(_:)), name: .ChildrenDidChange, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(accountsDidChange(_:)), name: .UserDidAddAccount, object: nil)
@@ -115,6 +148,8 @@ extension Notification.Name {
 		NotificationCenter.default.addObserver(self, selector: #selector(userDidAddFeed(_:)), name: .UserDidAddFeed, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(batchUpdateDidPerform(_:)), name: .BatchUpdateDidPerform, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(handleFeedIconImageDidChange(_:)), name: .feedIconImageDidChange, object: nil)
+		NotificationCenter.default.addObserver(self, selector: #selector(handleSelectionColorDidChange(_:)), name: .selectionColorDidChange, object: nil)
+		NotificationCenter.default.addObserver(self, selector: #selector(handleSystemColorsDidChange(_:)), name: NSColor.systemColorsDidChangeNotification, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(handleGrayscaleIconsDidChange(_:)), name: .grayscaleIconsDidChange, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(feedSettingDidChange(_:)), name: .feedSettingDidChange, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(displayNameDidChange(_:)), name: .DisplayNameDidChange, object: nil)
@@ -222,6 +257,35 @@ extension Notification.Name {
 	@objc func handleSidebarSmartFeedsVisibilityDidChange(_ notification: Notification) {
 		rebuildTreeAndRestoreSelection()
 		expandNodes()
+	}
+
+	@objc func handleToolbarBackgroundDidChange(_ notification: Notification) {
+		updateScrollViewInsets()
+	}
+
+	@objc func handleFullHeightSidebarDidChange(_ notification: Notification) {
+		updateScrollViewInsets()
+	}
+
+	@objc func handleToolbarDisplayModeDidChange(_ notification: Notification) {
+		// The toolbar’s height follows the display mode.
+		updateScrollViewInsets()
+	}
+
+	@objc func handleSidebarBackgroundDidChange(_ notification: Notification) {
+		updateBackgroundView()
+	}
+
+	@objc func handleSelectionColorDidChange(_ notification: Notification) {
+		applyToAvailableCells(configureFavicon)
+	}
+
+	@objc func handleSystemColorsDidChange(_ notification: Notification) {
+		applyToAvailableCells(configureFavicon)
+	}
+
+	@objc func handleTimelineUnreadIndicatorDidChange(_ notification: Notification) {
+		applyToAvailableCells(configure)
 	}
 
 	@objc func handleSidebarTextSizeDidChange(_ notification: Notification) {
@@ -397,6 +461,8 @@ extension Notification.Name {
 	// MARK: - NSMenuDelegate
 
 	public func menuNeedsUpdate(_ menu: NSMenu) {
+		// The app’s appearance, even when the sidebar is dark.
+		menu.appearance = NSApp.effectiveAppearance
 		menu.removeAllItems()
 		guard let contextualMenu = contextualMenuForClickedRows() else {
 			return
@@ -405,6 +471,15 @@ extension Notification.Name {
 	}
 
 	// MARK: - NSOutlineViewDelegate
+
+	func outlineView(_ outlineView: NSOutlineView, rowViewForItem item: Any) -> NSTableRowView? {
+		if let rowView = outlineView.makeView(withIdentifier: Self.rowViewIdentifier, owner: nil) as? SidebarTableRowView {
+			return rowView
+		}
+		let rowView = SidebarTableRowView()
+		rowView.identifier = Self.rowViewIdentifier
+		return rowView
+	}
 
 	func outlineView(_ outlineView: NSOutlineView, viewFor tableColumn: NSTableColumn?, item: Any) -> NSView? {
 		let node = item as! Node
@@ -649,9 +724,97 @@ extension SidebarViewController: NSUserInterfaceValidations {
 	}
 }
 
+// MARK: - Colors
+
+private struct SidebarColors {
+
+	@MainActor static let solidGray = NSColor.dynamicGray(light: 241, dark: 26)
+
+	/// The app’s own blue, not the system accent color, over white 248 at 12% in light mode and over white 28 at 10% in dark mode.
+	@MainActor static let niceBlue = NSColor.dynamicColor(light: NSColor(srgbRed: 219 / maximumComponent, green: 231 / maximumComponent, blue: 247 / maximumComponent, alpha: 1), dark: NSColor(srgbRed: 36 / maximumComponent, green: 47 / maximumComponent, blue: 68 / maximumComponent, alpha: 1))
+
+	@MainActor static let slate = NSColor.dynamicColor(light: NSColor(srgbRed: 200 / maximumComponent, green: 208 / maximumComponent, blue: 221 / maximumComponent, alpha: 1), dark: NSColor(srgbRed: 44 / maximumComponent, green: 54 / maximumComponent, blue: 70 / maximumComponent, alpha: 1))
+
+	@MainActor static let ink = NSColor.dynamicColor(light: NSColor(srgbRed: 44 / maximumComponent, green: 54 / maximumComponent, blue: 70 / maximumComponent, alpha: 1), dark: NSColor(srgbRed: 27 / maximumComponent, green: 34 / maximumComponent, blue: 45 / maximumComponent, alpha: 1))
+
+	private static let maximumComponent: CGFloat = 255
+}
+
 // MARK: - Private
 
 private extension SidebarViewController {
+
+	func addBackgroundView() {
+		backgroundView.boxType = .custom
+		backgroundView.borderWidth = 0
+		backgroundView.translatesAutoresizingMaskIntoConstraints = false
+		view.addSubview(backgroundView, positioned: .below, relativeTo: nil)
+		NSLayoutConstraint.activate([
+			backgroundView.topAnchor.constraint(equalTo: view.topAnchor),
+			backgroundView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+			backgroundView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+			backgroundView.trailingAnchor.constraint(equalTo: view.trailingAnchor)
+		])
+	}
+
+	func updateBackgroundView() {
+		switch AppDefaults.sidebarBackground {
+		case .system:
+			backgroundView.isHidden = true
+		case .solidGray:
+			backgroundView.isHidden = false
+			backgroundView.fillColor = SidebarColors.solidGray
+		case .niceBlue:
+			backgroundView.isHidden = false
+			backgroundView.fillColor = SidebarColors.niceBlue
+		case .slate:
+			backgroundView.isHidden = false
+			backgroundView.fillColor = SidebarColors.slate
+		case .ink:
+			backgroundView.isHidden = false
+			backgroundView.fillColor = SidebarColors.ink
+		}
+		// Not the background view, whose color follows the app’s appearance.
+		let appearance = AppDefaults.sidebarBackground.appearance
+		outlineView.enclosingScrollView?.appearance = appearance
+		progressView?.appearance = appearance
+	}
+
+	/// The sidebar’s rows stop at the toolbar’s bottom edge, with nothing blurred or showing through above it, whatever the toolbar
+	/// background. The system blurs sidebar content under the top safe area, so the sidebar cancels it, and the scroll view starts
+	/// below the toolbar, which is also where a full-height sidebar’s toolbar would end.
+	func updateScrollViewInsets() {
+		guard let scrollView = outlineView.enclosingScrollView else {
+			return
+		}
+		let additionalInsets = view.additionalSafeAreaInsets
+		let systemTopInset = view.safeAreaInsets.top - additionalInsets.top
+		if additionalInsets.top != -systemTopInset {
+			view.additionalSafeAreaInsets = NSEdgeInsets(top: -systemTopInset, left: 0, bottom: 0, right: 0)
+		}
+		let scrollViewTop = MainWindowContentViewController.extendsSplitViewUnderToolbar ? MainWindowToolbarView.height : 0
+		if let scrollViewTopConstraint, scrollViewTopConstraint.constant != scrollViewTop {
+			scrollViewTopConstraint.constant = scrollViewTop
+		}
+		scrollView.automaticallyAdjustsContentInsets = false
+		let contentInsets = NSEdgeInsets(top: Self.topContentPadding, left: 0, bottom: 0, right: 0)
+		if scrollView.contentInsets != contentInsets {
+			scrollView.contentInsets = contentInsets
+		}
+		// The scroller follows the content insets, so without this it starts below the padding above the first row.
+		let scrollerInsets = NSEdgeInsets(top: -Self.topContentPadding, left: 0, bottom: 0, right: 0)
+		if scrollView.scrollerInsets != scrollerInsets {
+			scrollView.scrollerInsets = scrollerInsets
+		}
+	}
+
+	/// The space above the first row, matching what a sidebar’s automatic content insets leave.
+	static var topContentPadding: CGFloat {
+		if #available(macOS 26, *) {
+			return 10
+		}
+		return 0
+	}
 
 	/// The outline view doesn’t resize its rows when the scroller appears or disappears,
 	/// which leaves the selection highlight at a stale width.
@@ -984,9 +1147,18 @@ private extension SidebarViewController {
 
 	func configureGroupCell(_ cell: NSTableCellView, _ node: Node) {
 		cell.textField?.stringValue = nameFor(node)
+		// The cell may be showing a copy of the text field’s text.
+		cell.needsDisplay = true
 	}
 
 	func imageFor(_ node: Node) -> IconImage? {
+		// The All Unread icon matches a gray unread indicator.
+		if node.representedObject is UnreadFeed, AppDefaults.timelineUnreadIndicator == .gray {
+			return Self.grayUnreadFeedIcon
+		}
+		if let iconImage = mutedIconImage(node) {
+			return iconImage
+		}
 		if let sidebarItem = node.representedObject as? SidebarItem, let iconImage = IconImageCache.shared.imageForFeed(sidebarItem) {
 			return iconImage
 		}
@@ -994,6 +1166,22 @@ private extension SidebarViewController {
 			return smallIconProvider.smallIcon
 		}
 		return nil
+	}
+
+	/// The folder or All Unread icon in the muted accent color, or nil when the node’s icon isn’t muted.
+	func mutedIconImage(_ node: Node) -> IconImage? {
+		guard AppDefaults.selectionColor == .mutedAccentColor, !AppDefaults.grayscaleIcons else {
+			return nil
+		}
+		let iconImage: IconImage
+		if node.representedObject is UnreadFeed {
+			iconImage = Assets.Images.unreadFeed
+		} else if node.representedObject is Folder {
+			iconImage = Assets.Images.mainFolder
+		} else {
+			return nil
+		}
+		return IconImage(iconImage.image, isSymbol: true, isBackgroundSuppressed: true, preferredColor: .mutedAccentMark)
 	}
 
 	func nameFor(_ node: Node) -> String {

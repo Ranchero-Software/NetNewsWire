@@ -76,6 +76,8 @@ private extension StatusBarGearButton {
 		guard let menu = delegate?.gearButtonMenu(self) else {
 			return false
 		}
+		// The app’s appearance, even when the button is over a dark sidebar.
+		menu.appearance = NSApp.effectiveAppearance
 		menu.popUp(positioning: nil, at: NSPoint(x: bounds.minX, y: bounds.minY), in: self)
 		return true
 	}

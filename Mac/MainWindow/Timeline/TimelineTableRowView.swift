@@ -8,7 +8,7 @@
 
 import AppKit
 
-final class TimelineTableRowView: NSTableRowView {
+final class TimelineTableRowView: MutedSelectionTableRowView {
 
 	/// The last row has no separator below it.
 	var isLastRow = false {
@@ -39,14 +39,6 @@ final class TimelineTableRowView: NSTableRowView {
 		}
 	}
 
-	init() {
-		super.init(frame: NSRect.zero)
-	}
-
-	required init?(coder: NSCoder) {
-		super.init(coder: coder)
-	}
-
 	/// The table may set selection and emphasis before adding the cell view.
 	override func didAddSubview(_ subview: NSView) {
 		super.didAddSubview(subview)
@@ -63,6 +55,11 @@ final class TimelineTableRowView: NSTableRowView {
 			}
 		}
 		return nil
+	}
+
+	override func drawBackground(in dirtyRect: NSRect) {
+		TimelineColors.background.setFill()
+		bounds.fill()
 	}
 
 	/// Called only when the table’s `gridStyleMask` includes horizontal lines. Inset to line up with the cell’s content.

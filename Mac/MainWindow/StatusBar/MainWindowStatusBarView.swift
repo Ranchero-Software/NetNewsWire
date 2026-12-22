@@ -40,6 +40,7 @@ final class MainWindowStatusBarView: NSView {
 				splitHandleView.isHidden = sidebarDividerPosition == nil
 				countLabel.isHidden = sidebarDividerPosition == nil
 				needsLayout = true
+				needsDisplay = true
 			}
 		}
 	}
@@ -50,13 +51,14 @@ final class MainWindowStatusBarView: NSView {
 	private let gearButton = StatusBarGearButton()
 	private let progressIndicator = NSProgressIndicator()
 	private let countLabel = NSTextField(labelWithString: "")
-	private let splitHandleView = StatusBarSplitHandleView()
+	private let splitHandleView = SidebarSplitHandleView()
 	private let linkLabel = NSTextField(labelWithString: "")
 	private let themePopUpButton = NSPopUpButton(frame: .zero, pullsDown: false)
 	private var dragStartDividerPosition: CGFloat?
 
 	private static let fontSize: CGFloat = 12
-	private static let topLineThickness: CGFloat = 1
+	// Room for the top line.
+	private static let contentTopInset: CGFloat = 1
 	private static let leadingMargin: CGFloat = 15
 	// The standard window-edge margin, applied to the theme pop-up button’s alignment rect. It keeps the
 	// button clear of the window’s bottom-right resize area.
@@ -72,15 +74,10 @@ final class MainWindowStatusBarView: NSView {
 	private static let spacingBeforeThemeMenu: CGFloat = 8
 	private static let progressIndicatorWidth: CGFloat = 40
 
-	// Gray, darker than the window background, so the bar stands apart from the panes above it.
-	// In light mode it’s a gradient, lighter at the top. In dark mode it’s flat.
-	private static let lightBackgroundGradient = NSGradient(starting: gray(lightBackgroundTopWhite), ending: gray(lightBackgroundBottomWhite))
-	private static let darkBackgroundColor = gray(darkBackgroundWhite)
-	private static let lightBackgroundTopWhite: CGFloat = 0.97
-	private static let lightBackgroundBottomWhite: CGFloat = 0.95
-	private static let darkBackgroundWhite: CGFloat = 0.18
+	private static let backgroundTopColor = NSColor.dynamicGray(light: 250, dark: 48)
+	private static let backgroundBottomColor = NSColor.dynamicGray(light: 241, dark: 36)
 	private static let topToBottomGradientAngle: CGFloat = -90
-	private static let topLineColor = NSColor.separatorColor
+	private static let topLineColor = NSColor.dynamicBlack(lightAlpha: 0.1, darkAlpha: 0.8)
 
 	// The drag area straddles the sidebar’s edge.
 	private static let dragAreaReachBeforeDivider: CGFloat = 17
@@ -97,15 +94,18 @@ final class MainWindowStatusBarView: NSView {
 		commonInit()
 	}
 
+	/// Not opaque under a full-height sidebar, where the split view’s sidebar shows through.
 	override var isOpaque: Bool {
-		true
+		fullHeightSidebarWidth == 0
 	}
 
 	override func layout() {
 		super.layout()
 
+		updateLeftSectionAppearance()
+
 		// The content area is everything below the top line.
-		let contentHeight = bounds.height - Self.topLineThickness
+		let contentHeight = bounds.height - Self.contentTopInset
 
 		gearButton.frame = NSRect(x: Self.leadingMargin, y: 0, width: gearButton.intrinsicContentSize.width, height: contentHeight)
 
@@ -135,20 +135,34 @@ final class MainWindowStatusBarView: NSView {
 		place(linkLabel, x: linkX, width: linkMaxX - linkX, contentHeight: contentHeight)
 	}
 
+	override func viewDidChangeBackingProperties() {
+		super.viewDidChangeBackingProperties()
+		needsDisplay = true
+	}
+
 	override func draw(_ dirtyRect: NSRect) {
 		// Draw within bounds only: views don’t clip to bounds by default, and dirtyRect can extend past them.
-		if effectiveAppearance.isDarkMode {
-			Self.darkBackgroundColor.setFill()
-			bounds.fill()
-		} else {
-			Self.lightBackgroundGradient?.draw(in: bounds, angle: Self.topToBottomGradientAngle)
-		}
+		// A full-height sidebar continues under the bar and shows through, with no fill or top line.
+		let sidebarWidth = fullHeightSidebarWidth
+		let barRect = NSRect(x: bounds.minX + sidebarWidth, y: bounds.minY, width: bounds.width - sidebarWidth, height: bounds.height)
+		// Made here, where the gradient’s colors resolve for the appearance the bar is drawn in.
+		NSGradient(starting: Self.backgroundTopColor, ending: Self.backgroundBottomColor)?.draw(in: barRect, angle: Self.topToBottomGradientAngle)
 
+		// The border is translucent, so it blends with the fill under it.
 		Self.topLineColor.setFill()
-		NSRect(x: bounds.minX, y: bounds.maxY - Self.topLineThickness, width: bounds.width, height: Self.topLineThickness).fill()
+		NSRect(x: barRect.minX, y: bounds.maxY - hairlineThickness, width: barRect.width, height: hairlineThickness).fill(using: .sourceOver)
 	}
 
 	// MARK: - Notifications
+
+	@objc func handleFullHeightSidebarDidChange(_ notification: Notification) {
+		needsLayout = true
+		needsDisplay = true
+	}
+
+	@objc func handleSidebarBackgroundDidChange(_ notification: Notification) {
+		needsLayout = true
+	}
 
 	@objc func handleUnreadCountDidChange(_ notification: Notification) {
 		CoalescingQueue.standard.add(self, #selector(updateCountLabel))
@@ -258,15 +272,15 @@ extension MainWindowStatusBarView: StatusBarGearButtonDelegate {
 	}
 }
 
-// MARK: - StatusBarSplitHandleViewDelegate
+// MARK: - SidebarSplitHandleViewDelegate
 
-extension MainWindowStatusBarView: StatusBarSplitHandleViewDelegate {
+extension MainWindowStatusBarView: SidebarSplitHandleViewDelegate {
 
-	func splitHandleViewDidBeginDragging(_ splitHandleView: StatusBarSplitHandleView) {
+	func splitHandleViewDidBeginDragging(_ splitHandleView: SidebarSplitHandleView) {
 		dragStartDividerPosition = sidebarDividerPosition
 	}
 
-	func splitHandleView(_ splitHandleView: StatusBarSplitHandleView, didDragBy distance: CGFloat) {
+	func splitHandleView(_ splitHandleView: SidebarSplitHandleView, didDragBy distance: CGFloat) {
 		guard let dragStartDividerPosition else {
 			return
 		}
@@ -277,6 +291,22 @@ extension MainWindowStatusBarView: StatusBarSplitHandleViewDelegate {
 // MARK: - Private
 
 private extension MainWindowStatusBarView {
+
+	/// The width of the bar a full-height sidebar covers, or 0.
+	var fullHeightSidebarWidth: CGFloat {
+		guard AppDefaults.fullHeightSidebar, let sidebarDividerPosition else {
+			return 0
+		}
+		return min(max(sidebarDividerPosition, 0), bounds.width)
+	}
+
+	/// The left section uses a full-height sidebar’s appearance, since it’s over the sidebar.
+	func updateLeftSectionAppearance() {
+		let appearance = fullHeightSidebarWidth > 0 ? AppDefaults.sidebarBackground.appearance : nil
+		for view in [gearButton, progressIndicator, countLabel] {
+			view.setAppearanceIfNotEqual(appearance)
+		}
+	}
 
 	func commonInit() {
 		heightAnchor.constraint(equalToConstant: Self.height).isActive = true
@@ -337,10 +367,8 @@ private extension MainWindowStatusBarView {
 		NotificationCenter.default.addObserver(self, selector: #selector(handleArticleThemeNamesDidChange(_:)), name: .ArticleThemeNamesDidChangeNotification, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(handleCurrentArticleThemeDidChange(_:)), name: .CurrentArticleThemeDidChangeNotification, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(handleUserDefaultsDidChange(_:)), name: UserDefaults.didChangeNotification, object: nil)
-	}
-
-	static func gray(_ white: CGFloat) -> NSColor {
-		NSColor(srgbRed: white, green: white, blue: white, alpha: 1)
+		NotificationCenter.default.addObserver(self, selector: #selector(handleFullHeightSidebarDidChange(_:)), name: .fullHeightSidebarDidChange, object: nil)
+		NotificationCenter.default.addObserver(self, selector: #selector(handleSidebarBackgroundDidChange(_:)), name: .sidebarBackgroundDidChange, object: nil)
 	}
 
 	/// Text for the count and the link.

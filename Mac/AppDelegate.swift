@@ -86,6 +86,7 @@ let appName = "NetNewsWire"
 
 	private var mainWindowControllers = [MainWindowController]()
 	private lazy var preferencesWindowController = PreferencesWindowController()
+	private lazy var customizeToolbarWindowController = CustomizeToolbarWindowController()
 	private var aboutWindowController: AboutWindowController?
 	private var addFeedController: AddFeedController?
 	private var addFolderWindowController: AddFolderWindowController?
@@ -121,6 +122,7 @@ let appName = "NetNewsWire"
 
 		// Register before window restoration, which happens before applicationDidFinishLaunching.
 		AppDefaults.registerDefaults()
+		NSToolbarConfigurationConversion.convertIfNeeded()
 
 		AccountManager.shared.start()
 
@@ -149,7 +151,6 @@ let appName = "NetNewsWire"
 	// MARK: - NSApplicationDelegate
 
 	func applicationWillFinishLaunching(_ notification: Notification) {
-		FaviconGenerator.templateImage = Assets.Images.faviconTemplate
 		applyUserInterfaceColorPalette()
 
 		installAppleEventHandlers()
@@ -566,6 +567,10 @@ let appName = "NetNewsWire"
 	// MARK: - Actions
 	@IBAction func showPreferences(_ sender: Any?) {
 		preferencesWindowController.showWindow(self)
+	}
+
+	@IBAction func showCustomizeToolbarWindow(_ sender: Any?) {
+		customizeToolbarWindowController.showWindow(self)
 	}
 
 	@IBAction func newMainWindow(_ sender: Any?) {

@@ -19,22 +19,7 @@ final class IconView: NSView {
 					imageView.contentTintColor = tintColor
 				}
 
-				if iconImage?.isBackgroundSuppressed ?? false {
-					isDiscernable = true
-				} else if NSApplication.shared.effectiveAppearance.isDarkMode {
-					if iconImage?.isDark ?? false {
-						isDiscernable = false
-					} else {
-						isDiscernable = true
-					}
-				} else {
-					if iconImage?.isBright ?? false {
-						isDiscernable = false
-					} else {
-						isDiscernable = true
-					}
-				}
-
+				updateIsDiscernable()
 				needsDisplay = true
 				needsLayout = true
 			}
@@ -42,6 +27,10 @@ final class IconView: NSView {
 	}
 
 	private var isDiscernable = true
+
+	private static let cornerRadius: CGFloat = 4
+	// Light enough for a black icon to show up on a dark background.
+	private static let darkIconBackingColor = NSColor(white: 1, alpha: 0.3)
 
 	nonisolated override var isFlipped: Bool {
 		return true
@@ -73,6 +62,13 @@ final class IconView: NSView {
 		self.init(frame: NSRect.zero)
 	}
 
+	/// The sidebar can be dark when the app isn’t, and a cell gets its icon before it’s in the sidebar.
+	override func viewDidChangeEffectiveAppearance() {
+		super.viewDidChangeEffectiveAppearance()
+		updateIsDiscernable()
+		needsDisplay = true
+	}
+
 	override func viewDidMoveToSuperview() {
 		needsLayout = true
 		needsDisplay = true
@@ -90,9 +86,8 @@ final class IconView: NSView {
 		guard !(iconImage?.isBackgroundSuppressed ?? false) else { return }
 		guard hasExposedVerticalBackground || !isDiscernable else { return }
 
-		// The fill is translucent, so it’s blended, not copied.
-		Assets.Colors.iconBackground.set()
-		dirtyRect.fill(using: .sourceOver)
+		backingColor.setFill()
+		NSBezierPath(roundedRect: bounds, xRadius: Self.cornerRadius, yRadius: Self.cornerRadius).fill()
 	}
 }
 
@@ -101,7 +96,20 @@ private extension IconView {
 	func commonInit() {
 		addSubview(imageView)
 		wantsLayer = true
-		layer?.cornerRadius = 4.0
+		layer?.cornerRadius = Self.cornerRadius
+	}
+
+	var backingColor: NSColor {
+		!isDiscernable && effectiveAppearance.isDarkMode ? Self.darkIconBackingColor : Assets.Colors.iconBackground
+	}
+
+	/// Whether the icon stands out from the background without a fill behind it.
+	func updateIsDiscernable() {
+		guard let iconImage, !iconImage.isBackgroundSuppressed else {
+			isDiscernable = true
+			return
+		}
+		isDiscernable = effectiveAppearance.isDarkMode ? !iconImage.isDark : !iconImage.isBright
 	}
 
 	func rectForImageView() -> NSRect {

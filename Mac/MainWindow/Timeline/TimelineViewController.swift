@@ -266,13 +266,6 @@ final class TimelineViewController: NSViewController, UndoableCommandRunner, Unr
 			}
 		}
 	}
-	private var feedNameAndDateAboveTitle = AppDefaults.timelineFeedNameAndDateAboveTitle {
-		didSet {
-			if feedNameAndDateAboveTitle != oldValue {
-				cellAppearanceSettingDidChange()
-			}
-		}
-	}
 	private var fadesReadArticles = AppDefaults.timelineFadeReadArticles {
 		didSet {
 			if fadesReadArticles != oldValue {
@@ -328,7 +321,6 @@ final class TimelineViewController: NSViewController, UndoableCommandRunner, Unr
 		textSize = AppDefaults.timelineTextSize
 		numberOfLines = AppDefaults.timelineNumberOfLines
 		showFullTitles = AppDefaults.timelineShowFullTitles
-		feedNameAndDateAboveTitle = AppDefaults.timelineFeedNameAndDateAboveTitle
 		fadesReadArticles = AppDefaults.timelineFadeReadArticles
 		markReadBehavior = AppDefaults.markReadBehavior
 		updateGridStyle()
@@ -342,7 +334,10 @@ final class TimelineViewController: NSViewController, UndoableCommandRunner, Unr
 		tableView.keyboardDelegate = keyboardDelegate
 		tableView.rowHeightDelegate = self
 		tableView.style = .inset
-		tableView.gridColor = .separatorColor
+		tableView.gridColor = TimelineColors.separator
+		tableView.backgroundColor = TimelineColors.background
+		// The same color shows when scrolling past either end.
+		tableView.enclosingScrollView?.backgroundColor = TimelineColors.background
 
 		standardColumn = tableView.tableColumns.first
 		configureTableView(for: layout)
@@ -370,7 +365,6 @@ final class TimelineViewController: NSViewController, UndoableCommandRunner, Unr
 			NotificationCenter.default.addObserver(self, selector: #selector(handleTimelineTextSizeDidChange(_:)), name: .timelineTextSizeDidChange, object: nil)
 			NotificationCenter.default.addObserver(self, selector: #selector(handleTimelineNumberOfLinesDidChange(_:)), name: .timelineNumberOfLinesDidChange, object: nil)
 			NotificationCenter.default.addObserver(self, selector: #selector(handleTimelineShowFullTitlesDidChange(_:)), name: .timelineShowFullTitlesDidChange, object: nil)
-			NotificationCenter.default.addObserver(self, selector: #selector(handleTimelineFeedNameAndDateAboveTitleDidChange(_:)), name: .timelineFeedNameAndDateAboveTitleDidChange, object: nil)
 			NotificationCenter.default.addObserver(self, selector: #selector(handleTimelineFadeReadArticlesDidChange(_:)), name: .timelineFadeReadArticlesDidChange, object: nil)
 			NotificationCenter.default.addObserver(self, selector: #selector(handleMarkReadBehaviorDidChange(_:)), name: .markReadBehaviorDidChange, object: nil)
 			if let scrollView = tableView.enclosingScrollView {
@@ -439,6 +433,15 @@ final class TimelineViewController: NSViewController, UndoableCommandRunner, Unr
 
 	func canMarkSelectedArticlesAsRead() -> Bool {
 		return selectedArticles.canMarkAllAsRead()
+	}
+
+	/// The x position, in `view`’s coordinates, of the cells’ unread indicator’s leading edge. Nil when there are no rows to measure.
+	func unreadIndicatorLeadingEdge(in view: NSView) -> CGFloat? {
+		guard isViewLoaded, tableView.numberOfRows > 0 else {
+			return nil
+		}
+		let cellOriginX = tableView.frameOfCell(atColumn: 0, row: 0).minX
+		return view.convert(NSPoint(x: cellOriginX + cellAppearance.cellPadding.left, y: 0), from: tableView).x
 	}
 
 	func representsThisObjectOnly(_ object: AnyObject) -> Bool {
@@ -894,10 +897,6 @@ final class TimelineViewController: NSViewController, UndoableCommandRunner, Unr
 
 	@objc func handleTimelineShowFullTitlesDidChange(_ notification: Notification) {
 		showFullTitles = AppDefaults.timelineShowFullTitles
-	}
-
-	@objc func handleTimelineFeedNameAndDateAboveTitleDidChange(_ notification: Notification) {
-		feedNameAndDateAboveTitle = AppDefaults.timelineFeedNameAndDateAboveTitle
 	}
 
 	@objc func handleTimelineFadeReadArticlesDidChange(_ notification: Notification) {
@@ -1397,11 +1396,17 @@ extension TimelineViewController: TimelineTableViewRowHeightDelegate {
 
 extension TimelineViewController: NSTableViewDelegate {
 	private static let rowViewIdentifier = NSUserInterfaceItemIdentifier(rawValue: "timelineRow")
+	private static let columnRowViewIdentifier = NSUserInterfaceItemIdentifier(rawValue: "timelineColumnRow")
 
 	func tableView(_ tableView: NSTableView, rowViewForRow row: Int) -> NSTableRowView? {
 		if layout == .column {
-			// The standard row view suits column layout. TimelineTableRowView only knows the standard cell.
-			return nil
+			// TimelineTableRowView only knows the standard cell, so column layout gets only the muted selection.
+			if let reusedRowView = tableView.makeView(withIdentifier: TimelineViewController.columnRowViewIdentifier, owner: nil) as? MutedSelectionTableRowView {
+				return reusedRowView
+			}
+			let rowView = MutedSelectionTableRowView()
+			rowView.identifier = TimelineViewController.columnRowViewIdentifier
+			return rowView
 		}
 		let rowView: TimelineTableRowView
 		if let reusedRowView = tableView.makeView(withIdentifier: TimelineViewController.rowViewIdentifier, owner: nil) as? TimelineTableRowView {
@@ -1942,8 +1947,8 @@ private extension TimelineViewController {
 
 	private func updateCellAppearances() {
 		let iconSize = AppDefaults.timelineIconSize
-		cellAppearance = TimelineCellAppearance(showIcon: false, textSize: textSize, iconSize: iconSize, numberOfLines: numberOfLines, showsFullTitles: showFullTitles, feedNameAndDateAboveTitle: feedNameAndDateAboveTitle, showsLargeThumbnails: thumbnailsDisplay == .large)
-		cellAppearanceWithIcon = TimelineCellAppearance(showIcon: true, textSize: textSize, iconSize: iconSize, numberOfLines: numberOfLines, showsFullTitles: showFullTitles, feedNameAndDateAboveTitle: feedNameAndDateAboveTitle, showsLargeThumbnails: thumbnailsDisplay == .large)
+		cellAppearance = TimelineCellAppearance(showIcon: false, textSize: textSize, iconSize: iconSize, numberOfLines: numberOfLines, showsFullTitles: showFullTitles, showsLargeThumbnails: thumbnailsDisplay == .large)
+		cellAppearanceWithIcon = TimelineCellAppearance(showIcon: true, textSize: textSize, iconSize: iconSize, numberOfLines: numberOfLines, showsFullTitles: showFullTitles, showsLargeThumbnails: thumbnailsDisplay == .large)
 	}
 
 	private func cellAppearanceSettingDidChange() {

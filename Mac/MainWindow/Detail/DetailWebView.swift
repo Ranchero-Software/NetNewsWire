@@ -23,14 +23,16 @@ final class DetailWebView: WKWebView {
 			return Self.estimatedToolbarHeight
 		}
 
+		// The safe area covers a toolbar the web view extends under, as with a translucent toolbar.
 		let frameInWindow = convert(bounds, to: nil)
-		return max(0.0, frameInWindow.maxY - window.contentLayoutRect.maxY)
+		return max(0.0, frameInWindow.maxY - window.contentLayoutRect.maxY, safeAreaInsets.top)
 	}
 
 	override init(frame: CGRect, configuration: WKWebViewConfiguration) {
 		super.init(frame: frame, configuration: configuration)
 		isInspectable = true
 		updateObscuredContentInsets()
+		NotificationCenter.default.addObserver(self, selector: #selector(handleToolbarDisplayModeDidChange(_:)), name: .toolbarDisplayModeDidChange, object: nil)
 	}
 
 	required init?(coder: NSCoder) {
@@ -39,6 +41,13 @@ final class DetailWebView: WKWebView {
 
 	override func accessibilityLabel() -> String? {
 		NSLocalizedString("Article", comment: "Article")
+	}
+
+	// MARK: - Notifications
+
+	@objc func handleToolbarDisplayModeDidChange(_ notification: Notification) {
+		// The toolbar’s height changes the safe area, but not the frame when the web view extends under the toolbar, so layout wouldn’t run on its own.
+		needsLayout = true
 	}
 
 	// MARK: - NSResponder

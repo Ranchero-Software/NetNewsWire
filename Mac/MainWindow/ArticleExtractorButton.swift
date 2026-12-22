@@ -15,7 +15,7 @@ enum ArticleExtractorButtonState {
 	case off
 }
 
-final class ArticleExtractorButton: NSButton {
+final class ArticleExtractorButton: MainWindowToolbarButton {
 
 	private let progressIndicator: NSProgressIndicator = {
 		let indicator = NSProgressIndicator()
@@ -28,6 +28,8 @@ final class ArticleExtractorButton: NSButton {
 
 	var buttonState: ArticleExtractorButtonState = .off {
 		didSet {
+			isToggledOn = buttonState == .on
+			isLabelHidden = buttonState == .animated
 			if buttonState != oldValue {
 				switch buttonState {
 				case .error:
@@ -76,10 +78,10 @@ final class ArticleExtractorButton: NSButton {
 
 	private func commonInit() {
 		wantsLayer = true
+		isToggledOn = false
 		bezelStyle = .texturedRounded
 		image = Assets.Images.articleExtractorOff
 		imageScaling = .scaleProportionallyDown
-		widthAnchor.constraint(equalTo: heightAnchor).isActive = true
 
 		addSubview(progressIndicator)
 		NSLayoutConstraint.activate([

@@ -37,6 +37,15 @@ final class SidebarCell: NSTableCellView {
 		}
 	}
 
+	/// Set by the row view, since the background style is normal for a selected row when the sidebar isn’t focused.
+	var isSelected = false {
+		didSet {
+			if isSelected != oldValue {
+				needsLayout = true
+			}
+		}
+	}
+
 	var unreadCount: Int {
 		get {
 			return unreadCountView.unreadCount
@@ -97,8 +106,8 @@ final class SidebarCell: NSTableCellView {
 	}
 
 	override func layout() {
-		if let cellAppearance = cellAppearance {
-			titleView.font = cellAppearance.textFieldFont
+		if let cellAppearance {
+			titleView.font = isSelected ? cellAppearance.selectedTextFieldFont : cellAppearance.textFieldFont
 		}
 		resizeSubviews(withOldSize: NSSize.zero)
 	}

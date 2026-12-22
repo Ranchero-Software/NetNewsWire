@@ -1321,18 +1321,6 @@
         }
       }
     },
-    "snW-S8-Cw5.title" : {
-      "comment" : "Class = \"NSMenuItem\"; title = \"Show Toolbar\"; ObjectID = \"snW-S8-Cw5\";",
-      "extractionState" : "extracted_with_value",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Show Toolbar"
-          }
-        }
-      }
-    },
     "stB-ar-mI1.title" : {
       "comment" : "Class = \"NSMenuItem\"; title = \"Show Status Bar\"; ObjectID = \"stB-ar-mI1\";",
       "extractionState" : "extracted_with_value",

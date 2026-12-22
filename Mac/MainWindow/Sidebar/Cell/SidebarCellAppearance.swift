@@ -15,6 +15,7 @@ struct SidebarCellAppearance: Equatable {
 	let unreadCountMarginLeft: CGFloat = 10.0
 	let textFieldFontSize: CGFloat
 	let textFieldFont: NSFont
+	let selectedTextFieldFont: NSFont
 
 	private static let smallFontSize: CGFloat = 11
 	private static let mediumFontSize: CGFloat = 13
@@ -61,5 +62,6 @@ struct SidebarCellAppearance: Equatable {
 		}
 
 		self.textFieldFont = NSFont.systemFont(ofSize: textFieldFontSize)
+		self.selectedTextFieldFont = NSFont.systemFont(ofSize: textFieldFontSize, weight: .semibold)
 	}
 }
