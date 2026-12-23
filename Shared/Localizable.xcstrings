@@ -694,6 +694,9 @@
     "Import Theme" : {
       "comment" : "Import Theme"
     },
+    "In Toolbar" : {
+      "comment" : "Header over the Customize Toolbar switches that put each button in the toolbar"
+    },
     "Inspector" : {
       "comment" : "Inspector window title"
     },

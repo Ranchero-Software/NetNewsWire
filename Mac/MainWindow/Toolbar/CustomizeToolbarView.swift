@@ -20,6 +20,8 @@ struct CustomizeToolbarView: View {
 	@State private var contentHeight: CGFloat?
 	/// Each footer button label’s own width, keyed by its title, so all the footer buttons can be as wide as the widest.
 	@State private var footerButtonLabelWidths = [String: CGFloat]()
+	/// The In Toolbar header’s own width. The switch column widens to fit it, so it ends where the switches do.
+	@State private var inToolbarHeaderWidth: CGFloat = 0
 
 	private static let symbolWidth: CGFloat = 22
 	private static let colorPickerWidth: CGFloat = 150
@@ -139,6 +141,10 @@ private extension CustomizeToolbarView {
 			.disabled(!isGlassAvailable)
 	}
 
+	var switchColumnWidth: CGFloat {
+		max(Self.switchWidth, inToolbarHeaderWidth)
+	}
+
 	var buttonsHeader: some View {
 		HStack {
 			Spacer()
@@ -147,8 +153,14 @@ private extension CustomizeToolbarView {
 				.frame(width: Self.colorPickerWidth)
 			Text(NSLocalizedString("Dark", comment: "Dark"))
 				.frame(width: Self.colorPickerWidth)
-			Color.clear
-				.frame(width: Self.switchWidth, height: 1)
+			Text(NSLocalizedString("In Toolbar", comment: "Header over the Customize Toolbar switches that put each button in the toolbar"))
+				.fixedSize()
+				.onGeometryChange(for: CGFloat.self) { geometry in
+					geometry.size.width
+				} action: { width in
+					inToolbarHeaderWidth = width
+				}
+				.frame(width: switchColumnWidth, alignment: .trailing)
 		}
 		.foregroundStyle(.secondary)
 	}
@@ -179,7 +191,7 @@ private extension CustomizeToolbarView {
 			Toggle(item.title, isOn: visibilityBinding(for: item))
 				.toggleStyle(.switch)
 				.labelsHidden()
-				.frame(width: Self.switchWidth, alignment: .trailing)
+				.frame(width: switchColumnWidth, alignment: .trailing)
 		}
 	}
 
