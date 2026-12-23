@@ -7,6 +7,10 @@
 
 import AppKit
 
+@MainActor protocol MainWindowToolbarButtonDelegate: AnyObject {
+	func toolbarButtonMouseInsideDidChange(_ button: MainWindowToolbarButton)
+}
+
 /// A button in the main window’s toolbar. Validated like a menu item.
 /// Its image is drawn centered on the symbol’s alignment rect rather than on the image’s bounds,
 /// so every symbol in the toolbar sits on the same baseline, as symbols do in a line of text.
@@ -27,6 +31,18 @@ class MainWindowToolbarButton: NSButton, NSValidatedUserInterfaceItem {
 	var colorPair = ToolbarButtonColorPair(light: .blackOrWhite, dark: .blackOrWhite) {
 		didSet {
 			updateTintColor()
+		}
+	}
+
+	/// Told when the pointer enters or leaves the button.
+	weak var delegate: MainWindowToolbarButtonDelegate?
+
+	/// Whether the pointer is over the button.
+	private(set) var isMouseInside = false {
+		didSet {
+			if isMouseInside != oldValue {
+				delegate?.toolbarButtonMouseInsideDidChange(self)
+			}
 		}
 	}
 
@@ -126,6 +142,7 @@ class MainWindowToolbarButton: NSButton, NSValidatedUserInterfaceItem {
 	private var alignedSourceImage: NSImage?
 	// With room below it for the space above the label, in Icon and Text.
 	private var alignedSourceImageWithLabelSpacing: NSImage?
+	private var mouseInsideTrackingArea: NSTrackingArea?
 
 	override var image: NSImage? {
 		get {
@@ -146,6 +163,26 @@ class MainWindowToolbarButton: NSButton, NSValidatedUserInterfaceItem {
 			}
 			updateContent()
 		}
+	}
+
+	override func updateTrackingAreas() {
+		super.updateTrackingAreas()
+		guard mouseInsideTrackingArea == nil else {
+			return
+		}
+		let trackingArea = NSTrackingArea(rect: .zero, options: [.mouseEnteredAndExited, .activeInActiveApp, .inVisibleRect], owner: self, userInfo: nil)
+		addTrackingArea(trackingArea)
+		mouseInsideTrackingArea = trackingArea
+	}
+
+	override func mouseEntered(with event: NSEvent) {
+		super.mouseEntered(with: event)
+		isMouseInside = true
+	}
+
+	override func mouseExited(with event: NSEvent) {
+		super.mouseExited(with: event)
+		isMouseInside = false
 	}
 
 	override func accessibilitySubrole() -> NSAccessibility.Subrole? {

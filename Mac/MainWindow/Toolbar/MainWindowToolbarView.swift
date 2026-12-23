@@ -134,6 +134,8 @@ final class MainWindowToolbarView: NSView, NSMenuItemValidation {
 	private let overflowButton = makeOverflowButton()
 	private var overflowedButtons = [MainWindowToolbarButton]()
 	private let splitHandleView = SidebarSplitHandleView()
+	// Behind the button under the pointer, as in a standard toolbar.
+	private let hoverHighlightView = makeHoverHighlightView()
 	private var dragStartDividerPosition: CGFloat?
 	private var buttonGlassViews = [ObjectIdentifier: NSView]()
 	// The items the person chose to show. Hidden buttons include these when they’re in the overflow menu.
@@ -164,6 +166,9 @@ final class MainWindowToolbarView: NSView, NSMenuItemValidation {
 	private static let overflowSymbolConfiguration = NSImage.SymbolConfiguration(pointSize: 13, weight: .semibold)
 	private static let glassGroupHeight: CGFloat = 36
 	private static let glassGroupHorizontalPadding: CGFloat = 6
+	private static let hoverHighlightHeight: CGFloat = 28
+	// How far the hover highlight reaches past each side of its button.
+	private static let hoverHighlightHorizontalOutset: CGFloat = 3
 	private static let buttonSpacing: CGFloat = 12
 
 	private static let leadingMargin: CGFloat = 12
@@ -236,6 +241,7 @@ final class MainWindowToolbarView: NSView, NSMenuItemValidation {
 		positionTrafficLights()
 		updateTrafficLightsAppearance()
 		layoutRow()
+		updateHoverHighlight()
 		layoutSplitHandle()
 		updateKeyViewLoopIfNeeded()
 	}
@@ -315,6 +321,7 @@ final class MainWindowToolbarView: NSView, NSMenuItemValidation {
 				button.isEnabled = true
 			}
 		}
+		updateHoverHighlight()
 	}
 
 	// MARK: - Notifications
@@ -397,6 +404,15 @@ final class MainWindowToolbarView: NSView, NSMenuItemValidation {
 	}
 }
 
+// MARK: - MainWindowToolbarButtonDelegate
+
+extension MainWindowToolbarView: MainWindowToolbarButtonDelegate {
+
+	func toolbarButtonMouseInsideDidChange(_ button: MainWindowToolbarButton) {
+		updateHoverHighlight()
+	}
+}
+
 // MARK: - SidebarSplitHandleViewDelegate
 
 extension MainWindowToolbarView: SidebarSplitHandleViewDelegate {
@@ -418,6 +434,8 @@ extension MainWindowToolbarView: SidebarSplitHandleViewDelegate {
 
 private struct ToolbarColors {
 
+	// Measured from a standard toolbar’s Liquid Glass button in light mode.
+	@MainActor static let hoverHighlight = NSColor.dynamicColor(light: NSColor(white: 0, alpha: 0.04), dark: NSColor(white: 1, alpha: 0.08))
 	@MainActor static let solidBottomLine = NSColor.dynamicGray(light: 224, dark: 10)
 	@MainActor static let solid = NSColor.dynamicColor(light: NSColor(srgbRed: 246 / 255, green: 248 / 255, blue: 249 / 255, alpha: 1), dark: NSColor(srgbRed: 71 / 255, green: 73 / 255, blue: 76 / 255, alpha: 1))
 
@@ -508,6 +526,16 @@ private extension MainWindowToolbarView {
 		materialView.blendingMode = .withinWindow
 		materialView.state = .followsWindowActiveState
 		return materialView
+	}
+
+	static func makeHoverHighlightView() -> NSBox {
+		let box = NSBox()
+		box.boxType = .custom
+		box.borderWidth = 0
+		box.titlePosition = .noTitle
+		box.contentViewMargins = .zero
+		box.fillColor = ToolbarColors.hoverHighlight
+		return box
 	}
 
 	static func makeGroupGlassView() -> NSView {
@@ -625,11 +653,17 @@ private extension MainWindowToolbarView {
 			buttonGlassViews[ObjectIdentifier(button)] = glassView
 		}
 
+		// Above the glass, behind the buttons.
+		hoverHighlightView.isHidden = true
+		addSubview(hoverHighlightView)
+
 		for (item, button) in buttonsByItem {
 			button.possibleLabels = item.labels
 			button.possibleTextOnlyLabels = item.textOnlyLabels
+			button.delegate = self
 			addSubview(button)
 		}
+		overflowButton.delegate = self
 		overflowButton.makePullDownMenu = { [weak self] in
 			self?.makeOverflowMenu()
 		}
@@ -795,6 +829,48 @@ private extension MainWindowToolbarView {
 		}
 		let sidebarWidth = fullHeightSidebarWidth
 		translucentMaterialView.frame = NSRect(x: bounds.minX + sidebarWidth, y: bounds.minY + hairlineThickness, width: bounds.width - sidebarWidth, height: bounds.height - hairlineThickness)
+	}
+
+	/// Puts the highlight behind the enabled button under the pointer, when that button sits on a glass capsule.
+	func updateHoverHighlight() {
+		let buttons = buttonsByItem.map { $0.1 } + [overflowButton]
+		guard let hoveredButton = buttons.first(where: { $0.isMouseInside && !$0.isHidden && $0.isEnabled }) else {
+			hoverHighlightView.isHidden = true
+			return
+		}
+		if let glassFrame = soleButtonGlassFrame(hoveredButton) {
+			hoverHighlightView.frame = glassFrame
+		} else {
+			let targetFrame = hoverHighlightTargetFrame(hoveredButton)
+			hoverHighlightView.frame = NSRect(x: targetFrame.minX - Self.hoverHighlightHorizontalOutset, y: (targetFrame.midY - (Self.hoverHighlightHeight / 2)).rounded(), width: targetFrame.width + (Self.hoverHighlightHorizontalOutset * 2), height: Self.hoverHighlightHeight)
+		}
+		hoverHighlightView.cornerRadius = hoverHighlightView.frame.height / 2
+		// Over a full-height sidebar, the button’s appearance may differ from the toolbar’s.
+		hoverHighlightView.setAppearanceIfNotEqual(hoveredButton.appearance)
+		hoverHighlightView.isHidden = false
+	}
+
+	/// The glass the button sits on alone, which the highlight fills, as in a standard toolbar: its own glass, in Icon and Text,
+	/// or a group’s capsule with no other visible button. Nil when the button shares its glass or has none.
+	func soleButtonGlassFrame(_ button: MainWindowToolbarButton) -> NSRect? {
+		if let buttonGlassView = buttonGlassViews[ObjectIdentifier(button)], !buttonGlassView.isHidden {
+			return buttonGlassView.frame
+		}
+		guard let groupGlassView = groupGlassViews.first(where: { !$0.isHidden && $0.frame.contains(button.frame) }) else {
+			return nil
+		}
+		let buttonsOnGlass = (allButtons + [overflowButton]).filter { !$0.isHidden && groupGlassView.frame.contains($0.frame) }
+		return buttonsOnGlass.count == 1 ? groupGlassView.frame : nil
+	}
+
+	/// In Icon and Text, just the icon, at the top of the button. Otherwise, the whole button.
+	func hoverHighlightTargetFrame(_ button: MainWindowToolbarButton) -> NSRect {
+		let buttonFrame = button.frame
+		guard button.displayMode == .iconAndText else {
+			return buttonFrame
+		}
+		let iconWidth = imageWidth(of: button)
+		return NSRect(x: buttonFrame.midX - (iconWidth / 2), y: buttonFrame.maxY - Self.buttonSize, width: iconWidth, height: Self.buttonSize)
 	}
 
 	/// Straddles the sidebar divider, so dragging there moves the divider instead of the window.
@@ -1082,16 +1158,17 @@ private extension MainWindowToolbarView {
 
 	/// A circle around an icon, or a capsule around a menu button’s icon and chevron.
 	func buttonGlassWidth(_ view: NSView) -> CGFloat {
-		let imageWidth = view is MainWindowToolbarMenuButton && view !== overflowButton ? Self.menuButtonWidth : Self.buttonSize
-		return max(Self.glassGroupHeight, imageWidth + (Self.buttonGlassHorizontalPadding * 2))
+		max(Self.glassGroupHeight, imageWidth(of: view) + (Self.buttonGlassHorizontalPadding * 2))
+	}
+
+	/// A menu button’s icon and chevron, or an icon.
+	func imageWidth(of view: NSView) -> CGFloat {
+		view is MainWindowToolbarMenuButton && view !== overflowButton ? Self.menuButtonWidth : Self.buttonSize
 	}
 
 	func width(of view: NSView) -> CGFloat {
-		if view === overflowButton {
-			return Self.buttonSize
-		}
-		let imageWidth = view is MainWindowToolbarMenuButton ? Self.menuButtonWidth : Self.buttonSize
-		guard let button = view as? MainWindowToolbarButton, button.showsLabel else {
+		let imageWidth = imageWidth(of: view)
+		guard view !== overflowButton, let button = view as? MainWindowToolbarButton, button.showsLabel else {
 			return imageWidth
 		}
 		let labelWidth = button.labelWidth + (Self.labelHorizontalPadding * 2)
