@@ -1,5 +1,14 @@
 # Mac Release Notes
 
+### 7.5b5 7304 22 Dec 2026 - branch: main tag: mac-7.5b5
+
+Added a Use color setting to View > Customize Toolbar… — toolbar icons are now black or white by default, and you can turn color on to use the colors you choose for each item
+Made toolbar items show a background highlight on mouseover
+Made the status bar off by default
+Made timeline separators on by default
+Made the default article text size Medium instead of Large
+Decreased the left padding of timeline rows slightly
+
 ### 7.5b4 7303 22 Dec 2026 - branch: main tag: mac-7.5b4
 
 Fix timeline separator color in dark mode
