@@ -78,7 +78,7 @@ struct TimelineCellAppearance: Equatable {
 		self.showsLargeThumbnails = showsLargeThumbnails
 		self.thumbnailCornerRadius = showsLargeThumbnails ? Self.largeThumbnailCornerRadius : Self.smallThumbnailCornerRadius
 
-		self.cellPadding = NSEdgeInsets(top: 8.0, left: 4.0, bottom: 8.0, right: 4.0)
+		self.cellPadding = NSEdgeInsets(top: 8.0, left: 2.0, bottom: 8.0, right: 4.0)
 
 		let margin = self.cellPadding.left + self.unreadCircleDimension + self.unreadCircleMarginRight
 		self.boxLeftMargin = margin
