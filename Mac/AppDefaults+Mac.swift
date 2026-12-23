@@ -382,7 +382,7 @@ extension AppDefaults {
 	static var articleTextSize: ArticleTextSize {
 		get {
 			let rawValue = UserDefaults.standard.integer(forKey: Key.articleTextSize)
-			return ArticleTextSize(rawValue: rawValue) ?? ArticleTextSize.large
+			return ArticleTextSize(rawValue: rawValue) ?? ArticleTextSize.medium
 		}
 		set {
 			UserDefaults.standard.set(newValue.rawValue, forKey: Key.articleTextSize)
@@ -418,7 +418,8 @@ extension AppDefaults {
 			Key.timelineNumberOfLines: 3,
 			Key.toolbarDisplayMode: ToolbarDisplayMode.iconOnly.rawValue,
 			Key.fullHeightSidebar: true,
-			Key.selectionColor: SelectionColor.mutedAccentColor.rawValue
+			Key.selectionColor: SelectionColor.mutedAccentColor.rawValue,
+			Key.articleTextSize: ArticleTextSize.medium.rawValue
 		]
 
 		let defaults = commonRegisteredDefaults.merging(platformDefaults) { _, platformValue in platformValue }
