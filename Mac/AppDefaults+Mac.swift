@@ -218,17 +218,6 @@ extension AppDefaults {
 		}
 	}
 
-	/// The status bar is off by default on macOS 26 and on by default everywhere else.
-	private static var showStatusBarDefault: Bool {
-		if #available(macOS 27.0, *) {
-			return true
-		}
-		if #available(macOS 26.0, *) {
-			return false
-		}
-		return true
-	}
-
 	static var showStatusBarThemeMenu: Bool {
 		get {
 			UserDefaults.standard.bool(forKey: Key.showStatusBarThemeMenu)
@@ -408,23 +397,16 @@ extension AppDefaults {
  		#endif
 
 		let platformDefaults: [String: Any] = [
-			Key.useColumnLayout: false,
-			Key.showStatusBar: Self.showStatusBarDefault,
 			Key.showStatusBarThemeMenu: true,
 			Key.statusBarCountMode: StatusBarCountMode.lastRefresh.rawValue,
 			"NSScrollViewShouldScrollUnderTitlebar": false,
 			Key.refreshInterval: RefreshInterval.every2Hours.rawValue,
 			Key.showDebugMenu: showDebugMenu,
-			Key.timelineShowSeparators: false,
-			Key.timelineIconDimension: IconSize.large.rawValue,
+			Key.timelineShowSeparators: true,
 			Key.timelineNumberOfLines: 3,
-			Key.toolbarButtonStyle: ToolbarButtonStyle.glass.rawValue,
-			Key.toolbarBackground: ToolbarBackground.translucent.rawValue,
 			Key.toolbarDisplayMode: ToolbarDisplayMode.iconOnly.rawValue,
 			Key.fullHeightSidebar: true,
-			Key.sidebarBackground: SidebarBackground.niceBlue.rawValue,
-			Key.selectionColor: SelectionColor.mutedAccentColor.rawValue,
-			Key.timelineUnreadIndicator: TimelineUnreadIndicator.accentColor.rawValue
+			Key.selectionColor: SelectionColor.mutedAccentColor.rawValue
 		]
 
 		let defaults = commonRegisteredDefaults.merging(platformDefaults) { _, platformValue in platformValue }
