@@ -7,6 +7,18 @@
     <language>en</language>
 
 <item>
+	<title>NetNewsWire 7.5b4</title>
+	<description><![CDATA[
+<ul>
+<li>Fix timeline separator color in dark mode
+</ul>
+	]]></description>
+	<pubDate>Tue, 22 Dec 2026 20:00:00 -0800</pubDate>
+	<enclosure url="https://github.com/Ranchero-Software/NetNewsWire/releases/download/mac-7.5b4/NetNewsWire7.5b4.zip" sparkle:version="7303" sparkle:shortVersionString="7.5b4" length="11021366" type="application/zip" />
+	<sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
+</item>
+
+<item>
 	<title>NetNewsWire 7.5b3</title>
 	<description><![CDATA[
 <ul>
