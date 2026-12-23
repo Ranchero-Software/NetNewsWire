@@ -768,9 +768,6 @@
     "Local accounts do not sync your feeds across devices." : {
       "comment" : "Local"
     },
-    "Make All Buttons Gray" : {
-      "comment" : "Make All Buttons Gray"
-    },
     "Manually" : {
       "comment" : "Manually"
     },
@@ -1350,14 +1347,14 @@
     "The name can be anything you want. You can even use emoji. 🎸" : {
 
     },
+    "The settings in the Toolbar section will go back to their defaults. Buttons and their colors will stay as they are." : {
+      "comment" : "Message of the alert that confirms resetting the Customize Toolbar settings"
+    },
     "The theme “%@” already exists. Overwrite it?" : {
       "comment" : "Overwrite theme"
     },
     "The theme “%@” has been installed." : {
       "comment" : "Theme installed"
-    },
-    "The toolbar’s style, background, buttons, and button colors go back to their defaults." : {
-      "comment" : "Message of the alert that confirms resetting the Customize Toolbar settings"
     },
     "Theme" : {
       "comment" : "Theme"
@@ -1555,6 +1552,9 @@
     },
     "URL" : {
       "comment" : "Label for a feed URL"
+    },
+    "Use color" : {
+      "comment" : "Use color"
     },
     "Use Default Colors" : {
       "comment" : "Use Default Colors"

@@ -750,7 +750,7 @@ private extension MainWindowToolbarView {
 	}
 
 	func updateButtonColors() {
-		let colors = AppDefaults.toolbarButtonColors
+		let colors = AppDefaults.toolbarButtonsUseColor ? AppDefaults.toolbarButtonColors : MainWindowToolbarItem.allGrayButtonColors
 		for (item, button) in buttonsByItem {
 			if let colorPair = colors[item] {
 				button.colorPair = colorPair
