@@ -552,6 +552,7 @@ private extension MainWindowToolbarView {
 		let button = MainWindowToolbarMenuButton(frame: .zero)
 		button.imageSymbolConfiguration = overflowSymbolConfiguration
 		button.image = NSImage(systemSymbolName: overflowSymbolName, accessibilityDescription: nil)
+		button.colorPair = ToolbarButtonColorPair(light: .gray, dark: .gray)
 		configureButton(button, title: NSLocalizedString("More Toolbar Items", comment: "Tooltip and accessibility label for the toolbar button that shows the buttons that don’t fit"))
 		button.setAccessibilityRole(.menuButton)
 		button.isHidden = true

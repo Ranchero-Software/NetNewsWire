@@ -23,12 +23,10 @@ class MainWindowToolbarButton: NSButton, NSValidatedUserInterfaceItem {
 	/// A button’s height in Icon and Text.
 	static let iconAndTextHeight = imageCanvasSize.height + smallLabelSpacing + smallLabelHeight
 
-	/// The light and dark color choices.
+	/// The light and dark color choices. Always applied, even when unchanged, since the tint starts out unset.
 	var colorPair = ToolbarButtonColorPair(light: .gray, dark: .gray) {
 		didSet {
-			if colorPair != oldValue {
-				updateTintColor()
-			}
+			updateTintColor()
 		}
 	}
 

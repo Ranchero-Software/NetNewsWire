@@ -167,11 +167,14 @@ enum ToolbarButtonColor: String, CaseIterable, Sendable {
 	case teal
 	case pink
 
+	/// Black in light mode and white in dark mode, matching a standard toolbar’s symbols, which are more opaque than .labelColor.
+	@MainActor private static let grayColor = NSColor.dynamicColor(light: .black, dark: .white)
+
 	// Darker than a button’s standard tint, which washes out over colored or gradient backgrounds.
 	@MainActor var color: NSColor {
 		switch self {
 		case .gray:
-			.labelColor
+			Self.grayColor
 		case .accentColor:
 			.controlAccentColor
 		case .star:
