@@ -216,6 +216,9 @@
     "Behavior" : {
       "comment" : "Behavior"
     },
+    "Black" : {
+      "comment" : "Black"
+    },
     "Blue" : {
       "comment" : "Blue"
     },
@@ -621,9 +624,6 @@
     },
     "Gradient" : {
       "comment" : "Gradient"
-    },
-    "Gray" : {
-      "comment" : "Gray"
     },
     "Grayscale Feed Icons" : {
       "comment" : "Grayscale Feed Icons"
@@ -1603,6 +1603,9 @@
     },
     "When selected or scrolled past" : {
       "comment" : "Mark as Read setting: articles are marked read when selected or when scrolled off the top of the timeline"
+    },
+    "White" : {
+      "comment" : "White"
     },
     "You can enable NetNewsWire notifications in System Preferences." : {
       "comment" : "Notifications are not enabled."

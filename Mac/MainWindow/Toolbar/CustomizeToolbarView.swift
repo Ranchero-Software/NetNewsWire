@@ -157,7 +157,7 @@ private extension CustomizeToolbarView {
 	func itemRow(_ item: MainWindowToolbarItem) -> some View {
 		let colorPair = model.colorPair(for: item)
 		let buttonColor = colorScheme == .dark ? colorPair.dark : colorPair.light
-		let tintColor = model.buttonsUseColor ? buttonColor.color : ToolbarButtonColor.gray.color
+		let tintColor = model.buttonsUseColor ? buttonColor.color : ToolbarButtonColor.blackOrWhite.color
 		let lightFormat = NSLocalizedString("%@, Light", comment: "Accessibility label for a toolbar button’s light mode color pop-up, such as “Refresh, Light”")
 		let darkFormat = NSLocalizedString("%@, Dark", comment: "Accessibility label for a toolbar button’s dark mode color pop-up, such as “Refresh, Dark”")
 
@@ -170,10 +170,10 @@ private extension CustomizeToolbarView {
 			Text(item.title)
 				.lineLimit(1)
 			Spacer()
-			ToolbarColorPopUp(accessibilityTitle: String(format: lightFormat, item.title), selection: colorBinding(for: item, isDark: false), swatches: CustomizeToolbarSwatches.light)
+			ToolbarColorPopUp(accessibilityTitle: String(format: lightFormat, item.title), selection: colorBinding(for: item, isDark: false), isDark: false, swatches: CustomizeToolbarSwatches.light)
 				.frame(width: Self.colorPickerWidth)
 				.disabled(!model.buttonsUseColor)
-			ToolbarColorPopUp(accessibilityTitle: String(format: darkFormat, item.title), selection: colorBinding(for: item, isDark: true), swatches: CustomizeToolbarSwatches.dark)
+			ToolbarColorPopUp(accessibilityTitle: String(format: darkFormat, item.title), selection: colorBinding(for: item, isDark: true), isDark: true, swatches: CustomizeToolbarSwatches.dark)
 				.frame(width: Self.colorPickerWidth)
 				.disabled(!model.buttonsUseColor)
 			Toggle(item.title, isOn: visibilityBinding(for: item))
@@ -306,13 +306,15 @@ struct ToolbarColorPopUp: NSViewRepresentable {
 
 	let accessibilityTitle: String
 	@Binding var selection: ToolbarButtonColor
+	/// Whether this is the Dark column, which names some colors differently.
+	let isDark: Bool
 	/// Each color’s swatch, drawn as it looks in the column’s appearance.
 	let swatches: [ToolbarButtonColor: NSImage]
 
 	func makeNSView(context: Context) -> NSPopUpButton {
 		let popup = NSPopUpButton(frame: .zero, pullsDown: false)
 		for color in ToolbarButtonColor.allCases {
-			let menuItem = NSMenuItem(title: color.title, action: nil, keyEquivalent: "")
+			let menuItem = NSMenuItem(title: color.title(isDark: isDark), action: nil, keyEquivalent: "")
 			menuItem.tag = Self.tag(for: color)
 			menuItem.image = swatches[color]
 			#if compiler(>=6.4)

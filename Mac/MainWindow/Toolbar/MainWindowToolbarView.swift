@@ -552,7 +552,7 @@ private extension MainWindowToolbarView {
 		let button = MainWindowToolbarMenuButton(frame: .zero)
 		button.imageSymbolConfiguration = overflowSymbolConfiguration
 		button.image = NSImage(systemSymbolName: overflowSymbolName, accessibilityDescription: nil)
-		button.colorPair = ToolbarButtonColorPair(light: .gray, dark: .gray)
+		button.colorPair = ToolbarButtonColorPair(light: .blackOrWhite, dark: .blackOrWhite)
 		configureButton(button, title: NSLocalizedString("More Toolbar Items", comment: "Tooltip and accessibility label for the toolbar button that shows the buttons that don’t fit"))
 		button.setAccessibilityRole(.menuButton)
 		button.isHidden = true
@@ -751,7 +751,7 @@ private extension MainWindowToolbarView {
 	}
 
 	func updateButtonColors() {
-		let colors = AppDefaults.toolbarButtonsUseColor ? AppDefaults.toolbarButtonColors : MainWindowToolbarItem.allGrayButtonColors
+		let colors = AppDefaults.toolbarButtonsUseColor ? AppDefaults.toolbarButtonColors : MainWindowToolbarItem.allBlackOrWhiteButtonColors
 		for (item, button) in buttonsByItem {
 			if let colorPair = colors[item] {
 				button.colorPair = colorPair
