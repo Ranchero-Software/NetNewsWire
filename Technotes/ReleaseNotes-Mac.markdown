@@ -1,5 +1,9 @@
 # Mac Release Notes
 
+### 7.5b4 7303 22 Dec 2026 - branch: main tag: mac-7.5b4
+
+Fix timeline separator color in dark mode
+
 ### 7.5b3 7302 22 Dec 2026 - branch: main tag: mac-7.5b3
 
 Added new Default article theme. Added new Evergreen article theme, which is the old default. Existing users using Default will automatically switch to Evergreen. New users will get Default
