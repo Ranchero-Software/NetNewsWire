@@ -7,6 +7,25 @@
     <language>en</language>
 
 <item>
+	<title>NetNewsWire 7.5b3</title>
+	<description><![CDATA[
+<ul>
+<li>Added new Default article theme. Added new Evergreen article theme, which is the old default. Existing users using Default will automatically switch to Evergreen. New users will get Default
+<li>New custom View > Customize Toolbar… window lets you set button style (Liquid Glass or not), background style (Translucent, Solid, Gradient), full-height sidebar, and colors for each toolbar item
+<li>Added a Sidebar Background setting to Settings > Appearance — System, Solid Gray, Nice Blue (the default), Slate, or Ink
+<li>Added an Unread Indicator setting to Settings > Timeline — Accent Color, Gray, or None
+<li>Made the selection color in the sidebar and timeline a muted version of the accent color
+<li>Made the selected sidebar item semibold
+<li>Made several small tweaks to the look of the timeline. The feed name and date now always appear above the title, so that setting has been removed
+<li>Replaced the generic icon for feeds with a colored tile showing the feed’s first letter
+</ul>
+	]]></description>
+	<pubDate>Tue, 22 Dec 2026 11:50:00 -0800</pubDate>
+	<enclosure url="https://github.com/Ranchero-Software/NetNewsWire/releases/download/mac-7.5b3/NetNewsWire7.5b3.zip" sparkle:version="7302" sparkle:shortVersionString="7.5b3" length="11021031" type="application/zip" />
+	<sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
+</item>
+
+<item>
 	<title>NetNewsWire 7.4.1</title>
 	<description><![CDATA[
 <p><b>Changes since 7.4</b>
