@@ -12,6 +12,7 @@ final class AppearancePreferencesViewController: NSViewController {
 
 	@IBOutlet var appearancePopup: NSPopUpButton?
 	@IBOutlet var grayscaleIconsButton: NSButton?
+	@IBOutlet var mutedSelectionColorButton: NSButton!
 
 	@IBOutlet var sidebarShowFeedIconsButton: NSButton?
 	@IBOutlet var sidebarTextSizePopup: NSPopUpButton?
@@ -48,6 +49,7 @@ final class AppearancePreferencesViewController: NSViewController {
 		super.viewWillAppear()
 		updateAppearancePopup()
 		updateGrayscaleIconsButton()
+		updateMutedSelectionColorButton()
 		updateSidebarShowIconsButton()
 		updateSidebarTextSizePopup()
 		updateSidebarBackgroundPopup()
@@ -71,6 +73,10 @@ final class AppearancePreferencesViewController: NSViewController {
 
 	@objc func handleGrayscaleIconsDidChange(_ notification: Notification) {
 		updateGrayscaleIconsButton()
+	}
+
+	@objc func handleMutedSelectionColorDidChange(_ notification: Notification) {
+		updateMutedSelectionColorButton()
 	}
 
 	@objc func handleSidebarShowsIconsDidChange(_ notification: Notification) {
@@ -100,6 +106,10 @@ final class AppearancePreferencesViewController: NSViewController {
 
 	@IBAction func grayscaleIconsDidChange(_ sender: NSButton) {
 		AppDefaults.grayscaleIcons = sender.state == .on
+	}
+
+	@IBAction func mutedSelectionColorDidChange(_ sender: NSButton) {
+		AppDefaults.selectionColor = sender.state == .on ? .mutedAccentColor : .system
 	}
 
 	@IBAction func sidebarShowIconsDidChange(_ sender: NSButton) {
@@ -155,6 +165,7 @@ private extension AppearancePreferencesViewController {
 		NotificationCenter.default.addObserver(self, selector: #selector(handleArticleThemeNamesDidChange(_:)), name: .ArticleThemeNamesDidChangeNotification, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(handleUserInterfaceColorPaletteDidUpdate(_:)), name: .userInterfaceColorPaletteDidUpdate, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(handleGrayscaleIconsDidChange(_:)), name: .grayscaleIconsDidChange, object: nil)
+		NotificationCenter.default.addObserver(self, selector: #selector(handleMutedSelectionColorDidChange(_:)), name: .selectionColorDidChange, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(handleSidebarShowsIconsDidChange(_:)), name: .sidebarShowsIconsDidChange, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(handleSidebarTextSizeDidChange(_:)), name: .sidebarTextSizeDidChange, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(handleSidebarBackgroundDidChange(_:)), name: .sidebarBackgroundDidChange, object: nil)
@@ -198,6 +209,10 @@ private extension AppearancePreferencesViewController {
 
 	func updateGrayscaleIconsButton() {
 		grayscaleIconsButton?.state = AppDefaults.grayscaleIcons ? .on : .off
+	}
+
+	func updateMutedSelectionColorButton() {
+		mutedSelectionColorButton?.state = AppDefaults.selectionColor == .mutedAccentColor ? .on : .off
 	}
 
 	func updateSidebarShowIconsButton() {
