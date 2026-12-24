@@ -29,10 +29,7 @@ enum KeyboardType: String, Sendable {
 		switch type {
 		case .sidebar:
 			_keyCommands.append(contentsOf: KeyboardManager.hardcodeFeedKeyCommands())
-		case .timeline:
-			_keyCommands.append(contentsOf: KeyboardManager.hardcodeArticleKeyCommands())
 		case .detail:
-			_keyCommands.append(contentsOf: KeyboardManager.hardcodeArticleKeyCommands())
 			_keyCommands.append(contentsOf: KeyboardManager.hardcodeDetailKeyCommands())
 		default:
 			break
@@ -125,50 +122,12 @@ private extension KeyboardManager {
 		return flags
 	}
 
+	// The other ⌘ shortcuts are menu items. See AppCommands.
 	static func globalAuxilaryKeyCommands() -> [UIKeyCommand] {
 		var keys = [UIKeyCommand]()
 
-		let addNewFeedTitle = NSLocalizedString("New Feed", comment: "Command")
-		keys.append(KeyboardManager.createKeyCommand(title: addNewFeedTitle, action: "addNewFeed:", input: "n", modifiers: [.command]))
-
-		let addNewFolderTitle = NSLocalizedString("New Folder", comment: "Command")
-		keys.append(KeyboardManager.createKeyCommand(title: addNewFolderTitle, action: "addNewFolder:", input: "n", modifiers: [.command, .shift]))
-
-		let refreshTitle = NSLocalizedString("Refresh", comment: "Refresh")
-		keys.append(KeyboardManager.createKeyCommand(title: refreshTitle, action: "refresh:", input: "r", modifiers: [.command]))
-
-		let nextUnreadTitle = NSLocalizedString("Next Unread", comment: "Next Unread")
-		keys.append(KeyboardManager.createKeyCommand(title: nextUnreadTitle, action: "nextUnread:", input: "/", modifiers: [.command]))
-
-		let goToTodayTitle = NSLocalizedString("Go To Today", comment: "Go To Today")
-		keys.append(KeyboardManager.createKeyCommand(title: goToTodayTitle, action: "goToToday:", input: "1", modifiers: [.command]))
-
-		let goToAllUnreadTitle = NSLocalizedString("Go To All Unread", comment: "Go To All Unread")
-		keys.append(KeyboardManager.createKeyCommand(title: goToAllUnreadTitle, action: "goToAllUnread:", input: "2", modifiers: [.command]))
-
-		let goToStarredTitle = NSLocalizedString("Go To Starred", comment: "Go To Starred")
-		keys.append(KeyboardManager.createKeyCommand(title: goToStarredTitle, action: "goToStarred:", input: "3", modifiers: [.command]))
-
 		let gotoSettings = NSLocalizedString("Go To Settings", comment: "Go To Settings")
-			keys.append(KeyboardManager.createKeyCommand(title: gotoSettings, action: "goToSettings:", input: ",", modifiers: [.command]))
-
-		let articleSearchTitle = NSLocalizedString("Article Search", comment: "Article Search")
-		keys.append(KeyboardManager.createKeyCommand(title: articleSearchTitle, action: "articleSearch:", input: "f", modifiers: [.command, .alternate]))
-
-		let markAllAsReadTitle = NSLocalizedString("Mark All as Read", comment: "Command")
-		keys.append(KeyboardManager.createKeyCommand(title: markAllAsReadTitle, action: "markAllAsRead:", input: "k", modifiers: [.command]))
-
-		let cleanUp = NSLocalizedString("Clean Up", comment: "Clean Up button")
-		keys.append(KeyboardManager.createKeyCommand(title: cleanUp, action: "cleanUp:", input: "'", modifiers: [.command]))
-
-		let toggleReadFeedsFilter = NSLocalizedString("Toggle Read Feeds Filter", comment: "Toggle Read Feeds Filter")
-		keys.append(KeyboardManager.createKeyCommand(title: toggleReadFeedsFilter, action: "toggleReadFeedsFilter:", input: "f", modifiers: [.command, .shift]))
-
-		let toggleReadArticlesFilter = NSLocalizedString("Toggle Read Articles Filter", comment: "Toggle Read Articles Filter")
-		keys.append(KeyboardManager.createKeyCommand(title: toggleReadArticlesFilter, action: "toggleReadArticlesFilter:", input: "h", modifiers: [.command, .shift]))
-
-		let toggleReaderView = NSLocalizedString("Toggle Reader View", comment: "Toggle Reader View")
-		keys.append(KeyboardManager.createKeyCommand(title: toggleReaderView, action: "toggleReaderView:", input: "r", modifiers: [.command, .shift]))
+		keys.append(KeyboardManager.createKeyCommand(title: gotoSettings, action: "goToSettings:", input: ",", modifiers: [.command]))
 
 		return keys
 	}
@@ -181,36 +140,6 @@ private extension KeyboardManager {
 
 		let nextDownTitle = NSLocalizedString("Select Next Down", comment: "Select Next Down")
 		keys.append(KeyboardManager.createKeyCommand(title: nextDownTitle, action: "selectNextDown:", input: UIKeyCommand.inputDownArrow, modifiers: []))
-
-		let getFeedInfo = NSLocalizedString("Get Feed Info", comment: "Get Feed Info")
-		keys.append(KeyboardManager.createKeyCommand(title: getFeedInfo, action: "showFeedInspector:", input: "i", modifiers: .command))
-
-		return keys
-	}
-
-	static func hardcodeArticleKeyCommands() -> [UIKeyCommand] {
-		var keys = [UIKeyCommand]()
-
-		let openInBrowserTitle = NSLocalizedString("Open In Browser", comment: "Open In Browser")
-		keys.append(KeyboardManager.createKeyCommand(title: openInBrowserTitle, action: "openInBrowser:", input: UIKeyCommand.inputRightArrow, modifiers: [.command]))
-
-		let toggleReadTitle = NSLocalizedString("Toggle Read Status", comment: "Toggle Read Status")
-		keys.append(KeyboardManager.createKeyCommand(title: toggleReadTitle, action: "toggleRead:", input: "u", modifiers: [.command, .shift]))
-
-		let markAboveAsReadTitle = NSLocalizedString("Mark Above as Read", comment: "Command")
-		keys.append(KeyboardManager.createKeyCommand(title: markAboveAsReadTitle, action: "markAboveAsRead:", input: "k", modifiers: [.command, .control]))
-
-		let markBelowAsReadTitle = NSLocalizedString("Mark Below as Read", comment: "Command")
-		keys.append(KeyboardManager.createKeyCommand(title: markBelowAsReadTitle, action: "markBelowAsRead:", input: "k", modifiers: [.command, .shift]))
-
-		let toggleStarredTitle = NSLocalizedString("Toggle Starred Status", comment: "Toggle Starred Status")
-		keys.append(KeyboardManager.createKeyCommand(title: toggleStarredTitle, action: "toggleStarred:", input: "l", modifiers: [.command, .shift]))
-
-		let getFeedInfo = NSLocalizedString("Get Feed Info", comment: "Get Feed Info")
-		keys.append(KeyboardManager.createKeyCommand(title: getFeedInfo, action: "showFeedInspector:", input: "i", modifiers: .command))
-
-		let toggleSidebar = NSLocalizedString("Toggle Sidebar", comment: "Toggle Sidebar")
-		keys.append(KeyboardManager.createKeyCommand(title: toggleSidebar, action: "toggleSidebar:", input: "s", modifiers: [.command, .control]))
 
 		return keys
 	}
