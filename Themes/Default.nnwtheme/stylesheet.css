@@ -23,7 +23,7 @@
 
 @media(prefers-color-scheme: dark) {
 	:root {
-		--page-background-color: rgb(36, 36, 37);
+		--page-background-color: rgb(33, 35, 39);
 		/* Pure white is glaring on a dark page for long reading */
 		--primary-text-color: rgb(229, 229, 230);
 		--accent-color: rgb(116, 172, 248);
@@ -33,7 +33,7 @@
 		--rule-color: color-mix(in srgb, CanvasText 16%, transparent);
 		--code-background-color: color-mix(in srgb, CanvasText 9%, transparent);
 		--system-message-color: #5f5f5f;
-		--header-band-color: rgb(29, 29, 30);
+		--header-band-color: rgb(27, 28, 31);
 	}
 }
 
