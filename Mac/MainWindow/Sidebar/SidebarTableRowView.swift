@@ -8,8 +8,8 @@
 import AppKit
 
 /// A source list row doesn’t call `drawSelection(in:)`: its system selection is a visual effect view,
-/// hidden while the selection is muted.
-final class SidebarTableRowView: MutedSelectionTableRowView {
+/// hidden while the selection is custom.
+final class SidebarTableRowView: CustomSelectionTableRowView {
 
 	override func didAddSubview(_ subview: NSView) {
 		super.didAddSubview(subview)
@@ -32,7 +32,7 @@ final class SidebarTableRowView: MutedSelectionTableRowView {
 private extension SidebarTableRowView {
 
 	func updateSystemSelectionVisibility() {
-		let isSystemSelectionHidden = usesMutedSelection
+		let isSystemSelectionHidden = usesCustomSelection
 		for case let effectView as NSVisualEffectView in subviews where effectView.isHidden != isSystemSelectionHidden {
 			effectView.isHidden = isSystemSelectionHidden
 		}

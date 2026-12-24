@@ -373,6 +373,54 @@
         }
       }
     },
+    "slL-cL-0c1.title" : {
+      "comment" : "Class = \"NSTextFieldCell\"; title = \"Selection Color:\"; ObjectID = \"slL-cL-0c1\";",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Selection Color:"
+          }
+        }
+      }
+    },
+    "slM-cL-0m0.title" : {
+      "comment" : "Class = \"NSMenuItem\"; title = \"Accent Color\"; ObjectID = \"slM-cL-0m0\";",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Accent Color"
+          }
+        }
+      }
+    },
+    "slM-cL-0m1.title" : {
+      "comment" : "Class = \"NSMenuItem\"; title = \"Muted Accent Color\"; ObjectID = \"slM-cL-0m1\";",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Muted Accent Color"
+          }
+        }
+      }
+    },
+    "slM-cL-0m2.title" : {
+      "comment" : "Class = \"NSMenuItem\"; title = \"Gray\"; ObjectID = \"slM-cL-0m2\";",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Gray"
+          }
+        }
+      }
+    },
     "xQu-QV-91i.title" : {
       "comment" : "Class = \"NSTextFieldCell\"; title = \"Article Text Size:\"; ObjectID = \"xQu-QV-91i\";",
       "extractionState" : "extracted_with_value",

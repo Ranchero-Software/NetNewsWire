@@ -8,7 +8,7 @@
 
 import AppKit
 
-final class TimelineTableRowView: MutedSelectionTableRowView {
+final class TimelineTableRowView: CustomSelectionTableRowView {
 
 	/// The last row has no separator below it.
 	var isLastRow = false {

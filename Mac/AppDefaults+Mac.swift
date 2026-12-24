@@ -352,7 +352,7 @@ extension AppDefaults {
 
 	static var selectionColor: SelectionColor {
 		get {
-			SelectionColor(rawValue: UserDefaults.standard.integer(forKey: Key.selectionColor)) ?? .mutedAccentColor
+			SelectionColor(rawValue: UserDefaults.standard.integer(forKey: Key.selectionColor)) ?? .accentColor
 		}
 		set {
 			UserDefaults.standard.set(newValue.rawValue, forKey: Key.selectionColor)
@@ -418,7 +418,6 @@ extension AppDefaults {
 			Key.timelineNumberOfLines: 3,
 			Key.toolbarDisplayMode: ToolbarDisplayMode.iconOnly.rawValue,
 			Key.fullHeightSidebar: true,
-			Key.selectionColor: SelectionColor.mutedAccentColor.rawValue,
 			Key.articleTextSize: ArticleTextSize.medium.rawValue
 		]
 

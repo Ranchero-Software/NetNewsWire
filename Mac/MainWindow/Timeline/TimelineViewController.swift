@@ -1401,10 +1401,10 @@ extension TimelineViewController: NSTableViewDelegate {
 	func tableView(_ tableView: NSTableView, rowViewForRow row: Int) -> NSTableRowView? {
 		if layout == .column {
 			// TimelineTableRowView only knows the standard cell, so column layout gets only the muted selection.
-			if let reusedRowView = tableView.makeView(withIdentifier: TimelineViewController.columnRowViewIdentifier, owner: nil) as? MutedSelectionTableRowView {
+			if let reusedRowView = tableView.makeView(withIdentifier: TimelineViewController.columnRowViewIdentifier, owner: nil) as? CustomSelectionTableRowView {
 				return reusedRowView
 			}
-			let rowView = MutedSelectionTableRowView()
+			let rowView = CustomSelectionTableRowView()
 			rowView.identifier = TimelineViewController.columnRowViewIdentifier
 			return rowView
 		}

@@ -1,5 +1,5 @@
 //
-//  MutedSelectionTableRowView.swift
+//  CustomSelectionTableRowView.swift
 //  NetNewsWire
 //
 //  Created by Brent Simmons on 12/18/26.
@@ -7,11 +7,11 @@
 
 import AppKit
 
-/// Shows a focused selection in the muted accent color, with the system selection’s inset and continuous corners.
-/// Uses the system’s selection when it’s unfocused, or when the selection color setting is System.
-class MutedSelectionTableRowView: NSTableRowView {
+/// Shows a focused selection in the muted accent color or gray, with the system selection’s inset and continuous corners.
+/// Uses the system’s selection when it’s unfocused, or when the selection color setting is Accent Color.
+class CustomSelectionTableRowView: NSTableRowView {
 
-	private let mutedSelectionView = MutedSelectionView()
+	private let customSelectionView = CustomSelectionView()
 
 	// The inset styles’ system selection, measured from a source list’s selection view.
 	private static let selectionHorizontalInset: CGFloat = 10
@@ -53,28 +53,28 @@ class MutedSelectionTableRowView: NSTableRowView {
 
 	override func layout() {
 		super.layout()
-		mutedSelectionView.frame = bounds.insetBy(dx: Self.selectionHorizontalInset, dy: 0)
+		customSelectionView.frame = bounds.insetBy(dx: Self.selectionHorizontalInset, dy: 0)
 	}
 
 	override func drawSelection(in dirtyRect: NSRect) {
-		guard !usesMutedSelection else {
+		guard !usesCustomSelection else {
 			return
 		}
 		super.drawSelection(in: dirtyRect)
 	}
 
-	/// Whether a selection, if there is one, is muted rather than the system’s.
-	var usesMutedSelection: Bool {
-		isEmphasized && AppDefaults.selectionColor == .mutedAccentColor
+	/// Whether a selection, if there is one, is custom rather than the system’s.
+	var usesCustomSelection: Bool {
+		isEmphasized && customSelectionColor != nil
 	}
 
 	func updateSelection() {
-		let showsMutedSelection = isSelected && usesMutedSelection
-		if showsMutedSelection {
-			mutedSelectionView.color = .mutedAccentSelection
-			mutedSelectionView.roundedCorners = roundedSelectionCorners
+		let showsCustomSelection = isSelected && usesCustomSelection
+		if showsCustomSelection {
+			customSelectionView.color = customSelectionColor
+			customSelectionView.roundedCorners = roundedSelectionCorners
 		}
-		mutedSelectionView.isHidden = !showsMutedSelection
+		customSelectionView.isHidden = !showsCustomSelection
 		needsDisplay = true
 	}
 
@@ -89,14 +89,26 @@ class MutedSelectionTableRowView: NSTableRowView {
 	}
 }
 
-private extension MutedSelectionTableRowView {
+private extension CustomSelectionTableRowView {
 
 	func commonInit() {
-		mutedSelectionView.cornerRadius = Self.selectionCornerRadius
-		mutedSelectionView.isHidden = true
-		addSubview(mutedSelectionView, positioned: .below, relativeTo: nil)
+		customSelectionView.cornerRadius = Self.selectionCornerRadius
+		customSelectionView.isHidden = true
+		addSubview(customSelectionView, positioned: .below, relativeTo: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(handleSelectionColorDidChange(_:)), name: .selectionColorDidChange, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(handleSystemColorsDidChange(_:)), name: NSColor.systemColorsDidChangeNotification, object: nil)
+	}
+
+	/// Nil when the selection color setting is Accent Color, which uses the system’s selection.
+	var customSelectionColor: NSColor? {
+		switch AppDefaults.selectionColor {
+		case .accentColor:
+			nil
+		case .mutedAccentColor:
+			.mutedAccentSelection
+		case .gray:
+			.graySelection
+		}
 	}
 
 	/// Adjacent selected rows join into one rounded rect, rounded only at the top and bottom of the run.
@@ -112,10 +124,10 @@ private extension MutedSelectionTableRowView {
 	}
 }
 
-// MARK: - MutedSelectionView
+// MARK: - CustomSelectionView
 
 /// A rounded rect with continuous corners, like the system selection’s.
-private final class MutedSelectionView: NSView {
+private final class CustomSelectionView: NSView {
 
 	var color: NSColor? {
 		didSet {

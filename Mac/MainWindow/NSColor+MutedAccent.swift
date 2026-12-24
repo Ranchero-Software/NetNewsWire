@@ -17,6 +17,9 @@ extension NSColor {
 	private static let darkMarkSaturationScale: CGFloat = 0.67
 	private static let darkMarkLuminance = 0.225
 	private static let brightnessSearchIterationCount = 30
+	// About as dark as the muted accent selection over a white or near-black background.
+	private static let lightGraySelectionAlpha: CGFloat = 0.53
+	private static let darkGraySelectionAlpha: CGFloat = 0.3
 
 	/// A muted version of the system accent color, for selections. Made each time, since the accent color can change.
 	static var mutedAccentSelection: NSColor {
@@ -25,6 +28,9 @@ extension NSColor {
 		let darkColor = accentColor.muted(saturationScale: selectionSaturationScale, luminance: darkSelectionLuminance)
 		return dynamicColor(light: lightColor, dark: darkColor)
 	}
+
+	/// Translucent black in light mode and white in dark mode, so it picks up the background.
+	@MainActor static let graySelection = dynamicColor(light: NSColor(white: 0, alpha: lightGraySelectionAlpha), dark: NSColor(white: 1, alpha: darkGraySelectionAlpha))
 
 	/// For small marks, such as icons and unread indicators: the selection’s color, but lighter on dark backgrounds.
 	static var mutedAccentMark: NSColor {
