@@ -308,6 +308,17 @@ function sizeTailwindSVGs() {
 	});
 }
 
+// An SVG in a link or button with no width or height is almost always an icon. Without the site's
+// stylesheet it would render at full column width, so size it like text.
+function sizeIconSVGs() {
+	document.querySelectorAll(":is(.articleBody, .article-body) :is(a, button) svg").forEach(svg => {
+		if (svg.hasAttribute("width") || svg.hasAttribute("height") || svg.style.width || svg.style.height || svg.closest(".twemoji")) {
+			return;
+		}
+		svg.classList.add("nnw-icon");
+	});
+}
+
 function removeWpSmiley() {
 	for (const img of document.querySelectorAll("img.wp-smiley[alt]")) {
 		 img.parentNode.replaceChild(document.createTextNode(img.alt), img);
@@ -327,6 +338,7 @@ function processPage() {
 	wrapTables();
 	inlineVideos();
 	sizeTailwindSVGs();
+	sizeIconSVGs();
 	constrainBodyRelativeIframes();
 	removeAutoSizes();
 	convertImgSrc();

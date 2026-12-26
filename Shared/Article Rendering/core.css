@@ -81,6 +81,14 @@ img.twemoji, img.emoji {
 	width: auto;
 }
 
+/* See sizeIconSVGs in main.js */
+
+svg.nnw-icon {
+	width: auto;
+	height: 1.25em;
+	vertical-align: middle;
+}
+
 /* Primary media: the article’s main video, audio, or image, from the feed */
 
 .nnw-primary-media {
