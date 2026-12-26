@@ -68,4 +68,16 @@ import Testing
 		let html = "<html><header><h1>Title</h1></header><p>content</p></html>"
 		#expect(extracted(html) == "<header><h1>Title</h1></header><p>content</p>")
 	}
+
+	@Test func embeddedDocumentKeepsSurroundingContent() {
+		// NASA’s feeds embed whole documents partway through an article.
+		// <https://github.com/Ranchero-Software/NetNewsWire/issues/5640>
+		let html = """
+		<img src="hero.jpg"><p>Article text.</p>\
+		<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.0 Transitional//EN" "http://www.w3.org/TR/REC-html40/loose.dtd">\
+		<html><body><h2>Details</h2></body></html>\
+		<p>Related Terms</p>
+		"""
+		#expect(extracted(html) == "<img src=\"hero.jpg\"><p>Article text.</p><h2>Details</h2><p>Related Terms</p>")
+	}
 }

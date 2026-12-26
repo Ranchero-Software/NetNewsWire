@@ -123,15 +123,41 @@ struct ArticleRenderingSpecialCases {
 		}
 		"""
 
+	// NASA’s feeds include the whole page: a repeat of the title, navigation, social links, and related-content blocks.
+	// <https://github.com/Ranchero-Software/NetNewsWire/issues/5640>
+	private static let nasaAdditionalCSS = """
+		.wp-block-nasa-blocks-article-intro,
+		.wp-block-nasa-blocks-hdsnav,
+		.wp-block-nasa-blocks-secondary-navigation,
+		.wp-block-nasa-blocks-social-media-links,
+		.wp-block-nasa-blocks-featured-link-list,
+		.wp-block-nasa-blocks-related-articles,
+		.wp-block-nasa-blocks-topic-cards,
+		.button-primary svg,
+		.button-primary br,
+		.wp-block-smd-block-next-prev,
+		.wp-block-nasa-blocks-credits-and-details .grid-col-12:has(.social-icons) {
+			display: none !important;
+		}
+		"""
+
 	private static let feedSpecificCSSByFeedURL = [
 		"https://reactormag.com/feed/": reactorAdditionalCSS
+	]
+
+	// Subdomains match too.
+	private static let feedSpecificCSSByFeedDomain = [
+		"nasa.gov": nasaAdditionalCSS
 	]
 
 	static func feedSpecificCSS(feedURL: String?) -> String? {
 		guard let feedURL else {
 			return nil
 		}
-		return feedSpecificCSSByFeedURL[feedURL]
+		if let css = feedSpecificCSSByFeedURL[feedURL] {
+			return css
+		}
+		return feedSpecificCSSByFeedDomain.first { SpecialCase.urlStringMatchesDomain(feedURL, [$0.key]) }?.value
 	}
 
 	static func filterHTMLIfNeeded(baseURL: String, html: String) -> String {
@@ -314,9 +340,14 @@ struct ArticleRenderingSpecialCases {
 	}
 
 	// The content between a real <body …> tag and </body> (or the end of the string).
-	// Returns nil when there's no body tag.
+	// Returns nil when there's no body tag, or when content comes before it — NASA’s feeds
+	// embed whole documents partway through an article, and the article is everything around them.
+	// <https://github.com/Ranchero-Software/NetNewsWire/issues/5640>
 	private static func bodyFragment(_ html: String) -> String? {
 		guard let bodyOpen = rangeOfTag("<body", in: html, startingAt: html.startIndex) else {
+			return nil
+		}
+		guard removingDocumentWrapper(String(html[..<bodyOpen.lowerBound])).allSatisfy(\.isWhitespace) else {
 			return nil
 		}
 		guard let tagClose = html.range(of: ">", options: [], range: bodyOpen.upperBound..<html.endIndex) else {
@@ -327,29 +358,26 @@ struct ArticleRenderingSpecialCases {
 		return String(html[contentStart..<contentEnd])
 	}
 
-	// A document with <html>/<head> but no <body> tag: remove the wrapper markup, keep the rest.
+	// Remove every doctype, head block, and html and body tag, and keep the rest.
 	private static func removingDocumentWrapper(_ html: String) -> String {
 		var s = html
 
-		if let doctype = s.range(of: "<!doctype", options: .caseInsensitive),
-		   let closeBracket = s.range(of: ">", options: [], range: doctype.lowerBound..<s.endIndex) {
+		while let doctype = s.range(of: "<!doctype", options: .caseInsensitive),
+			  let closeBracket = s.range(of: ">", options: [], range: doctype.upperBound..<s.endIndex) {
 			s.removeSubrange(doctype.lowerBound..<closeBracket.upperBound)
 		}
 
-		if let headOpen = rangeOfTag("<head", in: s, startingAt: s.startIndex),
-		   let headClose = rangeOfTag("</head", in: s, startingAt: headOpen.upperBound),
-		   let closeBracket = s.range(of: ">", options: [], range: headClose.lowerBound..<s.endIndex) {
+		while let headOpen = rangeOfTag("<head", in: s, startingAt: s.startIndex),
+			  let headClose = rangeOfTag("</head", in: s, startingAt: headOpen.upperBound),
+			  let closeBracket = s.range(of: ">", options: [], range: headClose.upperBound..<s.endIndex) {
 			s.removeSubrange(headOpen.lowerBound..<closeBracket.upperBound)
 		}
 
-		if let htmlOpen = rangeOfTag("<html", in: s, startingAt: s.startIndex),
-		   let closeBracket = s.range(of: ">", options: [], range: htmlOpen.lowerBound..<s.endIndex) {
-			s.removeSubrange(htmlOpen.lowerBound..<closeBracket.upperBound)
-		}
-
-		if let htmlClose = rangeOfTag("</html", in: s, startingAt: s.startIndex),
-		   let closeBracket = s.range(of: ">", options: [], range: htmlClose.lowerBound..<s.endIndex) {
-			s.removeSubrange(htmlClose.lowerBound..<closeBracket.upperBound)
+		for tag in ["<html", "</html", "<body", "</body"] {
+			while let tagOpen = rangeOfTag(tag, in: s, startingAt: s.startIndex),
+				  let closeBracket = s.range(of: ">", options: [], range: tagOpen.upperBound..<s.endIndex) {
+				s.removeSubrange(tagOpen.lowerBound..<closeBracket.upperBound)
+			}
 		}
 
 		return s

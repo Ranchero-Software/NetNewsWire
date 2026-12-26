@@ -56,9 +56,13 @@ function stripStyles() {
 	// Removing "background" and "font" will also remove properties that would be reflected in them, e.g., "background-color" and "font-family"
 	// The stylesheet forces images to height: auto, so an author aspect-ratio box can't be filled by its image — content after the box overlaps the overflowing image.
 	// Iframes keep their aspect-ratio: without it an iframe with no pixel height collapses to the default 150px.
+	// An image's transform, such as a scale meant for a cropping frame in the site's stylesheet, makes it spill over neighboring content.
 	document.getElementsByTagName("body")[0].querySelectorAll("[style]").forEach(element => {
 		const isIframe = element.tagName === "IFRAME";
 		stripStylesFromElement(element, isIframe ? ["color", "background", "font", "max-width", "max-height", "position"] : ["color", "background", "font", "max-width", "max-height", "position", "aspect-ratio"]);
+		if (element.tagName === "IMG") {
+			stripStylesFromElement(element, ["transform"]);
+		}
 	});
 }
 

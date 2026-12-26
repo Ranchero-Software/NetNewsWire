@@ -14,6 +14,18 @@ html {
 	position: relative;
 }
 
+/* Keep inline SVGs with large width and height attributes inside the column. */
+
+.articleBody svg,
+.article-body svg {
+	max-width: 100%;
+}
+
+.articleBody svg[width],
+.article-body svg[width] {
+	height: auto;
+}
+
 /* No gap for an empty title: untitled articles, and feeds whose content includes the title. */
 
 .articleTitle:has(a:empty) {
@@ -140,6 +152,9 @@ a[href*="tumblr.com/share?"],
 a[href*="linkedin.com/shareArticle?"],
 a[href*="facebook.com/share.php?"],
 a[href*="http://twitter.com/home?"],
+a[href*="twitter.com/intent/"],
+a[href*="//x.com/intent/"],
+a[href*="facebook.com/sharer"],
 a[href*="addtoany.com/share_save"] {
 	display: none !important;
 }
@@ -155,7 +170,8 @@ img[src*="/img/social/"] {
 	display: none !important;
 }
 
-.social_items {
+.social_items,
+.social-icons {
 	display: none !important;
 }
 
