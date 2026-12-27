@@ -1160,7 +1160,18 @@ private extension MainTimelineViewController {
 			filterButton.tintColor = .label
 			filterButton.accLabelText = place.localizedHideCommand
 		}
+		filterButton.menu = hideReadArticlesMenu()
 		navigationItem.rightBarButtonItem = filterButton
+	}
+
+	/// Shown when long-pressing the filter button.
+	func hideReadArticlesMenu() -> UIMenu {
+		let actions = HideReadArticlesPlace.allCases.map { place in
+			UIAction(title: place.localizedName, state: AppDefaults.hidesReadArticles(in: place) ? .on : .off) { _ in
+				AppDefaults.toggleHidesReadArticles(in: place)
+			}
+		}
+		return UIMenu(title: HideReadArticlesPlace.localizedListTitle, children: actions)
 	}
 
 	func resetUI(resetScroll: Bool) {

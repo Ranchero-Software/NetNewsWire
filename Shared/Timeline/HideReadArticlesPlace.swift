@@ -34,6 +34,24 @@ enum HideReadArticlesPlace: String, CaseIterable {
 		}
 	}
 
+	/// Title for the list of places.
+	static var localizedListTitle: String {
+		NSLocalizedString("Hide Read Articles In", comment: "Hide Read Articles In")
+	}
+
+	var localizedName: String {
+		switch self {
+		case .today:
+			NSLocalizedString("Today", comment: "Today pseudo-feed title")
+		case .starred:
+			NSLocalizedString("Starred", comment: "Starred")
+		case .feeds:
+			NSLocalizedString("Feeds", comment: "Feeds")
+		case .folders:
+			NSLocalizedString("Folders", comment: "Folders")
+		}
+	}
+
 	var localizedHideCommand: String {
 		switch self {
 		case .today:

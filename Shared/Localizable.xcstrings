@@ -646,6 +646,9 @@
     "Hide Read Articles" : {
       "comment" : "Command"
     },
+    "Hide Read Articles In" : {
+      "comment" : "Hide Read Articles In"
+    },
     "Hide Read Articles in Feeds" : {
       "comment" : "Command"
     },
