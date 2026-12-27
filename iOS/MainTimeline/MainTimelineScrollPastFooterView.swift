@@ -35,6 +35,9 @@ final class MainTimelineScrollPastFooterView: UICollectionReusableView {
 private extension MainTimelineScrollPastFooterView {
 
 	func commonInit() {
+		// This covers the button in an empty timeline, so let taps through.
+		isUserInteractionEnabled = false
+
 		// The layout sets this view’s frame, which can briefly differ from the height. This gives way instead of conflicting.
 		heightConstraint.priority = .required - 1
 		heightConstraint.isActive = true

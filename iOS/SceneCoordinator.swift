@@ -282,6 +282,9 @@ struct SidebarItemNode: Hashable, Sendable {
 		}
 	}
 
+	/// False from when the timeline is emptied for a new fetch until that fetch, or a later one, finishes.
+	private(set) var didFetchTimelineArticles = false
+
 	private(set) var articles = ArticleArray() {
 		didSet {
 			articleDictionaryNeedsUpdate = true
@@ -1378,6 +1381,7 @@ struct SidebarItemNode: Hashable, Sendable {
 			emptyTheTimeline()
 			timelineFeed = oldTimelineFeed
 			mainTimelineViewController?.reinitializeArticles(resetScroll: true)
+			didFetchTimelineArticles = true
 			replaceArticles(with: savedSearchArticles!, animated: true)
 		} else {
 			setTimelineFeed(nil, animated: true)
@@ -2702,6 +2706,7 @@ private extension SceneCoordinator {
 		// Example: we have the Today feed selected, and the calendar day just changed.
 		cancelPendingAsyncFetches()
 		if emptyFirst {
+			didFetchTimelineArticles = false
 			emptyTheTimeline()
 		} else if keepingCurrentArticle, let article = currentArticle, let account = article.account {
 			// The read filter would otherwise drop the article that’s showing.
@@ -2738,6 +2743,7 @@ private extension SceneCoordinator {
 			guard !operation.isCanceled, let strongSelf = self, operation.id == strongSelf.fetchSerialNumber else {
 				return
 			}
+			strongSelf.didFetchTimelineArticles = true
 			completion(articles)
 		}
 

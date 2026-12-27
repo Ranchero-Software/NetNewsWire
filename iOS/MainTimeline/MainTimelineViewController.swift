@@ -906,6 +906,8 @@ private extension MainTimelineViewController {
 		var config = UICollectionLayoutListConfiguration(appearance: .plain)
 		config.headerMode = .none
 		config.footerMode = .supplementary
+		// An opaque section background would cover the collection view’s backgroundView.
+		config.backgroundColor = .clear
 		// System separators between rows, none above the first row or below the last. Each cell lines its separator up with its text.
 		config.itemSeparatorHandler = { [weak self] indexPath, sectionSeparatorConfiguration in
 			var separatorConfiguration = sectionSeparatorConfiguration
@@ -1174,8 +1176,37 @@ private extension MainTimelineViewController {
 		return UIMenu(title: HideReadArticlesPlace.localizedListTitle, children: actions)
 	}
 
+	/// Explains a timeline that’s empty because read articles are hidden.
+	func updateNoUnreadArticlesView() {
+		guard let collectionView else {
+			return
+		}
+		guard let coordinator, coordinator.didFetchTimelineArticles, coordinator.articles.isEmpty, isReadArticlesFiltered else {
+			collectionView.backgroundView = nil
+			return
+		}
+
+		var configuration = UIContentUnavailableConfiguration.empty()
+		configuration.text = NSLocalizedString("No Unread Articles", comment: "No Unread Articles")
+		// All Unread never shows read articles, so it has no button.
+		if let place = coordinator.hideReadArticlesPlace {
+			configuration.button = .bordered()
+			configuration.button.title = place.localizedShowCommand
+			configuration.buttonProperties.primaryAction = UIAction { _ in
+				AppDefaults.setHidesReadArticles(false, in: place)
+			}
+		}
+
+		if let noUnreadArticlesView = collectionView.backgroundView as? UIContentUnavailableView {
+			noUnreadArticlesView.configuration = configuration
+		} else {
+			collectionView.backgroundView = UIContentUnavailableView(configuration: configuration)
+		}
+	}
+
 	func resetUI(resetScroll: Bool) {
 		updateFilterButton()
+		updateNoUnreadArticlesView()
 
 		collectionView?.selectItem(at: nil, animated: false, scrollPosition: .top)
 
@@ -1224,6 +1255,8 @@ private extension MainTimelineViewController {
 		guard let dataSource else {
 			return
 		}
+
+		updateNoUnreadArticlesView()
 
 		var snapshot = NSDiffableDataSourceSnapshot<Int, Article>()
 		snapshot.appendSections([0])
