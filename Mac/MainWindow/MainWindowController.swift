@@ -1485,9 +1485,10 @@ private extension MainWindowController {
 			} else {
 				button.toolTip = NSLocalizedString("Hide Read Articles", comment: "Command")
 			}
-			button.image = isReadFiltered ? Assets.Images.filterActive : Assets.Images.filterInactive
-			button.textOnlyLabel = isReadFiltered ? MainWindowToolbarItem.readArticlesFilterOnLabel : MainWindowToolbarItem.readArticlesFilterOffLabel
-			button.isToggledOn = isReadFiltered
+			let isFilterOn = isReadFiltered || (timelineContainerViewController?.alwaysHidesReadArticles ?? false)
+			button.image = isFilterOn ? Assets.Images.filterActive : Assets.Images.filterInactive
+			button.textOnlyLabel = isFilterOn ? MainWindowToolbarItem.readArticlesFilterOnLabel : MainWindowToolbarItem.readArticlesFilterOffLabel
+			button.isToggledOn = isFilterOn
 		}
 
 		return place != nil

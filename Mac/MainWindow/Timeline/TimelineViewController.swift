@@ -63,6 +63,14 @@ final class TimelineViewController: NSViewController, UndoableCommandRunner, Unr
 		return AppDefaults.hidesReadArticles(in: hideReadArticlesPlace)
 	}
 
+	/// True for All Unread, which has no setting for hiding read articles.
+	var alwaysHidesReadArticles: Bool {
+		guard representedObjects?.count == 1, let sidebarItem = representedObjects?.first as? SidebarItem else {
+			return false
+		}
+		return sidebarItem.defaultReadFilterType == .alwaysRead
+	}
+
 	var isCleanUpAvailable: Bool {
 		// Unstarred articles stay in the Starred feed until Clean Up.
 		if representedObjectsIsStarredFeed() && articles.anyArticleIsUnstarred() {
@@ -71,7 +79,7 @@ final class TimelineViewController: NSViewController, UndoableCommandRunner, Unr
 
 		let isEligibleForCleanUp: Bool?
 
-		if representedObjects?.count == 1, let timelineFeed = representedObjects?.first as? SidebarItem, timelineFeed.defaultReadFilterType == .alwaysRead {
+		if alwaysHidesReadArticles {
 			isEligibleForCleanUp = true
 		} else {
 			isEligibleForCleanUp = isReadFiltered

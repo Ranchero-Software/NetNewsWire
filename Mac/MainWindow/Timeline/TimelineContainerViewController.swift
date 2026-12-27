@@ -88,6 +88,13 @@ final class TimelineContainerViewController: NSViewController {
 		return regularTimelineViewController.isReadFiltered
 	}
 
+	var alwaysHidesReadArticles: Bool {
+		guard let currentTimelineViewController, mode(for: currentTimelineViewController) == .regular else {
+			return false
+		}
+		return regularTimelineViewController.alwaysHidesReadArticles
+	}
+
 	var isCleanUpAvailable: Bool {
 		guard let currentTimelineViewController = currentTimelineViewController, mode(for: currentTimelineViewController) == .regular else { return false }
 		return regularTimelineViewController.isCleanUpAvailable
