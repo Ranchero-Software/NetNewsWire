@@ -56,7 +56,8 @@ extension MainTimelineCellLayout {
 			return (r, 0)
 		}
 		r.origin = point
-		let sizeInfo = MultilineUILabelSizer.size(for: cellData.title, font: MainTimelineDefaultCellLayout.titleFont, numberOfLines: cellData.numberOfLines, width: Int(textAreaWidth))
+		let numberOfLines = cellData.titleIsFirstSentence ? min(cellData.numberOfLines, MainTimelineCellData.firstSentenceMaximumNumberOfLines) : cellData.numberOfLines
+		let sizeInfo = MultilineUILabelSizer.size(for: cellData.title, font: MainTimelineDefaultCellLayout.titleFont, numberOfLines: numberOfLines, width: Int(textAreaWidth))
 		r.size.width = textAreaWidth
 		r.size.height = sizeInfo.size.height
 		if sizeInfo.numberOfLinesUsed < 1 {
@@ -66,9 +67,8 @@ extension MainTimelineCellLayout {
 	}
 
 	static func rectForSummary(_ cellData: MainTimelineCellData, _ point: CGPoint, _ textAreaWidth: CGFloat, _ linesUsed: Int) -> CGRect {
-		// With full titles, the summary shows only when there’s no title, and gets fewer lines.
-		let numberOfLines = cellData.showsFullTitles ? MainTimelineCellData.fullTitleSummaryOnlyMaximumNumberOfLines : cellData.numberOfLines
-		let linesLeft = numberOfLines - linesUsed
+		// With full titles, the summary shows only when there’s no title.
+		let linesLeft = cellData.numberOfLines - linesUsed
 		var r = CGRect.zero
 		if cellData.summary.isEmpty || linesLeft < 1 || (cellData.showsFullTitles && linesUsed > 0) {
 			return r
