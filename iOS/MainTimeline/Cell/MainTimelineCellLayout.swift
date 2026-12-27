@@ -42,6 +42,12 @@ extension MainTimelineCellLayout {
 		return r
 	}
 
+	static func rect(_ rect: CGRect, verticallyCenteredOn alignmentRect: CGRect) -> CGRect {
+		var r = rect
+		r.origin.y = floor(alignmentRect.midY - (rect.height / 2.0))
+		return r
+	}
+
 	static func rectForIconView(_ point: CGPoint, iconSize: IconSize) -> CGRect {
 		var r = CGRect.zero
 		r.size = iconSize.size
@@ -171,10 +177,17 @@ struct MainTimelineDefaultCellLayout: MainTimelineCellLayout {
 			// Spans the small thumbnail too, which lines up with the title.
 			(feedNameRect, dateRect) = Self.rectsForFeedNameAndDate(cellData, currentPoint, rightEdge - currentPoint.x)
 			currentPoint.y = [feedNameRect, dateRect].maxY() + Self.feedNameAndDateBottomMargin
-			// Centered on the feed name and date line, which is the first line.
-			unreadIndicatorRect.origin.y = floor(dateRect.midY - (unreadIndicatorRect.height / 2.0))
-			starRect.origin.y = floor(dateRect.midY - (starRect.height / 2.0))
 		}
+
+		// Centered on the icon, when shown, or else on the feed name and date line when that’s the first line.
+		if cellData.showIcon {
+			unreadIndicatorRect = Self.rect(unreadIndicatorRect, verticallyCenteredOn: self.iconImageRect)
+			starRect = Self.rect(starRect, verticallyCenteredOn: self.iconImageRect)
+		} else if cellData.feedNameAndDateAboveTitle {
+			unreadIndicatorRect = Self.rect(unreadIndicatorRect, verticallyCenteredOn: dateRect)
+			starRect = Self.rect(starRect, verticallyCenteredOn: dateRect)
+		}
+
 		let titleOriginY = currentPoint.y
 
 		let (titleRect, numberOfLinesForTitle) = Self.rectForTitle(cellData, currentPoint, textAreaWidth)
@@ -257,16 +270,20 @@ struct MainTimelineAccessibilityCellLayout: MainTimelineCellLayout {
 		currentPoint.x = MainTimelineDefaultCellLayout.cellPadding.left + insets.left + MainTimelineDefaultCellLayout.unreadCircleMarginLeft
 		currentPoint.y = MainTimelineDefaultCellLayout.cellPadding.top
 
-		self.unreadIndicatorRect = Self.rectForUnreadIndicator(currentPoint)
-		self.starRect = Self.rectForStar(currentPoint)
+		let unreadIndicatorRect = Self.rectForUnreadIndicator(currentPoint)
+		let starRect = Self.rectForStar(currentPoint)
 
 		currentPoint.x += MainTimelineDefaultCellLayout.unreadCircleDimension + MainTimelineDefaultCellLayout.unreadCircleMarginRight
 
 		if cellData.showIcon {
 			self.iconImageRect = Self.rectForIconView(currentPoint, iconSize: cellData.iconSize)
+			self.unreadIndicatorRect = Self.rect(unreadIndicatorRect, verticallyCenteredOn: self.iconImageRect)
+			self.starRect = Self.rect(starRect, verticallyCenteredOn: self.iconImageRect)
 			currentPoint.y = self.iconImageRect.maxY
 		} else {
 			self.iconImageRect = CGRect.zero
+			self.unreadIndicatorRect = unreadIndicatorRect
+			self.starRect = starRect
 		}
 
 		let textAreaWidth = width - (currentPoint.x + MainTimelineDefaultCellLayout.cellPadding.right + insets.right)
