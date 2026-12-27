@@ -434,11 +434,6 @@
                                     </items>
                                 </menu>
                             </menuItem>
-                            <menuItem title="Clean Up Articles" keyEquivalent="'" id="J5h-uQ-57w">
-                                <connections>
-                                    <action selector="cleanUp:" target="-1" id="eNB-UA-e3a"/>
-                                </connections>
-                            </menuItem>
                             <menuItem title="Hide Read Articles In" id="hRa-mi-000">
                                 <modifierMask key="keyEquivalentModifierMask"/>
                                 <menu key="submenu" title="Hide Read Articles In" id="hRa-mn-000">
@@ -472,6 +467,11 @@
                                         <outlet property="delegate" destination="Voe-Tx-rLC" id="hRa-dl-005"/>
                                     </connections>
                                 </menu>
+                            </menuItem>
+                            <menuItem title="Clean Up Articles" keyEquivalent="'" id="J5h-uQ-57w">
+                                <connections>
+                                    <action selector="cleanUp:" target="-1" id="eNB-UA-e3a"/>
+                                </connections>
                             </menuItem>
                             <menuItem title="Use Column Layout" id="ucL-ay-0ut">
                                 <modifierMask key="keyEquivalentModifierMask"/>
