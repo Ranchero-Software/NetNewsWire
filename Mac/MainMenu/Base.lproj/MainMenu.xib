@@ -16,6 +16,7 @@
             <connections>
                 <outlet property="checkForUpdatesMenuItem" destination="1nF-7O-aKU" id="JmT-jc-DJ8"/>
                 <outlet property="debugMenuItem" destination="UqE-mp-gtV" id="OnR-lr-Zlt"/>
+                <outlet property="hideReadArticlesMenu" destination="hRa-mn-000" id="hRa-ol-006"/>
                 <outlet property="shareMenu" destination="shR-sM-nu1" id="shR-oU-tl2"/>
                 <outlet property="shareMenuItem" destination="shR-mI-tm1" id="shR-oU-tl1"/>
                 <outlet property="showStatusBarMenuItem" destination="stB-ar-mI1" id="stB-ar-oU1"/>
@@ -438,10 +439,39 @@
                                     <action selector="cleanUp:" target="-1" id="eNB-UA-e3a"/>
                                 </connections>
                             </menuItem>
-                            <menuItem title="Hide Read Articles" keyEquivalent="H" id="b10-sA-Yzi">
-                                <connections>
-                                    <action selector="toggleReadArticlesFilter:" target="-1" id="YhV-0F-jrM"/>
-                                </connections>
+                            <menuItem title="Hide Read Articles In" id="hRa-mi-000">
+                                <modifierMask key="keyEquivalentModifierMask"/>
+                                <menu key="submenu" title="Hide Read Articles In" id="hRa-mn-000">
+                                    <items>
+                                        <menuItem title="Today" identifier="hideReadArticlesInToday" id="hRa-to-001">
+                                            <modifierMask key="keyEquivalentModifierMask"/>
+                                            <connections>
+                                                <action selector="toggleHideReadArticlesInPlace:" target="Voe-Tx-rLC" id="hRc-to-001"/>
+                                            </connections>
+                                        </menuItem>
+                                        <menuItem title="Starred" identifier="hideReadArticlesInStarred" id="hRa-st-002">
+                                            <modifierMask key="keyEquivalentModifierMask"/>
+                                            <connections>
+                                                <action selector="toggleHideReadArticlesInPlace:" target="Voe-Tx-rLC" id="hRc-st-002"/>
+                                            </connections>
+                                        </menuItem>
+                                        <menuItem title="Feeds" identifier="hideReadArticlesInFeeds" id="hRa-fe-003">
+                                            <modifierMask key="keyEquivalentModifierMask"/>
+                                            <connections>
+                                                <action selector="toggleHideReadArticlesInPlace:" target="Voe-Tx-rLC" id="hRc-fe-003"/>
+                                            </connections>
+                                        </menuItem>
+                                        <menuItem title="Folders" identifier="hideReadArticlesInFolders" id="hRa-fo-004">
+                                            <modifierMask key="keyEquivalentModifierMask"/>
+                                            <connections>
+                                                <action selector="toggleHideReadArticlesInPlace:" target="Voe-Tx-rLC" id="hRc-fo-004"/>
+                                            </connections>
+                                        </menuItem>
+                                    </items>
+                                    <connections>
+                                        <outlet property="delegate" destination="Voe-Tx-rLC" id="hRa-dl-005"/>
+                                    </connections>
+                                </menu>
                             </menuItem>
                             <menuItem title="Use Column Layout" id="ucL-ay-0ut">
                                 <modifierMask key="keyEquivalentModifierMask"/>

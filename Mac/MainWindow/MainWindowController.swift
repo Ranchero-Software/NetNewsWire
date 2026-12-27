@@ -129,6 +129,7 @@ final class MainWindowController: NSWindowController, NSUserInterfaceValidations
 
 		NotificationCenter.default.addObserver(self, selector: #selector(unreadCountDidChange(_:)), name: .UnreadCountDidChange, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(handleStatusesDidChange(_:)), name: .StatusesDidChange, object: nil)
+		NotificationCenter.default.addObserver(self, selector: #selector(handleHideReadArticlesDidChange(_:)), name: .hideReadArticlesDidChange, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(handleUnreadCountDisplaySettingDidChange(_:)), name: .unreadCountDisplaySettingDidChange, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(displayNameDidChange(_:)), name: .DisplayNameDidChange, object: nil)
 
@@ -145,6 +146,11 @@ final class MainWindowController: NSWindowController, NSUserInterfaceValidations
 
 	func selectedObjectsInSidebar() -> [AnyObject]? {
 		return sidebarViewController?.selectedObjects
+	}
+
+	/// The place that Hide Read Articles applies to now.
+	var hideReadArticlesPlace: HideReadArticlesPlace? {
+		timelineContainerViewController?.hideReadArticlesPlace
 	}
 
 	func selectedContainerInSidebar() -> Container? {
@@ -181,8 +187,7 @@ final class MainWindowController: NSWindowController, NSUserInterfaceValidations
 	}
 
 	func restoreStateFromUserDefaults() {
-		if let data = AppDefaults.secureWindowState,
-		   let state = try? NSKeyedUnarchiver.unarchivedObject(ofClass: MainWindowState.self, from: data) {
+		if let state = MainWindowState.savedInUserDefaults {
 			Self.logger.debug("MainWindowController: restoring state from UserDefaults: \(state)")
 			window?.setFrameUsingName(windowAutosaveName, force: true)
 			restoreState(from: state)
@@ -213,6 +218,10 @@ final class MainWindowController: NSWindowController, NSUserInterfaceValidations
 	/// after that event comes too soon for the Mark Read and Star buttons.
 	@objc func handleStatusesDidChange(_ notification: Notification) {
 		CoalescingQueue.standard.add(self, #selector(makeToolbarValidate))
+	}
+
+	@objc func handleHideReadArticlesDidChange(_ notification: Notification) {
+		makeToolbarValidate()
 	}
 
 	@objc func unreadCountDidChange(_ note: Notification) {
@@ -670,7 +679,10 @@ final class MainWindowController: NSWindowController, NSUserInterfaceValidations
 	}
 
 	@IBAction func toggleReadArticlesFilter(_ sender: Any?) {
-		timelineContainerViewController?.toggleReadFilter()
+		guard let hideReadArticlesPlace else {
+			return
+		}
+		AppDefaults.toggleHidesReadArticles(in: hideReadArticlesPlace)
 	}
 
 	@IBAction func sortArticlesByField(_ sender: NSMenuItem) {
@@ -1464,39 +1476,21 @@ private extension MainWindowController {
 	}
 
 	func validateToggleReadArticles(_ item: NSValidatedUserInterfaceItem) -> Bool {
-		let showCommand = NSLocalizedString("Show Read Articles", comment: "Command")
-		let hideCommand = NSLocalizedString("Hide Read Articles", comment: "Command")
+		let place = hideReadArticlesPlace
+		let isReadFiltered = timelineContainerViewController?.isReadFiltered ?? false
 
-		guard let isReadFiltered = timelineContainerViewController?.isReadFiltered else {
-			(item as? NSMenuItem)?.title = hideCommand
-			if let button = item as? MainWindowToolbarButton {
-				button.toolTip = hideCommand
-				button.image = Assets.Images.filterInactive
-				button.textOnlyLabel = MainWindowToolbarItem.readArticlesFilterOffLabel
-				button.isToggledOn = false
+		if let button = item as? MainWindowToolbarButton {
+			if let place {
+				button.toolTip = isReadFiltered ? place.localizedShowCommand : place.localizedHideCommand
+			} else {
+				button.toolTip = NSLocalizedString("Hide Read Articles", comment: "Command")
 			}
-			return false
+			button.image = isReadFiltered ? Assets.Images.filterActive : Assets.Images.filterInactive
+			button.textOnlyLabel = isReadFiltered ? MainWindowToolbarItem.readArticlesFilterOnLabel : MainWindowToolbarItem.readArticlesFilterOffLabel
+			button.isToggledOn = isReadFiltered
 		}
 
-		if isReadFiltered {
-			(item as? NSMenuItem)?.title = showCommand
-			if let button = item as? MainWindowToolbarButton {
-				button.toolTip = showCommand
-				button.image = Assets.Images.filterActive
-				button.textOnlyLabel = MainWindowToolbarItem.readArticlesFilterOnLabel
-				button.isToggledOn = true
-			}
-		} else {
-			(item as? NSMenuItem)?.title = hideCommand
-			if let button = item as? MainWindowToolbarButton {
-				button.toolTip = hideCommand
-				button.image = Assets.Images.filterInactive
-				button.textOnlyLabel = MainWindowToolbarItem.readArticlesFilterOffLabel
-				button.isToggledOn = false
-			}
-		}
-
-		return true
+		return place != nil
 	}
 
 	// MARK: - Misc.

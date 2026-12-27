@@ -31,6 +31,14 @@ final class MainWindowState: NSObject, NSSecureCoding {
 		self.detailWindowState = detailWindowState
 	}
 
+	/// The state saved the last time the app quit or was deactivated.
+	static var savedInUserDefaults: MainWindowState? {
+		guard let data = AppDefaults.secureWindowState else {
+			return nil
+		}
+		return try? NSKeyedUnarchiver.unarchivedObject(ofClass: MainWindowState.self, from: data)
+	}
+
 	private struct Key {
 		static let isFullScreen = "isFullScreen"
 		static let splitViewWidths = "splitViewWidths"

@@ -65,7 +65,23 @@ final class TimelineContainerViewController: NSViewController {
 		}
 	}
 
+	/// Its saved choices for each sidebar item go back into the window state, whichever timeline is showing.
+	private var legacyReadArticlesFilterState = MainWindowState.savedInUserDefaults?.timelineWindowState {
+		didSet {
+			regularTimelineViewController.legacyReadArticlesFilterState = legacyReadArticlesFilterState
+			searchTimelineViewController.legacyReadArticlesFilterState = legacyReadArticlesFilterState
+		}
+	}
+
 	weak var delegate: TimelineContainerViewControllerDelegate?
+
+	/// Nil when searching, or when the sidebar selection doesn’t have exactly one place.
+	var hideReadArticlesPlace: HideReadArticlesPlace? {
+		guard let currentTimelineViewController, mode(for: currentTimelineViewController) == .regular else {
+			return nil
+		}
+		return regularTimelineViewController.hideReadArticlesPlace
+	}
 
 	var isReadFiltered: Bool? {
 		guard let currentTimelineViewController = currentTimelineViewController, mode(for: currentTimelineViewController) == .regular else { return nil }
@@ -81,6 +97,7 @@ final class TimelineContainerViewController: NSViewController {
 		let viewController = TimelineViewController(delegate: self)
 		viewController.sortParameters = sortParameters
 		viewController.layout = layout
+		viewController.legacyReadArticlesFilterState = legacyReadArticlesFilterState
 		return viewController
 	}()
 	private lazy var searchTimelineViewController: TimelineViewController = {
@@ -88,6 +105,7 @@ final class TimelineContainerViewController: NSViewController {
 		viewController.showsSearchResults = true
 		viewController.sortParameters = sortParameters
 		viewController.layout = layout
+		viewController.legacyReadArticlesFilterState = legacyReadArticlesFilterState
 		return viewController
 	}()
 
@@ -109,6 +127,7 @@ final class TimelineContainerViewController: NSViewController {
 		updateHeaderVisibility()
 
 		NotificationCenter.default.addObserver(self, selector: #selector(handleUserDefaultsDidChange(_:)), name: UserDefaults.didChangeNotification, object: nil)
+		NotificationCenter.default.addObserver(self, selector: #selector(handleHideReadArticlesDidChange(_:)), name: .hideReadArticlesDidChange, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(handleToolbarBackgroundDidChange(_:)), name: .toolbarBackgroundDidChange, object: nil)
     }
 
@@ -122,6 +141,10 @@ final class TimelineContainerViewController: NSViewController {
 
 	private func userDefaultsDidChange() {
 		layout = AppDefaults.timelineLayout
+	}
+
+	@objc func handleHideReadArticlesDidChange(_ notification: Notification) {
+		updateReadFilterButton()
 	}
 
 	@objc func handleToolbarBackgroundDidChange(_ notification: Notification) {
@@ -180,11 +203,6 @@ final class TimelineContainerViewController: NSViewController {
 		regularTimelineViewController.cleanUp()
 	}
 
-	func toggleReadFilter() {
-		regularTimelineViewController.toggleReadFilter()
-		updateReadFilterButton()
-	}
-
 	// MARK: State Restoration
 
 	func restoreState(from state: TimelineWindowState?) {
@@ -193,6 +211,10 @@ final class TimelineContainerViewController: NSViewController {
 		// Sort first so the restored selection lands in the right row.
 		if let savedSortParameters = state.sortParameters {
 			sortParameters = savedSortParameters
+		}
+		// Keep the current choices when a window was saved without any.
+		if !state.readArticlesFilterStateKeys.isEmpty {
+			legacyReadArticlesFilterState = state
 		}
 		regularTimelineViewController.restoreState(from: state)
 		updateReadFilterButton()

@@ -649,6 +649,18 @@
     "Hide Read Articles" : {
       "comment" : "Command"
     },
+    "Hide Read Articles in Feeds" : {
+      "comment" : "Command"
+    },
+    "Hide Read Articles in Folders" : {
+      "comment" : "Command"
+    },
+    "Hide Read Articles in Starred" : {
+      "comment" : "Command"
+    },
+    "Hide Read Articles in Today" : {
+      "comment" : "Command"
+    },
     "Hide Read Feeds" : {
       "comment" : "Command"
     },
@@ -1205,7 +1217,16 @@
     "Show Previews in Context Menus" : {
       "comment" : "Show Previews in Context Menus"
     },
-    "Show Read Articles" : {
+    "Show Read Articles in Feeds" : {
+      "comment" : "Command"
+    },
+    "Show Read Articles in Folders" : {
+      "comment" : "Command"
+    },
+    "Show Read Articles in Starred" : {
+      "comment" : "Command"
+    },
+    "Show Read Articles in Today" : {
       "comment" : "Command"
     },
     "Show Read Feeds" : {

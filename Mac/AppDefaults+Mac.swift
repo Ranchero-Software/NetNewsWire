@@ -68,6 +68,7 @@ extension AppDefaults.Key {
 	static let selectionColor = "selectionColor"
 	static let timelineUnreadIndicator = "timelineUnreadIndicator"
 	static let didConvertNSToolbarConfiguration = "didConvertNSToolbarConfiguration"
+	static let didMigrateHideReadArticles = "didMigrateHideReadArticles"
 
 	// Hidden prefs
 	static let showDebugMenu = "ShowDebugMenu"
@@ -376,6 +377,15 @@ extension AppDefaults {
 		}
 		set {
 			UserDefaults.standard.set(newValue, forKey: Key.didConvertNSToolbarConfiguration)
+		}
+	}
+
+	static var didMigrateHideReadArticles: Bool {
+		get {
+			UserDefaults.standard.bool(forKey: Key.didMigrateHideReadArticles)
+		}
+		set {
+			UserDefaults.standard.set(newValue, forKey: Key.didMigrateHideReadArticles)
 		}
 	}
 

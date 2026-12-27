@@ -121,7 +121,7 @@ final class MainWindowToolbarView: NSView, NSMenuItemValidation {
 	private let refreshButton = makeButton(MainWindowToolbarItem.refresh.image, #selector(AppDelegate.refreshAll(_:)), MainWindowToolbarItem.refresh.title)
 	private let addMenuButton = makeMenuButton(MainWindowToolbarItem.add.image, MainWindowToolbarItem.add.title)
 	private let markAllAsReadButton = makeButton(MainWindowToolbarItem.markAllAsRead.image, #selector(MainWindowController.markAllAsRead(_:)), MainWindowToolbarItem.markAllAsRead.title)
-	private let readArticlesFilterButton = makeButton(MainWindowToolbarItem.readArticlesFilter.image, #selector(MainWindowController.toggleReadArticlesFilter(_:)), MainWindowToolbarItem.readArticlesFilter.title)
+	private let readArticlesFilterButton = makeReadArticlesFilterButton()
 	private let cleanUpButton = makeButton(MainWindowToolbarItem.cleanUp.image, #selector(MainWindowController.cleanUp(_:)), MainWindowToolbarItem.cleanUp.title)
 	private let markReadButton = makeButton(MainWindowToolbarItem.markRead.image, #selector(MainWindowController.toggleRead(_:)), MainWindowToolbarItem.markRead.title)
 	private let starButton = makeButton(MainWindowToolbarItem.star.image, #selector(MainWindowController.toggleStarred(_:)), MainWindowToolbarItem.star.title)
@@ -550,6 +550,16 @@ private extension MainWindowToolbarView {
 	static func makeButton(_ image: NSImage, _ action: Selector, _ title: String) -> MainWindowToolbarButton {
 		let button = MainWindowToolbarButton(image: image, target: nil, action: action)
 		configureButton(button, title: title)
+		return button
+	}
+
+	/// Click to toggle the current place. Hold for the Hide Read Articles In menu.
+	static func makeReadArticlesFilterButton() -> MainWindowToolbarHoldMenuButton {
+		let button = MainWindowToolbarHoldMenuButton(image: MainWindowToolbarItem.readArticlesFilter.image, target: nil, action: #selector(MainWindowController.toggleReadArticlesFilter(_:)))
+		button.makeHoldMenu = {
+			appDelegate.makeHideReadArticlesMenu()
+		}
+		configureButton(button, title: MainWindowToolbarItem.readArticlesFilter.title)
 		return button
 	}
 

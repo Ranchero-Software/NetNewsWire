@@ -337,18 +337,6 @@
         }
       }
     },
-    "b10-sA-Yzi.title" : {
-      "comment" : "Class = \"NSMenuItem\"; title = \"Hide Read Articles\"; ObjectID = \"b10-sA-Yzi\";",
-      "extractionState" : "extracted_with_value",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Hide Read Articles"
-          }
-        }
-      }
-    },
     "bib-Uj-vzu.title" : {
       "comment" : "Class = \"NSMenu\"; title = \"File\"; ObjectID = \"bib-Uj-vzu\";",
       "extractionState" : "extracted_with_value",
@@ -717,6 +705,78 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Smart Quotes"
+          }
+        }
+      }
+    },
+    "hRa-fe-003.title" : {
+      "comment" : "Class = \"NSMenuItem\"; title = \"Feeds\"; ObjectID = \"hRa-fe-003\";",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Feeds"
+          }
+        }
+      }
+    },
+    "hRa-fo-004.title" : {
+      "comment" : "Class = \"NSMenuItem\"; title = \"Folders\"; ObjectID = \"hRa-fo-004\";",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Folders"
+          }
+        }
+      }
+    },
+    "hRa-mi-000.title" : {
+      "comment" : "Class = \"NSMenuItem\"; title = \"Hide Read Articles In\"; ObjectID = \"hRa-mi-000\";",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Hide Read Articles In"
+          }
+        }
+      }
+    },
+    "hRa-mn-000.title" : {
+      "comment" : "Class = \"NSMenu\"; title = \"Hide Read Articles In\"; ObjectID = \"hRa-mn-000\";",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Hide Read Articles In"
+          }
+        }
+      }
+    },
+    "hRa-st-002.title" : {
+      "comment" : "Class = \"NSMenuItem\"; title = \"Starred\"; ObjectID = \"hRa-st-002\";",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Starred"
+          }
+        }
+      }
+    },
+    "hRa-to-001.title" : {
+      "comment" : "Class = \"NSMenuItem\"; title = \"Today\"; ObjectID = \"hRa-to-001\";",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Today"
           }
         }
       }

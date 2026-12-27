@@ -41,6 +41,10 @@ enum AppDefaults {
 		static let timelineFadeReadArticles = "timelineFadeReadArticles"
 		static let timelineFeedNameAndDateAboveTitle = "timelineFeedNameAndDateAboveTitle"
 		static let timelineKeepSelectedArticles = "timelineKeepSelectedArticles"
+		static let hideReadArticlesInToday = "hideReadArticlesInToday"
+		static let hideReadArticlesInStarred = "hideReadArticlesInStarred"
+		static let hideReadArticlesInFeeds = "hideReadArticlesInFeeds"
+		static let hideReadArticlesInFolders = "hideReadArticlesInFolders"
 	}
 
 	/// Registered by both platforms. Each platform’s registerDefaults adds its own.
@@ -64,7 +68,11 @@ enum AppDefaults {
 			Key.timelineShowFullTitles: false,
 			Key.timelineFadeReadArticles: false,
 			Key.timelineFeedNameAndDateAboveTitle: true,
-			Key.timelineKeepSelectedArticles: true
+			Key.timelineKeepSelectedArticles: true,
+			Key.hideReadArticlesInToday: false,
+			Key.hideReadArticlesInStarred: false,
+			Key.hideReadArticlesInFeeds: false,
+			Key.hideReadArticlesInFolders: true
 		]
 	}
 
@@ -312,6 +320,80 @@ enum AppDefaults {
 			UserDefaults.standard.set(newValue, forKey: Key.timelineFeedNameAndDateAboveTitle)
 			NotificationCenter.default.post(name: .timelineFeedNameAndDateAboveTitleDidChange, object: nil)
 		}
+	}
+
+	static var hideReadArticlesInToday: Bool {
+		get {
+			UserDefaults.standard.bool(forKey: Key.hideReadArticlesInToday)
+		}
+		set {
+			UserDefaults.standard.set(newValue, forKey: Key.hideReadArticlesInToday)
+			NotificationCenter.default.post(name: .hideReadArticlesDidChange, object: nil)
+		}
+	}
+
+	static var hideReadArticlesInStarred: Bool {
+		get {
+			UserDefaults.standard.bool(forKey: Key.hideReadArticlesInStarred)
+		}
+		set {
+			UserDefaults.standard.set(newValue, forKey: Key.hideReadArticlesInStarred)
+			NotificationCenter.default.post(name: .hideReadArticlesDidChange, object: nil)
+		}
+	}
+
+	static var hideReadArticlesInFeeds: Bool {
+		get {
+			UserDefaults.standard.bool(forKey: Key.hideReadArticlesInFeeds)
+		}
+		set {
+			UserDefaults.standard.set(newValue, forKey: Key.hideReadArticlesInFeeds)
+			NotificationCenter.default.post(name: .hideReadArticlesDidChange, object: nil)
+		}
+	}
+
+	static var hideReadArticlesInFolders: Bool {
+		get {
+			UserDefaults.standard.bool(forKey: Key.hideReadArticlesInFolders)
+		}
+		set {
+			UserDefaults.standard.set(newValue, forKey: Key.hideReadArticlesInFolders)
+			NotificationCenter.default.post(name: .hideReadArticlesDidChange, object: nil)
+		}
+	}
+
+	static func hidesReadArticles(in place: HideReadArticlesPlace) -> Bool {
+		switch place {
+		case .today:
+			hideReadArticlesInToday
+		case .starred:
+			hideReadArticlesInStarred
+		case .feeds:
+			hideReadArticlesInFeeds
+		case .folders:
+			hideReadArticlesInFolders
+		}
+	}
+
+	static func setHidesReadArticles(_ hidesReadArticles: Bool, in place: HideReadArticlesPlace) {
+		switch place {
+		case .today:
+			hideReadArticlesInToday = hidesReadArticles
+		case .starred:
+			hideReadArticlesInStarred = hidesReadArticles
+		case .feeds:
+			hideReadArticlesInFeeds = hidesReadArticles
+		case .folders:
+			hideReadArticlesInFolders = hidesReadArticles
+		}
+	}
+
+	static func toggleHidesReadArticles(in place: HideReadArticlesPlace) {
+		setHidesReadArticles(!hidesReadArticles(in: place), in: place)
+	}
+
+	static var placesHidingReadArticles: Set<HideReadArticlesPlace> {
+		Set(HideReadArticlesPlace.allCases.filter { hidesReadArticles(in: $0) })
 	}
 
 	/// Selected articles stay in the timeline when filtering would remove them.

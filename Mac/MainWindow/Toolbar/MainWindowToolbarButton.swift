@@ -26,6 +26,8 @@ class MainWindowToolbarButton: NSButton, NSValidatedUserInterfaceItem {
 	static let smallLabelSpacing: CGFloat = 6
 	/// A button’s height in Icon and Text.
 	static let iconAndTextHeight = imageCanvasSize.height + smallLabelSpacing + smallLabelHeight
+	/// Space between the button’s bottom and the top of a menu it shows.
+	private static let menuOffset: CGFloat = 4
 
 	/// The light and dark color choices. Always applied, even when unchanged, since the tint starts out unset.
 	var colorPair = ToolbarButtonColorPair(light: .blackOrWhite, dark: .blackOrWhite) {
@@ -201,6 +203,16 @@ class MainWindowToolbarButton: NSButton, NSValidatedUserInterfaceItem {
 		updateTintColor()
 	}
 
+	/// Shows the menu below the button, highlighting the button until the menu closes.
+	func popUpMenu(_ menu: NSMenu) {
+		let menuY = isFlipped ? bounds.maxY + Self.menuOffset : bounds.minY - Self.menuOffset
+		// The app’s appearance, even when the button is over a dark sidebar.
+		menu.appearance = NSApp.effectiveAppearance
+		highlight(true)
+		menu.popUp(positioning: nil, at: NSPoint(x: bounds.minX, y: menuY), in: self)
+		highlight(false)
+	}
+
 	/// Returns `image`, with `configuration` applied if it’s a symbol, drawn on a template image with its alignment rect centered.
 	/// The canvas is `canvasSize`, or larger where the image is larger, so an image is never clipped.
 	static func alignedImage(_ image: NSImage, configuration: NSImage.SymbolConfiguration = symbolConfiguration, canvasSize minimumCanvasSize: NSSize = imageCanvasSize) -> NSImage {
@@ -306,9 +318,6 @@ final class MainWindowToolbarMenuButton: MainWindowToolbarButton {
 	/// Makes the menu each time it’s shown, in place of `pullDownMenu`.
 	var makePullDownMenu: (@MainActor () -> NSMenu?)?
 
-	// Space between the button’s bottom and the menu’s top.
-	private static let menuOffset: CGFloat = 4
-
 	override func mouseDown(with event: NSEvent) {
 		showMenu()
 	}
@@ -327,11 +336,68 @@ final class MainWindowToolbarMenuButton: MainWindowToolbarButton {
 		guard isEnabled, let pullDownMenu = makePullDownMenu?() ?? pullDownMenu else {
 			return
 		}
-		let menuY = isFlipped ? bounds.maxY + Self.menuOffset : bounds.minY - Self.menuOffset
-		// The app’s appearance, even when the button is over a dark sidebar.
-		pullDownMenu.appearance = NSApp.effectiveAppearance
+		popUpMenu(pullDownMenu)
+	}
+}
+
+/// A toolbar button that does its action when clicked and shows a menu when held down.
+final class MainWindowToolbarHoldMenuButton: MainWindowToolbarButton {
+
+	/// Makes the menu each time it’s shown.
+	var makeHoldMenu: (@MainActor () -> NSMenu?)?
+
+	private static let holdDuration: TimeInterval = 0.4
+
+	override var mouseDownCanMoveWindow: Bool {
+		false
+	}
+
+	override func mouseDown(with event: NSEvent) {
+		guard isEnabled, let window else {
+			return
+		}
+
+		var isInside = true
+		var expirationDate = Date(timeIntervalSinceNow: Self.holdDuration)
 		highlight(true)
-		pullDownMenu.popUp(positioning: nil, at: NSPoint(x: bounds.minX, y: menuY), in: self)
-		highlight(false)
+		defer {
+			highlight(false)
+		}
+
+		while true {
+			guard let nextEvent = window.nextEvent(matching: [.leftMouseUp, .leftMouseDragged], until: expirationDate, inMode: .eventTracking, dequeue: true) else {
+				if isInside {
+					showHoldMenu()
+					return
+				}
+				// Dragged off the button: wait for mouse up.
+				expirationDate = .distantFuture
+				continue
+			}
+
+			isInside = bounds.contains(convert(nextEvent.locationInWindow, from: nil))
+			highlight(isInside)
+			if nextEvent.type == .leftMouseUp {
+				if isInside {
+					sendAction(action, to: target)
+				}
+				return
+			}
+		}
+	}
+
+	override func accessibilityPerformShowMenu() -> Bool {
+		guard isEnabled else {
+			return false
+		}
+		showHoldMenu()
+		return true
+	}
+
+	private func showHoldMenu() {
+		guard let menu = makeHoldMenu?() else {
+			return
+		}
+		popUpMenu(menu)
 	}
 }

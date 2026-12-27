@@ -1,0 +1,82 @@
+//
+//  HideReadArticlesPlace.swift
+//  NetNewsWire
+//
+//  Created by Brent Simmons on 12/26/26.
+//
+
+import Foundation
+import Account
+
+/// A kind of sidebar item with its own Hide Read Articles setting.
+/// Raw values are the identifiers of the Hide Read Articles In menu’s items.
+enum HideReadArticlesPlace: String, CaseIterable {
+	case today = "hideReadArticlesInToday"
+	case starred = "hideReadArticlesInStarred"
+	case feeds = "hideReadArticlesInFeeds"
+	case folders = "hideReadArticlesInFolders"
+
+	/// Nil for All Unread and search feeds, which don’t have the setting.
+	@MainActor init?(sidebarItemID: SidebarItemIdentifier) {
+		switch sidebarItemID {
+		case .smartFeed:
+			if sidebarItemID == TodayFeedDelegate().sidebarItemID {
+				self = .today
+			} else if sidebarItemID == StarredFeedDelegate().sidebarItemID {
+				self = .starred
+			} else {
+				return nil
+			}
+		case .feed:
+			self = .feeds
+		case .folder:
+			self = .folders
+		}
+	}
+
+	var localizedHideCommand: String {
+		switch self {
+		case .today:
+			NSLocalizedString("Hide Read Articles in Today", comment: "Command")
+		case .starred:
+			NSLocalizedString("Hide Read Articles in Starred", comment: "Command")
+		case .feeds:
+			NSLocalizedString("Hide Read Articles in Feeds", comment: "Command")
+		case .folders:
+			NSLocalizedString("Hide Read Articles in Folders", comment: "Command")
+		}
+	}
+
+	var localizedShowCommand: String {
+		switch self {
+		case .today:
+			NSLocalizedString("Show Read Articles in Today", comment: "Command")
+		case .starred:
+			NSLocalizedString("Show Read Articles in Starred", comment: "Command")
+		case .feeds:
+			NSLocalizedString("Show Read Articles in Feeds", comment: "Command")
+		case .folders:
+			NSLocalizedString("Show Read Articles in Folders", comment: "Command")
+		}
+	}
+}
+
+@MainActor extension SidebarItem {
+
+	var hideReadArticlesPlace: HideReadArticlesPlace? {
+		guard let sidebarItemID else {
+			return nil
+		}
+		return HideReadArticlesPlace(sidebarItemID: sidebarItemID)
+	}
+
+	func hidesReadArticles(placesHidingReadArticles: Set<HideReadArticlesPlace>) -> Bool {
+		if defaultReadFilterType == .alwaysRead {
+			return true
+		}
+		guard let hideReadArticlesPlace else {
+			return false
+		}
+		return placesHidingReadArticles.contains(hideReadArticlesPlace)
+	}
+}

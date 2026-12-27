@@ -29,17 +29,17 @@ typealias FetchRequestOperationResultBlock = (Set<Article>, FetchRequestOperatio
 @MainActor final class FetchRequestOperation {
 
 	let id: Int
-	let readFilterEnabledTable: [SidebarItemIdentifier: Bool]
+	let placesHidingReadArticles: Set<HideReadArticlesPlace>
 	let resultBlock: FetchRequestOperationResultBlock
 	var isCanceled = false
 	var isFinished = false
 	private let fetchers: [ArticleFetcher]
 	private let findsThumbnailURLs: Bool
 
-	init(id: Int, readFilterEnabledTable: [SidebarItemIdentifier: Bool], fetchers: [ArticleFetcher], findsThumbnailURLs: Bool, resultBlock: @escaping FetchRequestOperationResultBlock) {
+	init(id: Int, placesHidingReadArticles: Set<HideReadArticlesPlace>, fetchers: [ArticleFetcher], findsThumbnailURLs: Bool, resultBlock: @escaping FetchRequestOperationResultBlock) {
 		precondition(Thread.isMainThread)
 		self.id = id
-		self.readFilterEnabledTable = readFilterEnabledTable
+		self.placesHidingReadArticles = placesHidingReadArticles
 		self.fetchers = fetchers
 		self.findsThumbnailURLs = findsThumbnailURLs
 		self.resultBlock = resultBlock
@@ -105,7 +105,7 @@ typealias FetchRequestOperationResultBlock = (Set<Article>, FetchRequestOperatio
 			for fetcher in fetchers {
 				let articles: Set<Article>
 
-				if (fetcher as? SidebarItem)?.readFiltered(readFilterEnabledTable: readFilterEnabledTable) ?? true {
+				if (fetcher as? SidebarItem)?.hidesReadArticles(placesHidingReadArticles: placesHidingReadArticles) ?? true {
 					articles = await fetcher.fetchUnreadArticlesAsync()
 				} else {
 					articles = await fetcher.fetchArticlesAsync()

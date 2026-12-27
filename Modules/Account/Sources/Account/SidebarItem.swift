@@ -19,18 +19,3 @@ nonisolated public enum ReadFilterType: Sendable {
 	@MainActor var account: Account? { get }
 	@MainActor var defaultReadFilterType: ReadFilterType { get }
 }
-
-@MainActor public extension SidebarItem {
-
-	func readFiltered(readFilterEnabledTable: [SidebarItemIdentifier: Bool]) -> Bool {
-		guard defaultReadFilterType != .alwaysRead else {
-			return true
-		}
-		if let sidebarItemID, let readFilterEnabled = readFilterEnabledTable[sidebarItemID] {
-			return readFilterEnabled
-		} else {
-			return defaultReadFilterType == .read
-		}
-
-	}
-}

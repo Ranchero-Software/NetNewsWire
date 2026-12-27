@@ -25,5 +25,6 @@ extension Notification.Name {
 	static let timelineShowFullTitlesDidChange = Notification.Name("TimelineShowFullTitlesDidChangeNotification")
 	static let timelineFadeReadArticlesDidChange = Notification.Name("TimelineFadeReadArticlesDidChangeNotification")
 	static let timelineFeedNameAndDateAboveTitleDidChange = Notification.Name("TimelineFeedNameAndDateAboveTitleDidChangeNotification")
+	static let hideReadArticlesDidChange = Notification.Name("HideReadArticlesDidChangeNotification")
 	static let timelineKeepSelectedArticlesDidChange = Notification.Name("TimelineKeepSelectedArticlesDidChangeNotification")
 }
