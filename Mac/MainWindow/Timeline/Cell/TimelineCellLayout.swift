@@ -132,7 +132,8 @@ import RSCore
 		}
 
 		let attributedTitle = cellData.attributedTitle.applyingBaseFont(appearance.titleFont)
-		let sizeInfo = MultilineTextFieldSizer.size(for: attributedTitle, numberOfLines: appearance.numberOfLines, width: Int(textBoxRect.width))
+		let numberOfLines = cellData.titleIsFirstSentence ? min(appearance.numberOfLines, TimelineCellAppearance.firstSentenceMaximumNumberOfLines) : appearance.numberOfLines
+		let sizeInfo = MultilineTextFieldSizer.size(for: attributedTitle, numberOfLines: numberOfLines, width: Int(textBoxRect.width))
 		r.size.height = sizeInfo.size.height
 		if sizeInfo.numberOfLinesUsed < 1 {
 			r.size.height = 0
@@ -149,7 +150,7 @@ import RSCore
 		r.origin.y = titleRect.maxY
 		let summaryNumberOfLines = appearance.numberOfLines - titleNumberOfLines
 
-		let sizeInfo = MultilineTextFieldSizer.size(for: cellData.text, font: appearance.textOnlyFont, numberOfLines: summaryNumberOfLines, width: Int(textBoxRect.width))
+		let sizeInfo = MultilineTextFieldSizer.size(for: cellData.text, font: appearance.textFont, numberOfLines: summaryNumberOfLines, width: Int(textBoxRect.width))
 		r.size.height = sizeInfo.size.height
 		if sizeInfo.numberOfLinesUsed < 1 {
 			r.size.height = 0
@@ -166,7 +167,7 @@ import RSCore
 			return r
 		}
 
-		let sizeInfo = MultilineTextFieldSizer.size(for: cellData.text, font: appearance.textOnlyFont, numberOfLines: appearance.textOnlyNumberOfLines, width: Int(textBoxRect.width))
+		let sizeInfo = MultilineTextFieldSizer.size(for: cellData.text, font: appearance.textFont, numberOfLines: appearance.numberOfLines, width: Int(textBoxRect.width))
 		r.size.height = sizeInfo.size.height
 		if sizeInfo.numberOfLinesUsed < 1 {
 			r.size.height = 0

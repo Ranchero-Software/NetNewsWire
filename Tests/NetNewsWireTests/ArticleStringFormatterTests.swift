@@ -171,6 +171,26 @@ import Testing
 		#expect(formatter.truncatedSummary(article) == "Tom & Jerry")
 	}
 
+	// MARK: - summarySplitAfterFirstSentence
+
+	@Test func summarySplitAfterFirstSentence() {
+		let article = makeArticle(title: nil, contentHTML: "<p>New feed for FeedLand updates. We figured it should have a really nice feed, given what it does.</p>")
+		let split = ArticleStringFormatter().summarySplitAfterFirstSentence(article)
+		#expect(split.firstSentence == "New feed for FeedLand updates")
+		#expect(split.remainder == "We figured it should have a really nice feed, given what it does.")
+	}
+
+	@Test func firstSentenceDropsTwoFinalPeriods() {
+		let article = makeArticle(title: nil, contentHTML: "<p>We figured it should have a really nice feed, given what it does..</p>")
+		#expect(ArticleStringFormatter().summarySplitAfterFirstSentence(article).firstSentence == "We figured it should have a really nice feed, given what it does")
+	}
+
+	@Test(arguments: ["Surprise bonus holiday episode of Core Intuition!", "Is it out yet?", "More to come…", "More to come..."])
+	func firstSentenceKeepsPunctuationOtherThanPeriod(sentence: String) {
+		let article = makeArticle(title: nil, contentHTML: "<p>\(sentence)</p>")
+		#expect(ArticleStringFormatter().summarySplitAfterFirstSentence(article).firstSentence == sentence)
+	}
+
 	// MARK: - dateString
 
 	// `dateString` is intentionally uncached — a real-DB analysis

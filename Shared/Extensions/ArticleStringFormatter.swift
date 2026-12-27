@@ -7,6 +7,7 @@
 //
 
 import Foundation
+import NaturalLanguage
 import Articles
 import RSCore
 import RSParser
@@ -19,6 +20,8 @@ import RSParser
 	private var titleCache = [TitleCacheKey: String]()
 	private var attributedTitleCache = [String: NSAttributedString]()
 	private var summaryCache = [ArticleCacheKey: String]()
+	private var splitSummaryCache = [ArticleCacheKey: (firstSentence: String, remainder: String)]()
+	private let sentenceTokenizer = NLTokenizer(unit: .sentence)
 
 	private let dateFormatter: DateFormatter = {
 		let formatter = DateFormatter()
@@ -141,6 +144,33 @@ import RSParser
 		}
 		summaryCache[key] = s
 		return s
+	}
+
+	/// The first sentence of the summary, and everything after it. Both are empty when there’s no summary.
+	/// The first sentence loses a final `.` or `..`, but keeps any other punctuation, including `...`.
+	func summarySplitAfterFirstSentence(_ article: Article) -> (firstSentence: String, remainder: String) {
+		let key = ArticleCacheKey(articleID: article.articleID, accountID: article.accountID)
+		if let cachedSplit = splitSummaryCache[key] {
+			return cachedSplit
+		}
+
+		let summary = truncatedSummary(article).trimmingCharacters(in: .whitespacesAndNewlines)
+		guard !summary.isEmpty else {
+			return ("", "")
+		}
+
+		sentenceTokenizer.string = summary
+		let sentenceRange = sentenceTokenizer.tokenRange(at: summary.startIndex)
+		var firstSentence = summary[sentenceRange].trimmingCharacters(in: .whitespacesAndNewlines)
+		if !firstSentence.hasSuffix("...") {
+			while firstSentence.hasSuffix(".") {
+				firstSentence.removeLast()
+			}
+		}
+		let remainder = summary[sentenceRange.upperBound...].trimmingCharacters(in: .whitespacesAndNewlines)
+		let split = (firstSentence: firstSentence, remainder: remainder)
+		splitSummaryCache[key] = split
+		return split
 	}
 
 	// `dateString` is intentionally uncached: ~97% of dates are
@@ -318,5 +348,6 @@ private extension ArticleStringFormatter {
 		titleCache.removeAll()
 		attributedTitleCache.removeAll()
 		summaryCache.removeAll()
+		splitSummaryCache.removeAll()
 	}
 }

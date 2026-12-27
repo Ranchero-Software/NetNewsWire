@@ -192,7 +192,7 @@ private extension TimelineTableCellView {
 		dateView.font = cellAppearance.dateFont
 		titleView.font = cellAppearance.titleFont
 		summaryView.font = cellAppearance.textFont
-		textView.font = cellAppearance.textOnlyFont
+		textView.font = cellAppearance.textFont
 	}
 
 	func addSubviewAtInit(_ view: NSView, hidden: Bool) {

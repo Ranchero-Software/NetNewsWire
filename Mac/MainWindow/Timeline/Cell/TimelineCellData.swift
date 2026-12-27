@@ -14,8 +14,9 @@ import Images
 
 	private static let noText = NSLocalizedString("(No Text)", comment: "No Text")
 
-	let title: String
+	let title: String // The first sentence of the text when the article has no title
 	let attributedTitle: NSAttributedString
+	let titleIsFirstSentence: Bool
 	let text: String
 	let dateString: String
 	let feedName: String
@@ -30,9 +31,20 @@ import Images
 
 	init(article: Article, showFeedName: TimelineShowFeedName, feedName: String?, byline: String?, iconImage: IconImage?, showIcon: Bool, thumbnail: NSImage?, showThumbnail: Bool) {
 
-		self.title = ArticleStringFormatter.shared.truncatedTitle(article)
-		self.attributedTitle = ArticleStringFormatter.shared.attributedTruncatedTitle(article)
-		self.text = Self.summaryText(for: article, title: self.title)
+		let articleTitle = ArticleStringFormatter.shared.truncatedTitle(article)
+		let (firstSentence, remainder) = articleTitle.isEmpty ? ArticleStringFormatter.shared.summarySplitAfterFirstSentence(article) : ("", "")
+		if firstSentence.isEmpty {
+			self.title = articleTitle
+			self.attributedTitle = ArticleStringFormatter.shared.attributedTruncatedTitle(article)
+			self.titleIsFirstSentence = false
+			self.text = Self.summaryText(for: article, title: articleTitle)
+		} else {
+			self.title = firstSentence
+			// Needs a font for applyingBaseFont to replace.
+			self.attributedTitle = NSAttributedString(string: firstSentence, attributes: [.font: NSFont.systemFont(ofSize: NSFont.systemFontSize)])
+			self.titleIsFirstSentence = true
+			self.text = remainder
+		}
 
 		self.dateString = ArticleStringFormatter.shared.dateString(article.logicalDatePublished)
 
@@ -84,5 +96,6 @@ import Images
 		self.read = true
 		self.starred = false
 		self.attributedTitle = NSAttributedString()
+		self.titleIsFirstSentence = false
 	}
 }
