@@ -60,6 +60,7 @@ import Images
 
 	func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
 		AppDefaults.registerDefaults()
+		HideReadArticlesMigration.migrateIfNeeded()
 
 		WebViewConfiguration.resolveBrowserUserAgent()
 		Task {

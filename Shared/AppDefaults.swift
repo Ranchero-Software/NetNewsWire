@@ -45,6 +45,7 @@ enum AppDefaults {
 		static let hideReadArticlesInStarred = "hideReadArticlesInStarred"
 		static let hideReadArticlesInFeeds = "hideReadArticlesInFeeds"
 		static let hideReadArticlesInFolders = "hideReadArticlesInFolders"
+		static let didMigrateHideReadArticles = "didMigrateHideReadArticles"
 	}
 
 	/// Registered by both platforms. Each platform’s registerDefaults adds its own.
@@ -394,6 +395,15 @@ enum AppDefaults {
 
 	static var placesHidingReadArticles: Set<HideReadArticlesPlace> {
 		Set(HideReadArticlesPlace.allCases.filter { hidesReadArticles(in: $0) })
+	}
+
+	static var didMigrateHideReadArticles: Bool {
+		get {
+			UserDefaults.standard.bool(forKey: Key.didMigrateHideReadArticles)
+		}
+		set {
+			UserDefaults.standard.set(newValue, forKey: Key.didMigrateHideReadArticles)
+		}
 	}
 
 	/// Selected articles stay in the timeline when filtering would remove them.

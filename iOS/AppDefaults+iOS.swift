@@ -220,41 +220,26 @@ extension AppDefaults {
 		}
 	}
 
+	/// Saved by older builds. Read only, for HideReadArticlesMigration.
 	static var smartFeedsHidingReadArticles: Set<String> {
-		get {
-			let smartFeedIDs = UserDefaults.standard.array(forKey: Key.smartFeedsHidingReadArticles) as? [String] ?? []
-			return Set(smartFeedIDs)
-		}
-		set {
-			let array = Array(newValue)
-			UserDefaults.standard.set(array, forKey: Key.smartFeedsHidingReadArticles)
-		}
+		let smartFeedIDs = UserDefaults.standard.array(forKey: Key.smartFeedsHidingReadArticles) as? [String] ?? []
+		return Set(smartFeedIDs)
 	}
 
+	/// Saved by older builds. Read only, for HideReadArticlesMigration.
 	static var feedsHidingReadArticles: [String: Set<String>] { // Account id: Set<feed.feedID>
-		get {
-			guard let d = UserDefaults.standard.dictionary(forKey: Key.feedsHidingReadArticles) as? [String: [String]] else {
-				return [String: Set<String>]()
-			}
-			return d.mapValues { Set($0) }
+		guard let d = UserDefaults.standard.dictionary(forKey: Key.feedsHidingReadArticles) as? [String: [String]] else {
+			return [String: Set<String>]()
 		}
-		set {
-			let d = newValue.mapValues { Array($0) }
-			UserDefaults.standard.set(d, forKey: Key.feedsHidingReadArticles)
-		}
+		return d.mapValues { Set($0) }
 	}
 
+	/// Saved by older builds. Read only, for HideReadArticlesMigration.
 	static var foldersShowingReadArticles: [String: Set<String>] { // Account id: Set<folder.nameForDisplay>
-		get {
-			guard let d = UserDefaults.standard.dictionary(forKey: Key.foldersShowingReadArticles) as? [String: [String]] else {
-				return [String: Set<String>]()
-			}
-			return d.mapValues { Set($0) }
+		guard let d = UserDefaults.standard.dictionary(forKey: Key.foldersShowingReadArticles) as? [String: [String]] else {
+			return [String: Set<String>]()
 		}
-		set {
-			let d = newValue.mapValues { Array($0) }
-			UserDefaults.standard.set(d, forKey: Key.foldersShowingReadArticles)
-		}
+		return d.mapValues { Set($0) }
 	}
 
 	static var selectedSidebarItem: SidebarItemIdentifier? {
@@ -353,9 +338,6 @@ struct StateRestorationInfo {
 	let hideReadFeeds: Bool
 	let expandedContainers: Set<ContainerIdentifier>
 	let selectedSidebarItem: SidebarItemIdentifier?
-	let smartFeedsHidingReadArticles: Set<String>
-	let feedsHidingReadArticles: [String: Set<String>]
-	let foldersShowingReadArticles: [String: Set<String>]
 	let selectedArticle: ArticleSpecifier?
 	let articleWindowScrollY: Int
 	let isShowingExtractedArticle: Bool
@@ -363,32 +345,23 @@ struct StateRestorationInfo {
 	init(hideReadFeeds: Bool,
 	     expandedContainers: Set<ContainerIdentifier>,
 	     selectedSidebarItem: SidebarItemIdentifier?,
-	     smartFeedsHidingReadArticles: Set<String>,
-	     feedsHidingReadArticles: [String: Set<String>],
-	     foldersShowingReadArticles: [String: Set<String>],
 	     selectedArticle: ArticleSpecifier?,
 	     articleWindowScrollY: Int,
 	     isShowingExtractedArticle: Bool) {
 		self.hideReadFeeds = hideReadFeeds
 		self.expandedContainers = expandedContainers
 		self.selectedSidebarItem = selectedSidebarItem
-		self.smartFeedsHidingReadArticles = smartFeedsHidingReadArticles
-		self.feedsHidingReadArticles = feedsHidingReadArticles
-		self.foldersShowingReadArticles = foldersShowingReadArticles
 		self.selectedArticle = selectedArticle
 		self.articleWindowScrollY = articleWindowScrollY
 		self.isShowingExtractedArticle = isShowingExtractedArticle
 
-		AppDefaults.logger.debug("AppDefaults: StateRestorationInfo:\nexpandedContainers: \(expandedContainers)\nselectedSidebarItem: \(selectedSidebarItem?.userInfo ?? [String: String]())\nsmartFeedsHidingReadArticles: \(smartFeedsHidingReadArticles)\nfeedsHidingReadArticles: \(feedsHidingReadArticles)\nfoldersShowingReadArticles: \(foldersShowingReadArticles)\nselectedArticle: \(selectedArticle?.dictionary ?? [String: String]())\narticleWindowScrollY: \(articleWindowScrollY)\nisShowingExtractedArticle: \(isShowingExtractedArticle ? "true" : "false")")
+		AppDefaults.logger.debug("AppDefaults: StateRestorationInfo:\nexpandedContainers: \(expandedContainers)\nselectedSidebarItem: \(selectedSidebarItem?.userInfo ?? [String: String]())\nselectedArticle: \(selectedArticle?.dictionary ?? [String: String]())\narticleWindowScrollY: \(articleWindowScrollY)\nisShowingExtractedArticle: \(isShowingExtractedArticle ? "true" : "false")")
 	}
 
 	init() {
 		self.init(hideReadFeeds: AppDefaults.hideReadFeeds,
 				  expandedContainers: AppDefaults.expandedContainers,
 				  selectedSidebarItem: AppDefaults.selectedSidebarItem,
-				  smartFeedsHidingReadArticles: AppDefaults.smartFeedsHidingReadArticles,
-				  feedsHidingReadArticles: AppDefaults.feedsHidingReadArticles,
-				  foldersShowingReadArticles: AppDefaults.foldersShowingReadArticles,
 				  selectedArticle: AppDefaults.selectedArticle,
 				  articleWindowScrollY: AppDefaults.articleWindowScrollY,
 				  isShowingExtractedArticle: AppDefaults.isShowingExtractedArticle)

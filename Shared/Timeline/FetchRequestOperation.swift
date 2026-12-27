@@ -20,12 +20,6 @@ import Images
 
 typealias FetchRequestOperationResultBlock = (Set<Article>, FetchRequestOperation) -> Void
 
-// TODO: unify these two versions of FetchRequestOperation,
-// which diverged when we changed — just on iOS — how we keep track
-// of sidebar item hide-read-articles settings.
-
-#if os(macOS)
-
 @MainActor final class FetchRequestOperation {
 
 	let id: Int
@@ -120,110 +114,6 @@ typealias FetchRequestOperationResultBlock = (Set<Article>, FetchRequestOperatio
 		}
 	}
 }
-
-#else
-
-@MainActor final class FetchRequestOperation {
-
-	let id: Int
-	let hidingReadArticlesState: HidingReadArticlesState
-	let resultBlock: FetchRequestOperationResultBlock
-	var isCanceled = false
-	var isFinished = false
-	private let fetchers: [ArticleFetcher]
-	private let findsThumbnailURLs: Bool
-
-	init(id: Int, hidingReadArticlesState: HidingReadArticlesState, fetchers: [ArticleFetcher], findsThumbnailURLs: Bool, resultBlock: @escaping FetchRequestOperationResultBlock) {
-		precondition(Thread.isMainThread)
-		self.id = id
-		self.hidingReadArticlesState = hidingReadArticlesState
-		self.fetchers = fetchers
-		self.findsThumbnailURLs = findsThumbnailURLs
-		self.resultBlock = resultBlock
-	}
-
-	@MainActor func run(_ completion: @escaping (FetchRequestOperation) -> Void) {
-		precondition(Thread.isMainThread)
-		precondition(!isFinished)
-
-		Task { @MainActor in
-			var didCallCompletion = false
-
-			func callCompletionIfNeeded() {
-				if !didCallCompletion {
-					didCallCompletion = true
-					completion(self)
-				}
-			}
-
-			if isCanceled {
-				callCompletionIfNeeded()
-				return
-			}
-
-			if fetchers.isEmpty {
-				isFinished = true
-				resultBlock(Set<Article>(), self)
-				callCompletionIfNeeded()
-				return
-			}
-
-			Self.logger.debug("FetchRequestOperation \(self.id, privacy: .public): run starting — \(self.fetchers.count) fetcher(s)")
-
-			let numberOfFetchers = fetchers.count
-			var fetchersReturned = 0
-			var fetchedArticles = Set<Article>()
-
-			@MainActor func process(_ articles: Set<Article>) async {
-				precondition(Thread.isMainThread)
-				guard !self.isCanceled else {
-					callCompletionIfNeeded()
-					return
-				}
-
-				assert(!self.isFinished)
-
-				fetchedArticles.formUnion(articles)
-				fetchersReturned += 1
-				if fetchersReturned == numberOfFetchers {
-					if findsThumbnailURLs {
-						await ArticleThumbnailFinder.shared.findThumbnailURLs(for: fetchedArticles)
-						guard !self.isCanceled else {
-							callCompletionIfNeeded()
-							return
-						}
-					}
-					self.isFinished = true
-					self.resultBlock(fetchedArticles, self)
-					callCompletionIfNeeded()
-				}
-			}
-
-			@MainActor func fetcherHidesReadArticles(_ fetcher: ArticleFetcher) -> Bool {
-				guard let sidebarItem = fetcher as? SidebarItem, let sidebarItemID = sidebarItem.sidebarItemID else {
-					return false
-				}
-				return hidingReadArticlesState.isHidingReadArticles(for: sidebarItemID)
-			}
-
-			for fetcher in fetchers {
-				let articles: Set<Article>
-				if fetcherHidesReadArticles(fetcher) {
-					articles = await fetcher.fetchUnreadArticlesAsync()
-				} else {
-					articles = await fetcher.fetchArticlesAsync()
-				}
-				await process(articles)
-			}
-
-			// Ensure the queue never deadlocks even if
-			// the loop above is ever refactored to skip process().
-			callCompletionIfNeeded()
-		}
-	}
-}
-
-#endif
 
 private extension FetchRequestOperation {
 

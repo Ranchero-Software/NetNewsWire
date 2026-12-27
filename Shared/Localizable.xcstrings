@@ -550,9 +550,6 @@
     "Fetching" : {
       "comment" : "Fetching"
     },
-    "Filter Read Articles" : {
-      "comment" : "Filter Read Articles"
-    },
     "Filter Read Feeds" : {
       "comment" : "Filter Read Feeds"
     },
@@ -1159,9 +1156,6 @@
     },
     "Select Next Up" : {
       "comment" : "Select Next Up"
-    },
-    "Selected - Filter Read Articles" : {
-      "comment" : "Selected - Filter Read Articles"
     },
     "Selected - Filter Read Feeds" : {
       "comment" : "Selected - Filter Read Feeds"

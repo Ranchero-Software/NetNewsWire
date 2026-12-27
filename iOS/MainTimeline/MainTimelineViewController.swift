@@ -867,6 +867,7 @@ private extension MainTimelineViewController {
 		NotificationCenter.default.addObserver(self, selector: #selector(handleMarkReadBehaviorDidChange(_:)), name: .markReadBehaviorDidChange, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(handleTimelineFeedNameAndDateAboveTitleDidChange(_:)), name: .timelineFeedNameAndDateAboveTitleDidChange, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(handleTimelineShowFullTitlesDidChange(_:)), name: .timelineShowFullTitlesDidChange, object: nil)
+		NotificationCenter.default.addObserver(self, selector: #selector(handleHideReadArticlesDidChange(_:)), name: .hideReadArticlesDidChange, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(handleThumbnailDidBecomeAvailable(_:)), name: .thumbnailDidBecomeAvailable, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(handleArticleThumbnailDownloadDidFail(_:)), name: .articleThumbnailDownloadDidFail, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(handleNetworkStatusDidChange(_:)), name: .networkStatusDidChange, object: nil)
@@ -1145,17 +1146,25 @@ private extension MainTimelineViewController {
 		updateToolbarProgressView()
 	}
 
-	func resetUI(resetScroll: Bool) {
-		let shouldShowFilterButton = coordinator?.shouldShowFilterButton() ?? false
-		navigationItem.rightBarButtonItem = shouldShowFilterButton ? filterButton : nil
+	/// Hidden for All Unread and search results, which don’t have a Hide Read Articles setting.
+	func updateFilterButton() {
+		guard let place = coordinator?.hideReadArticlesPlace else {
+			navigationItem.rightBarButtonItem = nil
+			return
+		}
 
 		if isReadArticlesFiltered {
 			filterButton.tintColor = Assets.Colors.primaryAccent
-			filterButton.accLabelText = NSLocalizedString("Selected - Filter Read Articles", comment: "Selected - Filter Read Articles")
+			filterButton.accLabelText = place.localizedShowCommand
 		} else {
 			filterButton.tintColor = .label
-			filterButton.accLabelText = NSLocalizedString("Filter Read Articles", comment: "Filter Read Articles")
+			filterButton.accLabelText = place.localizedHideCommand
 		}
+		navigationItem.rightBarButtonItem = filterButton
+	}
+
+	func resetUI(resetScroll: Bool) {
+		updateFilterButton()
 
 		collectionView?.selectItem(at: nil, animated: false, scrollPosition: .top)
 
@@ -1489,6 +1498,10 @@ private extension MainTimelineViewController {
 			}
 			cell.thumbnail = thumbnail
 		}
+	}
+
+	@objc func handleHideReadArticlesDidChange(_ notification: Notification) {
+		updateFilterButton()
 	}
 
 	@objc func handleArticleThumbnailDownloadDidFail(_ notification: Notification) {
