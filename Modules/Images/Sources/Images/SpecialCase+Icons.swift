@@ -19,7 +19,20 @@ extension SpecialCase {
 		"slicingupeyeballs": "https://slicingupeyeballs.com/wp-content/uploads/2018/11/418303_10150637561753818_2119158170_n.jpg", // Home page icon is a thin black drawing with a transparent background
 		"intertwingly.net/blog/": "https://github.com/rubys.png", // Site has only a 16 x 16 favicon
 		"simonwillison.net/": "https://github.com/simonw.png", // Site has only a 16 x 16 favicon
-		"tbray.org/ongoing/": "https://github.com/timbray.png" // Feed’s logo and home page’s og:image are wide
+		"tbray.org/ongoing/": "https://github.com/timbray.png", // Feed’s logo and home page’s og:image are wide
+		"markbernstein.org/": "https://markbernstein.org/apple-touch-icon.png", // Feed’s image is wide
+		"developer.apple.com/news/": "https://developer.apple.com/apple-touch-icon.png", // Home page’s og:image is wide
+		"verynicewebsite.net/": "https://secure.gravatar.com/avatar/73896a436c4aa3bb24f50d4076d08981026a04f97ee7a2fc7c61fe84051ca5c7?s=512&d=404", // Site has only a 16 x 16 favicon
+		"guyenglish.net/": "https://files.mastodon.social/accounts/avatars/000/411/087/original/a55f30b473cee547df56c260d49e975a.png", // Home page’s og:image is wide
+		"bitsplitting.org/": "https://bitsplitting.org/wp-content/uploads/2013/03/bs-artwork-14001.png", // Home page’s og:image is wide
+		"feedle.world/": "https://files.mastodon.social/accounts/avatars/110/050/235/795/384/512/original/53bfd4dcf651bb24.jpeg", // Feed’s image is small text
+		"boredzo.org/blog/": "https://files.mastodon.social/accounts/avatars/000/028/328/original/89550b736ba2d079.jpg", // Site has only a 16 x 16 favicon
+		"daveshea.com/": "https://m.f-h.co/cosocial-ca/accounts/avatars/111/740/644/442/994/254/original/464c89d26aa0099e.jpeg", // Home page’s og:image is wide
+		"vincode.io/": "https://github.com/vincode-io.png", // Site has only a 32 x 32 favicon
+		"brooker.co.za/blog/": "https://fediscience.org/system/accounts/avatars/109/299/638/594/444/863/original/e2a3b0fced45b713.jpg", // Site has only a 16 x 16 favicon
+		"weekendreading.net/": "https://substack-post-media.s3.amazonaws.com/public/images/94d0dad6-94cd-4133-b994-50f8f56cfc1e_513x528.jpeg", // Feed’s icon is the Substack logo
+		"xkcd.com/atom.xml": "https://xkcd.com/apple-touch-icon.png", // Home page’s og:image is the latest comic
+		"xkcd.com/rss.xml": "https://xkcd.com/apple-touch-icon.png"
 	]
 
 	/// An icon to use instead of the one the feed or its home page specifies.
