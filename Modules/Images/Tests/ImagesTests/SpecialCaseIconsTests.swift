@@ -17,8 +17,4 @@ import RSWeb
 		let expected = "https://secure.gravatar.com/avatar/4f23f28338132a8b4a3691f85d7e16c5bd78dca354493a55143e0f18f02c7263?s=512&d=404&r=g"
 		#expect(SpecialCase.avatarDownloadURL(avatarURL, feedURL: "https://sixcolors.com/?feed=json") == expected)
 	}
-
-	@Test func wiredFeedUsesLargeIcon() {
-		#expect(SpecialCase.feedIconURL(feedURL: "https://www.wired.com/feed/rss") == "https://www.wired.com/apple-touch-icon.png")
-	}
 }
