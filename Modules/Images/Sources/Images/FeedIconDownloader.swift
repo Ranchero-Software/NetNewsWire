@@ -18,7 +18,7 @@ extension Notification.Name {
 	public static let feedIconDidChange = Notification.Name("FeedIconDidChange")
 }
 
-/// Gets the icon a feed specifies in the feed itself.
+/// Gets the icon a feed specifies in the feed itself, or its special case icon.
 @MainActor public final class FeedIconDownloader {
 
 	public static let shared = FeedIconDownloader()
@@ -65,6 +65,9 @@ private extension FeedIconDownloader {
 	static let feedURLSubstringsToIgnoreFeedIconURL: [String] = ["propublica.org", "clubic.com", "comptoir-hardware.com", "cowcotland", "404media.co", "awfulannouncing.com", "michalzelazny.com"]
 
 	static func iconURL(for feed: Feed) -> String? {
+		if let iconURL = SpecialCase.feedIconURL(feedURL: feed.url) {
+			return iconURL
+		}
 		guard let iconURL = feed.iconURL else {
 			return nil
 		}
