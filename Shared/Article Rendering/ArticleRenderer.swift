@@ -143,6 +143,7 @@ import Images
 			articleBody = ArticleRenderingSpecialCases.insertParagraphTagsIfNeeded(articleBody, feedURL: feedURL, homePageURL: homePageURL)
 			articleBody = ArticleRenderingSpecialCases.removeStrayLineBreaksIfNeeded(articleBody, feedURL: feedURL, homePageURL: homePageURL)
 			articleBody = ArticleRenderingSpecialCases.enlargeFlickrImagesIfNeeded(articleBody, feedURL: feedURL, attachmentURLs: article?.attachments?.map { $0.url } ?? [])
+			articleBody = ArticleRenderingSpecialCases.floatImagesRightIfNeeded(articleBody, feedURL: feedURL)
 			if article?.account?.type == .freshRSS {
 				articleBody = ArticleRenderingSpecialCases.desanitizeFreshRSSContent(articleBody)
 			}

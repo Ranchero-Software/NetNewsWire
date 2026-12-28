@@ -139,6 +139,16 @@ import Testing
 		#expect(result == expected)
 	}
 
+	// MARK: - Scripting News right-aligned images
+
+	// From the Scripting News feed on 2026-12-28, cut short. The second image is in a paragraph of its own.
+	@Test func scriptingNewsImageBesideTextFloatsRight() {
+		let html = "<p><img src=\"https://imgs.scripting.com/2026/09/06/reallySimpleSpaghetti.png\" alt=\"\"><a href=\"http://scripting.com/2026/12/27.html#a200726\">Yesterday</a> we had a breakthrough.\n\n<p><img src=\"https://imgs.scripting.com/2026/12/24/rudyKieslerLesterMaddox.png\" alt=\"\">\n\n<p>My grandfather, Rudy Kiesler (left) and Lester Maddox.\n"
+		let expected = "<p><img style=\"float: right; padding: 10px 15px 10px 25px;\" src=\"https://imgs.scripting.com/2026/09/06/reallySimpleSpaghetti.png\" alt=\"\"><a href=\"http://scripting.com/2026/12/27.html#a200726\">Yesterday</a> we had a breakthrough.\n\n<p><img src=\"https://imgs.scripting.com/2026/12/24/rudyKieslerLesterMaddox.png\" alt=\"\">\n\n<p>My grandfather, Rudy Kiesler (left) and Lester Maddox.\n"
+		let result = ArticleRenderingSpecialCases.floatImagesRightIfNeeded(html, feedURL: "http://scripting.com/rss.xml")
+		#expect(result == expected)
+	}
+
 	// MARK: - Base URL for YouTube articles
 
 	// <https://github.com/Ranchero-Software/NetNewsWire/issues/4860>

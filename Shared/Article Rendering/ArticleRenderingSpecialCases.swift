@@ -106,6 +106,28 @@ struct ArticleRenderingSpecialCases {
 		return result
 	}
 
+	private static let feedDomainsWithRightAlignedImages = ["scripting.com"]
+
+	// An image, possibly linked, that starts a paragraph and has text after it in the same paragraph.
+	// Matches up to the image’s attributes. A blank line ends a paragraph in HTML rendered from Markdown.
+	private static let paragraphStartingImageRegex = try? NSRegularExpression(
+		pattern: "<p>(?:<a [^>]*>)?<img (?=[^>]*>(?:</a>)?+(?!\\s*(?:\\n\\n|</p>|$)))"
+	)
+
+	/// Scripting News floats small images to the right of the text, but the Markdown in its feed can’t say so.
+	/// Images in a paragraph of their own aren’t floated. The style is from the HTML version in the feed.
+	static func floatImagesRightIfNeeded(_ html: String, feedURL: String?) -> String {
+		guard anyURLStringMatchesAnyDomain([feedURL], feedDomainsWithRightAlignedImages) else {
+			return html
+		}
+		guard html.contains("<img "), let paragraphStartingImageRegex else {
+			return html
+		}
+
+		let range = NSRange(html.startIndex..., in: html)
+		return paragraphStartingImageRegex.stringByReplacingMatches(in: html, range: range, withTemplate: "$0style=\"float: right; padding: 10px 15px 10px 25px;\" ")
+	}
+
 	private static let feedURLsWithTitleInContent = ["https://reactormag.com/feed/"]
 
 	/// These feeds’ content starts with the article’s own styled title, so the article view doesn’t show a second one.
