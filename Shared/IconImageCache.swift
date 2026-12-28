@@ -97,7 +97,7 @@ extension Notification.Name {
 				for author in authors {
 					if let avatarURL = author.avatarURL, !authorsSeen.contains(avatarURL) {
 						authorsSeen.insert(avatarURL)
-						_ = AuthorAvatarDownloader.shared.avatar(for: author)
+						_ = AuthorAvatarDownloader.shared.avatar(for: author, feedURL: article.feed?.url)
 					}
 				}
 			}
@@ -117,10 +117,11 @@ extension Notification.Name {
 
 	/// Precedence: author avatar, then the feed’s icon.
 	func imageForArticle(_ article: Article) -> IconImage? {
-		if let iconImage = imageForAuthors(article.authors) {
+		let feed = article.feed
+		if let iconImage = imageForAuthors(article.authors, feedURL: feed?.url) {
 			return iconImage
 		}
-		guard let feed = article.feed else {
+		guard let feed else {
 			return nil
 		}
 		return iconImage(for: feed)
@@ -222,15 +223,15 @@ private extension IconImageCache {
 		return nil
 	}
 
-	func imageForAuthors(_ authors: Set<Author>?) -> IconImage? {
+	func imageForAuthors(_ authors: Set<Author>?, feedURL: String?) -> IconImage? {
 		guard let authors = authors, authors.count == 1, let author = authors.first else {
 			return nil
 		}
-		return imageForAuthor(author)
+		return imageForAuthor(author, feedURL: feedURL)
 	}
 
-	func imageForAuthor(_ author: Author) -> IconImage? {
-		if let iconImage = AuthorAvatarDownloader.shared.avatar(for: author).iconImage {
+	func imageForAuthor(_ author: Author, feedURL: String?) -> IconImage? {
+		if let iconImage = AuthorAvatarDownloader.shared.avatar(for: author, feedURL: feedURL).iconImage {
 			authorIconImageCache[author] = iconImage
 			return displayedIconImage(iconImage)
 		}
