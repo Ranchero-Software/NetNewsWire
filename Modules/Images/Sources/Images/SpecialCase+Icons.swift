@@ -16,7 +16,10 @@ extension SpecialCase {
 	private static let feedIconURLsByFeedURLSubstring = [
 		"wired.com/feed/": "https://www.wired.com/apple-touch-icon.png", // Home page specifies only a 16 x 16 favicon
 		"unsung.aresluna.org/": "https://unsung.aresluna.org/_unsung/favicon.png", // Home page’s og:image is wide
-		"slicingupeyeballs": "https://slicingupeyeballs.com/wp-content/uploads/2018/11/418303_10150637561753818_2119158170_n.jpg" // Home page icon is a thin black drawing with a transparent background
+		"slicingupeyeballs": "https://slicingupeyeballs.com/wp-content/uploads/2018/11/418303_10150637561753818_2119158170_n.jpg", // Home page icon is a thin black drawing with a transparent background
+		"intertwingly.net/blog/": "https://github.com/rubys.png", // Site has only a 16 x 16 favicon
+		"simonwillison.net/": "https://github.com/simonw.png", // Site has only a 16 x 16 favicon
+		"tbray.org/ongoing/": "https://github.com/timbray.png" // Feed’s logo and home page’s og:image are wide
 	]
 
 	/// An icon to use instead of the one the feed or its home page specifies.
