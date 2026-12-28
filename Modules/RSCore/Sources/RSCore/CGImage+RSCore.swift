@@ -14,6 +14,33 @@ public enum ImageLuminanceType: Sendable {
 
 public extension CGImage {
 
+	/// True when every pixel’s alpha is 0, so drawing the image shows nothing.
+	var isFullyTransparent: Bool {
+		switch alphaInfo {
+		case .none, .noneSkipFirst, .noneSkipLast:
+			return false
+		default:
+			break
+		}
+
+		guard let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.alphaOnly.rawValue) else {
+			return false
+		}
+		context.draw(self, in: CGRect(x: 0, y: 0, width: width, height: height))
+		guard let data = context.data else {
+			return false
+		}
+
+		let alphas = UnsafeRawBufferPointer(start: data, count: context.bytesPerRow * height)
+		for y in 0..<height {
+			let rowStart = y * context.bytesPerRow
+			if alphas[rowStart..<(rowStart + width)].contains(where: { $0 != 0 }) {
+				return false
+			}
+		}
+		return true
+	}
+
 	func calculateLuminanceType() -> ImageLuminanceType? {
 		// This has been rewritten with information from https://christianselig.com/2021/04/efficient-average-color/
 

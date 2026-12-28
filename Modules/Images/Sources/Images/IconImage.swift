@@ -73,11 +73,16 @@ public final class IconImage: @unchecked Sendable {
 	}
 
 	/// Decodes the image and computes its luminance off the main thread, so neither happens when a view first shows it.
+	/// Nil when the image is fully transparent, so the next icon source is tried.
 	@concurrent public static func decodedIconImage(_ data: Data) async -> IconImage? {
 		guard let image = RSImage.decodedImage(data: data) else {
 			return nil
 		}
-		let luminanceType = Self.luminanceType(for: Self.cgImage(of: image))
+		let cgImage = Self.cgImage(of: image)
+		if let cgImage, cgImage.isFullyTransparent {
+			return nil
+		}
+		let luminanceType = Self.luminanceType(for: cgImage)
 		return IconImage(image, luminanceType: luminanceType)
 	}
 }
