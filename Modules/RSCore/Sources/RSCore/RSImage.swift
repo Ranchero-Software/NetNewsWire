@@ -93,8 +93,8 @@ public extension RSImage {
 		guard let cgImage = CGImageSourceCreateThumbnailAtIndex(imageSource, largestFrame.index, options as CFDictionary) else {
 			return image
 		}
-		// Same size in points as NSImage(data:), which reads it from the image’s resolution.
-		return NSImage(cgImage: cgImage, size: image.size)
+		// One point per pixel. NSImage(data:) uses the file’s dpi, so a 72 x 72 image at 288 dpi would be 18 x 18.
+		return NSImage(cgImage: cgImage, size: NSSize(width: cgImage.width, height: cgImage.height))
 #else
 		guard let image = UIImage(data: data) else {
 			return nil
