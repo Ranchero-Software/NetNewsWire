@@ -342,7 +342,7 @@ extension AppDefaults {
 
 	static var sidebarBackground: SidebarBackground {
 		get {
-			SidebarBackground(rawValue: UserDefaults.standard.integer(forKey: Key.sidebarBackground)) ?? .niceBlue
+			SidebarBackground(rawValue: UserDefaults.standard.integer(forKey: Key.sidebarBackground)) ?? .system
 		}
 		set {
 			UserDefaults.standard.set(newValue.rawValue, forKey: Key.sidebarBackground)
