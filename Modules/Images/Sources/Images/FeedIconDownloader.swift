@@ -62,7 +62,7 @@ extension Notification.Name {
 private extension FeedIconDownloader {
 
 	// Substrings matched (case-insensitive) anywhere in the feed URL. A match means the feed-specified icon isn’t used.
-	static let feedURLSubstringsToIgnoreFeedIconURL: [String] = ["propublica.org", "clubic.com", "comptoir-hardware.com", "cowcotland", "404media.co", "awfulannouncing.com", "michalzelazny.com"]
+	static let feedURLSubstringsToIgnoreFeedIconURL: [String] = ["propublica.org", "clubic.com", "comptoir-hardware.com", "cowcotland", "404media.co", "awfulannouncing.com", "michalzelazny.com", "web3isgoinggreat.com"]
 
 	// Substrings matched (case-insensitive) anywhere in the icon URL. A match means the icon isn’t used.
 	// The Guardian’s feeds specify a very wide logo, but its podcast feeds specify their own square artwork.
