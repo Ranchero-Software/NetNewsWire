@@ -736,7 +736,7 @@ extension MainTimelineViewController: UICollectionViewDelegate {
 		let previewView = cell.contentView
 		var bounds = previewView.bounds
 		let parameters = UIPreviewParameters()
-		parameters.backgroundColor = cell.isSelected ? cell.backgroundConfiguration?.backgroundColor : .tertiarySystemBackground
+		parameters.backgroundColor = cell.isSelected ? cell.backgroundConfiguration?.backgroundColor : TimelineColors.background
 		if let insets = cell.backgroundConfiguration?.backgroundInsets {
 			bounds = bounds.inset(by: UIEdgeInsets(top: insets.top,
 												   left: -insets.leading - 4,
@@ -758,7 +758,7 @@ extension MainTimelineViewController: UICollectionViewDelegate {
 		let previewView = cell.contentView
 		var bounds = previewView.bounds
 		let parameters = UIPreviewParameters()
-		parameters.backgroundColor = cell.isSelected ? cell.backgroundConfiguration?.backgroundColor : .tertiarySystemBackground
+		parameters.backgroundColor = cell.isSelected ? cell.backgroundConfiguration?.backgroundColor : TimelineColors.background
 		if let insets = cell.backgroundConfiguration?.backgroundInsets {
 			bounds = bounds.inset(by: UIEdgeInsets(top: insets.top,
 												   left: -insets.leading - 4,
@@ -908,6 +908,7 @@ private extension MainTimelineViewController {
 		// System separators between rows, none above the first row or below the last. Each cell lines its separator up with its text.
 		config.itemSeparatorHandler = { [weak self] indexPath, sectionSeparatorConfiguration in
 			var separatorConfiguration = sectionSeparatorConfiguration
+			separatorConfiguration.color = TimelineColors.separator
 			separatorConfiguration.topSeparatorVisibility = .hidden
 			if let collectionView = self?.collectionView, indexPath.item == collectionView.numberOfItems(inSection: indexPath.section) - 1 {
 				separatorConfiguration.bottomSeparatorVisibility = .hidden
@@ -1070,6 +1071,7 @@ private extension MainTimelineViewController {
 		}
 		layout.configuration.contentInsetsReference = .safeArea
 		collectionView?.collectionViewLayout = layout
+		collectionView?.backgroundColor = TimelineColors.background
 	}
 
 	private func makeDataSource(_ collectionView: UICollectionView) -> UICollectionViewDiffableDataSource<Int, Article> {
