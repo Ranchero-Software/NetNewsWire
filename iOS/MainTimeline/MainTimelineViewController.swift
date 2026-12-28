@@ -23,7 +23,6 @@ final class MainTimelineViewController: UIViewController, UndoableCommandRunner 
 	private var iconSize = IconSize.medium
 	private var thumbnailsDisplay = TimelineThumbnailsDisplay.none
 	private var fadesReadArticles = false
-	private var feedNameAndDateAboveTitle = false
 	private var showsFullTitles = false
 	private var articleIDsToReload = Set<String>()
 	private var markReadBehavior = AppDefaults.markReadBehavior {
@@ -216,7 +215,6 @@ final class MainTimelineViewController: UIViewController, UndoableCommandRunner 
 		iconSize = AppDefaults.timelineIconSize
 		thumbnailsDisplay = AppDefaults.timelineThumbnailsDisplay
 		fadesReadArticles = AppDefaults.timelineFadeReadArticles
-		feedNameAndDateAboveTitle = AppDefaults.timelineFeedNameAndDateAboveTitle
 		showsFullTitles = AppDefaults.timelineShowFullTitles
 
 		assert(collectionView?.refreshControl != nil)
@@ -865,7 +863,6 @@ private extension MainTimelineViewController {
 		NotificationCenter.default.addObserver(self, selector: #selector(handleTimelineThumbnailsDisplayDidChange(_:)), name: .timelineThumbnailsDisplayDidChange, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(handleTimelineFadeReadArticlesDidChange(_:)), name: .timelineFadeReadArticlesDidChange, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(handleMarkReadBehaviorDidChange(_:)), name: .markReadBehaviorDidChange, object: nil)
-		NotificationCenter.default.addObserver(self, selector: #selector(handleTimelineFeedNameAndDateAboveTitleDidChange(_:)), name: .timelineFeedNameAndDateAboveTitleDidChange, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(handleTimelineShowFullTitlesDidChange(_:)), name: .timelineShowFullTitlesDidChange, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(handleHideReadArticlesDidChange(_:)), name: .hideReadArticlesDidChange, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(handleThumbnailDidBecomeAvailable(_:)), name: .thumbnailDidBecomeAvailable, object: nil)
@@ -1109,7 +1106,7 @@ private extension MainTimelineViewController {
 			showThumbnail = true
 			thumbnail = ThumbnailDownloader.shared.thumbnail(url: thumbnailURL, mode: thumbnailMode, feedName: article.feed?.nameForDisplay, articleTitle: article.title)
 		}
-		let cellData = MainTimelineCellData(article: article, showFeedName: showFeedNames, feedName: article.feed?.nameForDisplay, byline: article.byline(), iconImage: iconImage, showIcon: showIcon, numberOfLines: numberOfTextLines, iconSize: iconSize, thumbnail: thumbnail, showThumbnail: showThumbnail, thumbnailsDisplay: thumbnailsDisplay, fadesReadArticles: fadesReadArticles, feedNameAndDateAboveTitle: feedNameAndDateAboveTitle, showsFullTitles: showsFullTitles)
+		let cellData = MainTimelineCellData(article: article, showFeedName: showFeedNames, feedName: article.feed?.nameForDisplay, byline: article.byline(), iconImage: iconImage, showIcon: showIcon, numberOfLines: numberOfTextLines, iconSize: iconSize, thumbnail: thumbnail, showThumbnail: showThumbnail, thumbnailsDisplay: thumbnailsDisplay, fadesReadArticles: fadesReadArticles, showsFullTitles: showsFullTitles)
 		return cellData
 	}
 
@@ -1513,14 +1510,6 @@ private extension MainTimelineViewController {
 		}
 		fadesReadArticles = AppDefaults.timelineFadeReadArticles
 		reloadVisibleCells()
-	}
-
-	@objc func handleTimelineFeedNameAndDateAboveTitleDidChange(_ notification: Notification) {
-		guard feedNameAndDateAboveTitle != AppDefaults.timelineFeedNameAndDateAboveTitle else {
-			return
-		}
-		feedNameAndDateAboveTitle = AppDefaults.timelineFeedNameAndDateAboveTitle
-		reloadAllCells()
 	}
 
 	@objc func handleTimelineShowFullTitlesDidChange(_ notification: Notification) {

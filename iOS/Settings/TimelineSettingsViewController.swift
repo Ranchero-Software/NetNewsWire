@@ -49,7 +49,6 @@ final class TimelineSettingsViewController: UICollectionViewController {
 		case rows
 		case numberOfLines
 		case fadeReadArticles
-		case feedNameAndDateAboveTitle
 	}
 
 	private static let numberOfLinesChoices = 1...6
@@ -115,7 +114,6 @@ final class TimelineSettingsViewController: UICollectionViewController {
 		NotificationCenter.default.addObserver(self, selector: #selector(handleTimelineNumberOfLinesDidChange(_:)), name: .timelineNumberOfLinesDidChange, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(handleTimelineShowFullTitlesDidChange(_:)), name: .timelineShowFullTitlesDidChange, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(handleTimelineFadeReadArticlesDidChange(_:)), name: .timelineFadeReadArticlesDidChange, object: nil)
-		NotificationCenter.default.addObserver(self, selector: #selector(handleTimelineFeedNameAndDateAboveTitleDidChange(_:)), name: .timelineFeedNameAndDateAboveTitleDidChange, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(handleTimelineKeepSelectedArticlesDidChange(_:)), name: .timelineKeepSelectedArticlesDidChange, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(handleHideReadArticlesDidChange(_:)), name: .hideReadArticlesDidChange, object: nil)
 
@@ -255,10 +253,6 @@ final class TimelineSettingsViewController: UICollectionViewController {
 		reloadLayoutRowsAndPreviews()
 	}
 
-	@objc func handleTimelineFeedNameAndDateAboveTitleDidChange(_ notification: Notification) {
-		reloadLayoutRowsAndPreviews()
-	}
-
 	@objc func handleTimelineKeepSelectedArticlesDidChange(_ notification: Notification) {
 		collectionView.reconfigureItems(at: [IndexPath(item: GeneralRow.keepSelectedArticles.rawValue, section: Section.general.rawValue)])
 	}
@@ -324,7 +318,6 @@ private extension TimelineSettingsViewController {
 											 showThumbnail: section.showsThumbnail,
 											 thumbnailsDisplay: AppDefaults.timelineThumbnailsDisplay,
 											 fadesReadArticles: AppDefaults.timelineFadeReadArticles,
-											 feedNameAndDateAboveTitle: AppDefaults.timelineFeedNameAndDateAboveTitle,
 											 showsFullTitles: AppDefaults.timelineShowFullTitles)
 		cell.isPreview = true
 		return cell
@@ -410,11 +403,6 @@ private extension TimelineSettingsViewController {
 			content.text = NSLocalizedString("Fade Read Articles", comment: "Timeline Layout: switch that fades read articles in the timeline")
 			configureSwitch(cell, isOn: AppDefaults.timelineFadeReadArticles) { isOn in
 				AppDefaults.timelineFadeReadArticles = isOn
-			}
-		case .feedNameAndDateAboveTitle:
-			content.text = NSLocalizedString("Feed Name and Date Above Title", comment: "Timeline Layout: switch that shows the feed name and date above the title in the timeline")
-			configureSwitch(cell, isOn: AppDefaults.timelineFeedNameAndDateAboveTitle) { isOn in
-				AppDefaults.timelineFeedNameAndDateAboveTitle = isOn
 			}
 		}
 		cell.contentConfiguration = content

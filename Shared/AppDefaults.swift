@@ -39,7 +39,6 @@ enum AppDefaults {
 		static let timelineNumberOfLines = "timelineNumberOfLines"
 		static let timelineShowFullTitles = "timelineShowFullTitles"
 		static let timelineFadeReadArticles = "timelineFadeReadArticles"
-		static let timelineFeedNameAndDateAboveTitle = "timelineFeedNameAndDateAboveTitle"
 		static let timelineKeepSelectedArticles = "timelineKeepSelectedArticles"
 		static let hideReadArticlesInToday = "hideReadArticlesInToday"
 		static let hideReadArticlesInStarred = "hideReadArticlesInStarred"
@@ -75,7 +74,6 @@ enum AppDefaults {
 			Key.timelineTextSize: TimelineTextSize.medium.rawValue,
 			Key.timelineShowFullTitles: false,
 			Key.timelineFadeReadArticles: false,
-			Key.timelineFeedNameAndDateAboveTitle: true,
 			Key.timelineKeepSelectedArticles: true,
 			Key.hideReadArticlesInToday: false,
 			Key.hideReadArticlesInStarred: false,
@@ -316,17 +314,6 @@ enum AppDefaults {
 		set {
 			UserDefaults.standard.set(newValue, forKey: Key.timelineFadeReadArticles)
 			NotificationCenter.default.post(name: .timelineFadeReadArticlesDidChange, object: nil)
-		}
-	}
-
-	/// The feed name (or author) and date line goes above the title instead of below the text.
-	static var timelineFeedNameAndDateAboveTitle: Bool {
-		get {
-			UserDefaults.standard.bool(forKey: Key.timelineFeedNameAndDateAboveTitle)
-		}
-		set {
-			UserDefaults.standard.set(newValue, forKey: Key.timelineFeedNameAndDateAboveTitle)
-			NotificationCenter.default.post(name: .timelineFeedNameAndDateAboveTitleDidChange, object: nil)
 		}
 	}
 
