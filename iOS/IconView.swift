@@ -19,20 +19,15 @@ final class IconView: UIView {
 				return
 			}
 			imageView.image = iconImage?.image
-			if iconImage?.isBackgroundSuppressed ?? false {
-				isDiscernable = true
-			} else if traitCollection.userInterfaceStyle == .dark {
-				let isDark = iconImage?.isDark ?? false
-				isDiscernable = !isDark
-			} else {
-				let isBright = iconImage?.isBright ?? false
-				isDiscernable = !isBright
-			}
+			updateIsDiscernable()
 			setNeedsLayout()
 		}
 	}
 
 	private var isDiscernable = true
+
+	// Light enough for a black icon to show up on a dark background.
+	private static let darkIconBackingColor = UIColor(white: 1, alpha: 0.3)
 
 	private let imageView: UIImageView = {
 		let imageView = NonIntrinsicImageView(frame: .zero)
@@ -85,6 +80,26 @@ private extension IconView {
 		layer.cornerRadius = 4
 		clipsToBounds = true
 		addSubview(imageView)
+		registerForTraitChanges([UITraitUserInterfaceStyle.self], target: self, action: #selector(userInterfaceStyleDidChange))
+	}
+
+	/// A cell can get its icon before it’s on screen, and light and dark can switch while it’s showing.
+	@objc func userInterfaceStyleDidChange() {
+		updateIsDiscernable()
+		setNeedsLayout()
+	}
+
+	var isDarkMode: Bool {
+		traitCollection.userInterfaceStyle == .dark
+	}
+
+	/// Whether the icon stands out from the background without a fill behind it.
+	func updateIsDiscernable() {
+		guard let iconImage, !iconImage.isBackgroundSuppressed else {
+			isDiscernable = true
+			return
+		}
+		isDiscernable = isDarkMode ? !iconImage.isDark : !iconImage.isBright
 	}
 
 	func rectForImageView() -> CGRect {
@@ -111,9 +126,9 @@ private extension IconView {
 		return CGRect(x: originX, y: originY, width: width, height: height)
 	}
 
-	private func updateBackgroundColor() {
+	func updateBackgroundColor() {
 		if !isBackgroundSuppressed && ((iconImage != nil && isVerticalBackgroundExposed) || !isDiscernable) {
-			backgroundColor = Assets.Colors.iconBackground
+			backgroundColor = !isDiscernable && isDarkMode ? Self.darkIconBackingColor : Assets.Colors.iconBackground
 		} else {
 			backgroundColor = nil
 		}
