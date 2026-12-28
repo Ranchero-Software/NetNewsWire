@@ -52,7 +52,7 @@ struct TimelineCellAppearance: Equatable {
 	private static let smallThumbnailCornerRadius: CGFloat = 4.0
 	private static let largeThumbnailCornerRadius: CGFloat = 6.0
 
-	let boxLeftMargin: CGFloat
+	let textBoxOriginX: CGFloat // Left edge of the title, summary, and feed name
 
 	/// With `showsFullTitles`, the title gets up to `fullTitleMaximumNumberOfLines` lines and there’s no summary.
 	/// When the title is the first sentence of the text, it gets up to `firstSentenceMaximumNumberOfLines` lines.
@@ -75,8 +75,8 @@ struct TimelineCellAppearance: Equatable {
 
 		self.cellPadding = NSEdgeInsets(top: 8.0, left: 2.0, bottom: 8.0, right: 4.0)
 
-		let margin = self.cellPadding.left + self.unreadCircleDimension + self.unreadCircleMarginRight
-		self.boxLeftMargin = margin
+		let iconSpace = showIcon ? self.iconSize.width + self.iconMarginRight : 0.0
+		self.textBoxOriginX = self.cellPadding.left + self.unreadCircleDimension + self.unreadCircleMarginRight + iconSpace
 	}
 }
 
