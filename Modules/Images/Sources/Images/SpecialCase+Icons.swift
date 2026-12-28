@@ -12,14 +12,16 @@ extension SpecialCase {
 	/// Matched anywhere in the feed URL or home page URL. A match means neither the feed icon nor the home page icon is used.
 	static let hostNamesWithoutFeedOrHomePageIcons = ["macsparky.com", "xkcd.com", SpecialCase.rachelByTheBayHostName, SpecialCase.openRSSOrgHostName]
 
-	private static let feedIconURLsByDomain = [
-		"wired.com": "https://www.wired.com/apple-touch-icon.png", // Home page specifies only a 16 x 16 favicon
-		"unsung.aresluna.org": "https://unsung.aresluna.org/_unsung/favicon.png" // Home page’s og:image is wide
+	/// Keys are lowercase, and are matched anywhere in the lowercased feed URL.
+	private static let feedIconURLsByFeedURLSubstring = [
+		"wired.com/feed/": "https://www.wired.com/apple-touch-icon.png", // Home page specifies only a 16 x 16 favicon
+		"unsung.aresluna.org/": "https://unsung.aresluna.org/_unsung/favicon.png", // Home page’s og:image is wide
+		"slicingupeyeballs": "https://slicingupeyeballs.com/wp-content/uploads/2018/11/418303_10150637561753818_2119158170_n.jpg" // Home page icon is a thin black drawing with a transparent background
 	]
 
 	/// An icon to use instead of the one the feed or its home page specifies.
 	static func feedIconURL(feedURL: String) -> String? {
-		feedIconURLsByDomain.first { urlStringMatchesDomain(feedURL, [$0.key]) }?.value
+		feedIconURLsByFeedURLSubstring.first { urlStringContainSpecialCase(feedURL, [$0.key]) }?.value
 	}
 
 	private static let feedDomainsWithPlaceholderAvatars = ["sixcolors.com", "coreint.org"]
