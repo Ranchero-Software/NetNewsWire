@@ -1547,6 +1547,9 @@
     "Unread Counts" : {
       "comment" : "Unread Counts"
     },
+    "Unread Indicator" : {
+      "comment" : "Unread Indicator"
+    },
     "Unrecognized account type." : {
       "comment" : "Bad account type"
     },

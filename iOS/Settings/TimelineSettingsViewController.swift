@@ -46,6 +46,7 @@ final class TimelineSettingsViewController: UICollectionViewController {
 		case feedIcons
 		case feedIconSize
 		case thumbnails
+		case unreadIndicator
 		case rows
 		case numberOfLines
 		case fadeReadArticles
@@ -114,6 +115,7 @@ final class TimelineSettingsViewController: UICollectionViewController {
 		NotificationCenter.default.addObserver(self, selector: #selector(handleTimelineNumberOfLinesDidChange(_:)), name: .timelineNumberOfLinesDidChange, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(handleTimelineShowFullTitlesDidChange(_:)), name: .timelineShowFullTitlesDidChange, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(handleTimelineFadeReadArticlesDidChange(_:)), name: .timelineFadeReadArticlesDidChange, object: nil)
+		NotificationCenter.default.addObserver(self, selector: #selector(handleTimelineUnreadIndicatorDidChange(_:)), name: .timelineUnreadIndicatorDidChange, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(handleTimelineKeepSelectedArticlesDidChange(_:)), name: .timelineKeepSelectedArticlesDidChange, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(handleHideReadArticlesDidChange(_:)), name: .hideReadArticlesDidChange, object: nil)
 
@@ -253,6 +255,10 @@ final class TimelineSettingsViewController: UICollectionViewController {
 		reloadLayoutRowsAndPreviews()
 	}
 
+	@objc func handleTimelineUnreadIndicatorDidChange(_ notification: Notification) {
+		reloadLayoutRowsAndPreviews()
+	}
+
 	@objc func handleTimelineKeepSelectedArticlesDidChange(_ notification: Notification) {
 		collectionView.reconfigureItems(at: [IndexPath(item: GeneralRow.keepSelectedArticles.rawValue, section: Section.general.rawValue)])
 	}
@@ -386,6 +392,10 @@ private extension TimelineSettingsViewController {
 			let title = NSLocalizedString("Thumbnails", comment: "Thumbnails")
 			content.text = title
 			configurePopUpButton(cell, title: title, value: AppDefaults.timelineThumbnailsDisplay.description, menu: timelineThumbnailsDisplayMenu())
+		case .unreadIndicator:
+			let title = NSLocalizedString("Unread Indicator", comment: "Unread Indicator")
+			content.text = title
+			configurePopUpButton(cell, title: title, value: AppDefaults.timelineUnreadIndicator.description, menu: timelineUnreadIndicatorMenu())
 		case .rows:
 			let title = NSLocalizedString("Rows", comment: "Rows")
 			content.text = title
@@ -485,6 +495,16 @@ private extension TimelineSettingsViewController {
 		let actions = numberOfLinesChoices.map { numberOfLines in
 			UIAction(title: numberOfLines.formatted(), state: numberOfLines == currentNumberOfLines ? .on : .off) { _ in
 				AppDefaults.timelineNumberOfLines = numberOfLines
+			}
+		}
+		return UIMenu(options: .singleSelection, children: actions)
+	}
+
+	static func timelineUnreadIndicatorMenu() -> UIMenu {
+		let currentUnreadIndicator = AppDefaults.timelineUnreadIndicator
+		let actions = TimelineUnreadIndicator.allCases.map { unreadIndicator in
+			UIAction(title: String(describing: unreadIndicator), state: unreadIndicator == currentUnreadIndicator ? .on : .off) { _ in
+				AppDefaults.timelineUnreadIndicator = unreadIndicator
 			}
 		}
 		return UIMenu(options: .singleSelection, children: actions)

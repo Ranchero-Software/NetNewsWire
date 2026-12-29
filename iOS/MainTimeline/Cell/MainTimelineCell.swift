@@ -113,7 +113,7 @@ final class MainTimelineCell: UICollectionViewListCell {
 		}
 
 		let focusedSelectionColor = focusedSelectionColor(state)
-		let active = focusedSelectionColor != nil
+		let active = isActive(state)
 
 		if state.isSwiped {
 			backgroundConfig.backgroundColor = .secondarySystemFill
@@ -243,12 +243,17 @@ private extension MainTimelineCell {
 			thumbnailView.isHidden = true
 		}
 
-		let active = focusedSelectionColor(configurationState) != nil
+		let active = isActive(configurationState)
 		updateColors(active: active)
 		updateIndicatorView(active: active)
 		updateFading(isSelected: configurationState.isSelected)
 		updateAccessibilityLabel()
 		setNeedsLayout()
+	}
+
+	/// Whether text and the indicator are white. A swiped row has a gray background, even when selected.
+	func isActive(_ state: UICellConfigurationState) -> Bool {
+		!state.isSwiped && focusedSelectionColor(state) != nil
 	}
 
 	func updateColors(active: Bool) {

@@ -25,3 +25,17 @@ extension TimelineUnreadIndicator {
 		}
 	}
 }
+
+extension TimelineUnreadIndicator: CustomStringConvertible {
+
+	var description: String {
+		switch self {
+		case .accentColor:
+			NSLocalizedString("Accent Color", comment: "Accent Color")
+		case .gray:
+			NSLocalizedString("Gray", comment: "Gray")
+		case .none:
+			NSLocalizedString("None", comment: "None")
+		}
+	}
+}
