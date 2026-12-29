@@ -1,5 +1,27 @@
 # iOS Release Notes
 
+### 7.5 build 7305 29 Dec 2026 - branch: main tag: iOS-7.5-7305
+
+Added new Default article theme. Added new Evergreen article theme, which is the old default. Existing users using Default will automatically switch to Evergreen. New users will get Default
+Added separate settings for hiding read articles in each of Today, Starred, feeds, and folders. This replaces the old system, where each feed and folder had its own setting
+Added Hide Read Articles In to Settings > Timeline — also available by touching and holding the filter button in the timeline
+Added a button for showing read articles when the timeline has no unread articles and read articles are hidden
+Added a Selection Color setting to Settings > General — Automatic (the default), Accent Color, Muted Accent Color, or Gray
+Added an Unread Indicator setting to Settings > Timeline — Accent Color, Gray, or None
+Made the timeline use the first sentence as the title for title-less articles
+Made the feed name and date always appear above the title in the timeline, so that setting has been removed
+Made several small tweaks to the look of the timeline — background and separator colors, medium weight for the feed name and date, and slightly rounder corners on large thumbnails
+Centered the unread indicator vertically with the feed image in the timeline
+Replaced the generic icon for feeds with a colored tile showing the feed’s first letter
+Made dots, instead of unread counts, the default for people new to the app
+Made dark feed images easier to see in dark mode
+Added special cases for feed images for a bunch of feeds, including Wired, The Guardian, Six Colors, and xkcd
+Fixed bug where the background behind a feed image could be wrong after switching between light and dark mode
+Fixed bug where a feed image could be blank due to being fully transparent
+Fixed display of articles in NASA feeds which include the entire web page
+Fixed bug where icons in links and buttons could appear at full width in the article view
+Did special case for display of images in Scripting News — they appear to the right of the text when they’re beside text
+
 ### 7.4.1 build 7256 20 Dec 2026 - branch: main tag: iOS-7.4.1-7256
 
 Submitted to App Store 21 Dec. 2026. Originally a TestFlight release.

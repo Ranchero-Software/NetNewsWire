@@ -1,5 +1,23 @@
 # Mac Release Notes
 
+### 7.5b6 7305 29 Dec 2026 - branch: main tag: mac-7.5b6
+
+Added separate settings for hiding read articles in each of Today, Starred, feeds, and folders. This replaces the old system, where each feed and folder had its own setting
+Added a View > Hide Read Articles In menu — also available by clicking and holding the filter button in the toolbar. cmd-shift-H switches the setting for the place you’re in
+Added a Selection Color setting to Settings > Appearance — Accent Color, Muted Accent Color, or Gray
+Made the timeline use the first sentence as the title for title-less articles
+Made timeline separators start at the left edge of the text
+Changed the filter button in the toolbar to look turned on (though disabled) in All Unread, since it always hides read articles
+Added a hint of blue to the dark mode backgrounds of the timeline and the Default theme
+Made dots, instead of unread counts, the default for people new to the app
+Moved Clean Up Articles below Hide Read Articles In in the View menu
+Added special cases for feed images for a bunch of feeds, including Wired, The Guardian, Six Colors, and xkcd
+Fixed bug where some feed images could appear too small where they didn’t need to
+Fixed bug where a feed image could be blank due to being fully transparent
+Fixed display of articles in NASA feeds which include the entire web page
+Fixed bug where icons in links and buttons could appear at full width in the article view
+Did special case for display of images in Scripting News — they appear to the right of the text when they’re beside text
+
 ### 7.5b5 7304 22 Dec 2026 - branch: main tag: mac-7.5b5
 
 Added a Use color setting to View > Customize Toolbar… — toolbar icons are now black or white by default, and you can turn color on to use the colors you choose for each item
