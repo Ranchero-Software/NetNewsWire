@@ -28,6 +28,7 @@ enum AppDefaults {
 		static let timelineThumbnailsDisplay = "timelineThumbnailsDisplay"
 		static let timelineFeedIconsDisplay = "timelineFeedIconsDisplay"
 		static let userInterfaceColorPalette = "userInterfaceColorPalette"
+		static let selectionColor = "selectionColor"
 		static let sidebarShowsIcons = "sidebarShowsIcons"
 		static let grayscaleIcons = "grayscaleIcons"
 		static let sidebarTextSize = "sidebarTextSize"
@@ -65,6 +66,7 @@ enum AppDefaults {
 			Key.timelineThumbnailsDisplay: TimelineThumbnailsDisplay.none.rawValue,
 			Key.timelineFeedIconsDisplay: TimelineFeedIconsDisplay.automatic.rawValue,
 			Key.userInterfaceColorPalette: UserInterfaceColorPalette.automatic.rawValue,
+			Key.selectionColor: SelectionColor.defaultColor.rawValue,
 			Key.sidebarShowsIcons: true,
 			Key.grayscaleIcons: false,
 			Key.sidebarTextSize: SidebarTextSize.system.rawValue,
@@ -200,6 +202,16 @@ enum AppDefaults {
 		set {
 			UserDefaults.standard.set(newValue.rawValue, forKey: Key.userInterfaceColorPalette)
 			NotificationCenter.default.post(name: .userInterfaceColorPaletteDidUpdate, object: nil)
+		}
+	}
+
+	static var selectionColor: SelectionColor {
+		get {
+			SelectionColor(rawValue: UserDefaults.standard.integer(forKey: Key.selectionColor)) ?? .defaultColor
+		}
+		set {
+			UserDefaults.standard.set(newValue.rawValue, forKey: Key.selectionColor)
+			NotificationCenter.default.post(name: .selectionColorDidChange, object: nil)
 		}
 	}
 

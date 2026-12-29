@@ -289,14 +289,6 @@ enum SidebarBackground: Int, CaseIterable, Sendable {
 	}
 }
 
-/// The color of a focused selection in the sidebar and timeline.
-enum SelectionColor: Int, CaseIterable, Sendable {
-	case accentColor = 0
-	/// Calculated from the system accent color.
-	case mutedAccentColor = 1
-	case gray = 2
-}
-
 enum TimelineUnreadIndicator: Int, CaseIterable, Sendable {
 	/// Muted when the selection color setting is.
 	case accentColor = 0
