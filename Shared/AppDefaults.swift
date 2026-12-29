@@ -27,6 +27,7 @@ enum AppDefaults {
 		static let markReadBehavior = "markReadBehavior"
 		static let timelineThumbnailsDisplay = "timelineThumbnailsDisplay"
 		static let timelineFeedIconsDisplay = "timelineFeedIconsDisplay"
+		static let timelineUnreadIndicator = "timelineUnreadIndicator"
 		static let userInterfaceColorPalette = "userInterfaceColorPalette"
 		static let selectionColor = "selectionColor"
 		static let sidebarShowsIcons = "sidebarShowsIcons"
@@ -65,6 +66,7 @@ enum AppDefaults {
 			Key.markReadBehavior: MarkReadBehavior.selection.rawValue,
 			Key.timelineThumbnailsDisplay: TimelineThumbnailsDisplay.none.rawValue,
 			Key.timelineFeedIconsDisplay: TimelineFeedIconsDisplay.automatic.rawValue,
+			Key.timelineUnreadIndicator: TimelineUnreadIndicator.accentColor.rawValue,
 			Key.userInterfaceColorPalette: UserInterfaceColorPalette.automatic.rawValue,
 			Key.selectionColor: SelectionColor.defaultColor.rawValue,
 			Key.sidebarShowsIcons: true,
@@ -192,6 +194,16 @@ enum AppDefaults {
 		set {
 			UserDefaults.standard.set(newValue.rawValue, forKey: Key.timelineFeedIconsDisplay)
 			NotificationCenter.default.post(name: .timelineFeedIconsDisplayDidChange, object: nil)
+		}
+	}
+
+	static var timelineUnreadIndicator: TimelineUnreadIndicator {
+		get {
+			TimelineUnreadIndicator(rawValue: UserDefaults.standard.integer(forKey: Key.timelineUnreadIndicator)) ?? .accentColor
+		}
+		set {
+			UserDefaults.standard.set(newValue.rawValue, forKey: Key.timelineUnreadIndicator)
+			NotificationCenter.default.post(name: .timelineUnreadIndicatorDidChange, object: nil)
 		}
 	}
 

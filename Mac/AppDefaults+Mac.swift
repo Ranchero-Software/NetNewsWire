@@ -18,7 +18,6 @@ extension Notification.Name {
 	static let toolbarDisplayModeDidChange = Notification.Name("ToolbarDisplayModeDidChangeNotification")
 	static let fullHeightSidebarDidChange = Notification.Name("FullHeightSidebarDidChangeNotification")
 	static let sidebarBackgroundDidChange = Notification.Name("SidebarBackgroundDidChangeNotification")
-	static let timelineUnreadIndicatorDidChange = Notification.Name("TimelineUnreadIndicatorDidChangeNotification")
 }
 
 /// What the status bar’s count text shows. Clicking the text cycles through them.
@@ -64,7 +63,6 @@ extension AppDefaults.Key {
 	static let toolbarDisplayMode = "toolbarDisplayMode"
 	static let fullHeightSidebar = "fullHeightSidebar"
 	static let sidebarBackground = "sidebarBackground"
-	static let timelineUnreadIndicator = "timelineUnreadIndicator"
 	static let didConvertNSToolbarConfiguration = "didConvertNSToolbarConfiguration"
 
 	// Hidden prefs
@@ -345,16 +343,6 @@ extension AppDefaults {
 		set {
 			UserDefaults.standard.set(newValue.rawValue, forKey: Key.sidebarBackground)
 			NotificationCenter.default.post(name: .sidebarBackgroundDidChange, object: nil)
-		}
-	}
-
-	static var timelineUnreadIndicator: TimelineUnreadIndicator {
-		get {
-			TimelineUnreadIndicator(rawValue: UserDefaults.standard.integer(forKey: Key.timelineUnreadIndicator)) ?? .accentColor
-		}
-		set {
-			UserDefaults.standard.set(newValue.rawValue, forKey: Key.timelineUnreadIndicator)
-			NotificationCenter.default.post(name: .timelineUnreadIndicatorDidChange, object: nil)
 		}
 	}
 
