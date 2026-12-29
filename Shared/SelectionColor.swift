@@ -16,10 +16,12 @@ enum SelectionColor: Int, CaseIterable, Sendable {
 	case accentColor = 0
 	case mutedAccentColor = 1
 	case gray = 2
-
 	#if os(iOS)
 	/// Gray in compact width, accent color otherwise.
 	case automatic = 3
+	#endif
+
+	#if os(iOS)
 	static let defaultColor = SelectionColor.automatic
 	#else
 	static let defaultColor = SelectionColor.accentColor

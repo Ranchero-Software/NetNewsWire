@@ -619,6 +619,9 @@
     "Gradient" : {
       "comment" : "Gradient"
     },
+    "Gray" : {
+      "comment" : "Gray"
+    },
     "Grayscale Feed Icons" : {
       "comment" : "Grayscale Feed Icons"
     },
@@ -857,6 +860,9 @@
     },
     "Multiple smart feeds" : {
       "comment" : "Status bar gear menu: header for a selection of several smart feeds"
+    },
+    "Muted Accent Color" : {
+      "comment" : "Muted Accent Color"
     },
     "Name" : {
       "comment" : "Name field placeholder"
@@ -1171,6 +1177,9 @@
     },
     "Selected - Star Article" : {
       "comment" : "Selected - Star Article"
+    },
+    "Selection Color" : {
+      "comment" : "Selection Color"
     },
     "Self-hosted" : {
       "comment" : "Self hosted Account"

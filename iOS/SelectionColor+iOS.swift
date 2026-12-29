@@ -40,6 +40,22 @@ extension SelectionColor {
 	}
 }
 
+extension SelectionColor: CustomStringConvertible {
+
+	var description: String {
+		switch self {
+		case .automatic:
+			NSLocalizedString("Automatic", comment: "Automatic")
+		case .accentColor:
+			NSLocalizedString("Accent Color", comment: "Accent Color")
+		case .mutedAccentColor:
+			NSLocalizedString("Muted Accent Color", comment: "Muted Accent Color")
+		case .gray:
+			NSLocalizedString("Gray", comment: "Gray")
+		}
+	}
+}
+
 extension UICollectionViewCell {
 
 	/// Nil when the cell isn’t selected, when its list isn’t focused, and for the standard system selection.
