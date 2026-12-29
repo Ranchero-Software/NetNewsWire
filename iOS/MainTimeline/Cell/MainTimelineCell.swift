@@ -112,15 +112,18 @@ final class MainTimelineCell: UICollectionViewListCell {
 			backgroundConfig.cornerRadius = 0
 		}
 
-		let showsAccentSelection = isActiveSelection(state)
+		let focusedSelectionColor = focusedSelectionColor(state)
+		let active = focusedSelectionColor != nil
 
 		if state.isSwiped {
 			backgroundConfig.backgroundColor = .secondarySystemFill
 		} else if state.isSelected {
-			// When collapsed, keep the standard system selection color from updated(for: state).
-			if isInExpandedSplitView {
-				backgroundConfig.backgroundColor = showsAccentSelection ? Assets.Colors.primaryAccent : .tertiarySystemFill
+			if let focusedSelectionColor {
+				backgroundConfig.backgroundColor = focusedSelectionColor
+			} else if isInExpandedSplitView {
+				backgroundConfig.backgroundColor = .tertiarySystemFill
 			}
+			// Otherwise keep the standard system selection color from updated(for: state).
 		} else {
 			backgroundConfig.backgroundColor = .clear
 		}
@@ -130,9 +133,9 @@ final class MainTimelineCell: UICollectionViewListCell {
 		}
 		backgroundConfiguration = backgroundConfig
 
-		// Text goes white only on the accent background. On gray, labels keep their normal colors.
-		updateColors(active: showsAccentSelection)
-		updateIndicatorView(active: showsAccentSelection)
+		// Text goes white only on a focused selection color. On the system grays, labels keep their normal colors.
+		updateColors(active: active)
+		updateIndicatorView(active: active)
 		updateFading(isSelected: state.isSelected)
 	}
 }
@@ -240,17 +243,12 @@ private extension MainTimelineCell {
 			thumbnailView.isHidden = true
 		}
 
-		let active = isActiveSelection(configurationState)
+		let active = focusedSelectionColor(configurationState) != nil
 		updateColors(active: active)
 		updateIndicatorView(active: active)
 		updateFading(isSelected: configurationState.isSelected)
 		updateAccessibilityLabel()
 		setNeedsLayout()
-	}
-
-	/// Matches the feeds list: accent background (and white text) when the timeline is first responder, gray otherwise.
-	func isActiveSelection(_ state: UICellConfigurationState) -> Bool {
-		state.isSelected && isInExpandedSplitView && enclosingViewController?.isFirstResponder == true
 	}
 
 	func updateColors(active: Bool) {

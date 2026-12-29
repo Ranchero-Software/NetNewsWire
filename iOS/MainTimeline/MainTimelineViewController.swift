@@ -857,6 +857,7 @@ private extension MainTimelineViewController {
 		NotificationCenter.default.addObserver(self, selector: #selector(statusesDidChange(_:)), name: .StatusesDidChange, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(handleFeedIconImageDidChange(_:)), name: .feedIconImageDidChange, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(handleGrayscaleIconsDidChange(_:)), name: .grayscaleIconsDidChange, object: nil)
+		NotificationCenter.default.addObserver(self, selector: #selector(handleSelectionColorDidChange(_:)), name: .selectionColorDidChange, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(handleAuthorAvatarImageDidChange(_:)), name: .authorAvatarImageDidChange, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(timelineIconSizeDidChange(_:)), name: .timelineIconSizeDidChange, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(timelineNumberOfLinesDidChange(_:)), name: .timelineNumberOfLinesDidChange, object: nil)
@@ -1465,6 +1466,10 @@ private extension MainTimelineViewController {
 	@objc func handleAuthorAvatarImageDidChange(_ notification: Notification) {
 		Self.logger.debug("MainTimelineViewController: handleAuthorAvatarImageDidChange")
 		queueReloadIfVisibleArticleMightShowIcon(in: notification)
+	}
+
+	@objc func handleSelectionColorDidChange(_ notification: Notification) {
+		updateVisibleCellConfigurations()
 	}
 
 	@objc func handleGrayscaleIconsDidChange(_ notification: Notification) {

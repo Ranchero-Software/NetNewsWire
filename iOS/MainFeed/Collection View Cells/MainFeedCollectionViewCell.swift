@@ -97,18 +97,19 @@ final class MainFeedCollectionViewCell: UICollectionViewCell {
 	override func updateConfiguration(using state: UICellConfigurationState) {
 		var backgroundConfig = UIBackgroundConfiguration.listCell().updated(for: state)
 
-		// Matches the timeline: accent background and white text when the feeds list is first responder,
-		// and no highlight while a row is pressed, so the row goes straight to the selected style.
+		// Matches the timeline: selection color and white text when the feeds list is focused, and no highlight
+		// while a row is pressed, unless it’s the same system gray as the selection, so the row goes straight to the selected style.
+		let focusedSelectionColor = focusedSelectionColor(state)
 		let isExpanded = isInExpandedSplitView
-		let isActiveSelection = state.isSelected && isExpanded && enclosingViewController?.isFirstResponder == true
-		let isHighlighted = state.isHighlighted && !isExpanded
-		if state.isHighlighted && !state.isSelected && isExpanded {
+		let showsHighlight = !isExpanded && AppDefaults.selectionColor.backgroundColor(isExpanded: isExpanded) == nil
+		let isHighlighted = state.isHighlighted && showsHighlight
+		if state.isHighlighted && !state.isSelected && !showsHighlight {
 			backgroundConfig.backgroundColor = .clear
 		}
 
 		switch (isHighlighted || state.isSelected || state.isFocused, traitCollection.userInterfaceIdiom) {
-		case _ where isActiveSelection:
-			backgroundConfig.backgroundColor = Assets.Colors.primaryAccent
+		case _ where focusedSelectionColor != nil:
+			backgroundConfig.backgroundColor = focusedSelectionColor
 			feedTitle.textColor = .white
 			feedTitle.font = UIFont.systemFont(ofSize: UIFont.preferredFont(forTextStyle: .body).pointSize, weight: .semibold)
 			unreadCountLabel.textColor = .white
