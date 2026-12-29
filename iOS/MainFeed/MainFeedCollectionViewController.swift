@@ -36,6 +36,9 @@ final class MainFeedCollectionViewController: UICollectionViewController, Undoab
 	}
 
 	private static let logger = Logger(subsystem: Logger.nnwSubsystem, category: "MainFeedCollectionViewController")
+	private static let grayUnreadFeedIcon = symbolIcon(Assets.Images.unreadFeed, color: TimelineUnreadIndicator.grayColor)
+	private static let mutedUnreadFeedIcon = symbolIcon(Assets.Images.unreadFeed, color: SelectionColor.mutedAccentMark)
+	private static let mutedFolderIcon = symbolIcon(Assets.Images.mainFolder, color: SelectionColor.mutedAccentMark)
 
 	private let keyboardManager = KeyboardManager(type: .sidebar)
 	override var keyCommands: [UIKeyCommand]? {
@@ -207,6 +210,7 @@ final class MainFeedCollectionViewController: UICollectionViewController, Undoab
 		NotificationCenter.default.addObserver(self, selector: #selector(handleFeedIconImageDidChange(_:)), name: .feedIconImageDidChange, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(handleGrayscaleIconsDidChange(_:)), name: .grayscaleIconsDidChange, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(handleSelectionColorDidChange(_:)), name: .selectionColorDidChange, object: nil)
+		NotificationCenter.default.addObserver(self, selector: #selector(handleTimelineUnreadIndicatorDidChange(_:)), name: .timelineUnreadIndicatorDidChange, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(feedSettingDidChange(_:)), name: .feedSettingDidChange, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(handleUnreadCountDisplaySettingDidChange(_:)), name: .unreadCountDisplaySettingDidChange, object: nil)
 		NotificationCenter.default.addObserver(self, selector: #selector(handleSidebarShowsIconsDidChange(_:)), name: .sidebarShowsIconsDidChange, object: nil)
@@ -740,36 +744,51 @@ final class MainFeedCollectionViewController: UICollectionViewController, Undoab
 		}
 	}
 
-	func configureIcon(_ cell: MainFeedCollectionViewCell, sidebarItem: SidebarItem) {
-		guard let sidebarItemID = sidebarItem.sidebarItemID else {
-			return
+	private static func symbolIcon(_ iconImage: IconImage, color: UIColor) -> IconImage {
+		IconImage(iconImage.image, isSymbol: true, isBackgroundSuppressed: true, preferredColor: color)
+	}
+
+	private func iconImage(for sidebarItem: SidebarItem) -> IconImage? {
+		// The All Unread icon matches a gray unread indicator.
+		if sidebarItem is UnreadFeed, AppDefaults.timelineUnreadIndicator == .gray {
+			return Self.grayUnreadFeedIcon
 		}
-		cell.iconImage = IconImageCache.shared.imageFor(sidebarItemID)
+		if AppDefaults.selectionColor == .mutedAccentColor, !AppDefaults.grayscaleIcons {
+			if sidebarItem is UnreadFeed {
+				return Self.mutedUnreadFeedIcon
+			}
+			if sidebarItem is Folder {
+				return Self.mutedFolderIcon
+			}
+		}
+		guard let sidebarItemID = sidebarItem.sidebarItemID else {
+			return nil
+		}
+		return IconImageCache.shared.imageFor(sidebarItemID)
+	}
+
+	func configureIcon(_ cell: MainFeedCollectionViewCell, sidebarItem: SidebarItem) {
+		cell.iconImage = iconImage(for: sidebarItem)
 	}
 
 	func configureIcon(_ cell: MainFeedCollectionViewFolderCell, sidebarItem: SidebarItem) {
-		guard let sidebarItemID = sidebarItem.sidebarItemID else {
-			return
-		}
-		cell.iconImage = IconImageCache.shared.imageFor(sidebarItemID)
+		cell.iconImage = iconImage(for: sidebarItem)
 	}
 
 	func configureIcon(_ cell: MainFeedCollectionViewCell, _ indexPath: IndexPath) {
 		guard let sidebarItemNode = dataSource.itemIdentifier(for: indexPath),
-			  let sidebarItem = sidebarItemNode.node.representedObject as? SidebarItem,
-			  let sidebarItemID = sidebarItem.sidebarItemID else {
+			  let sidebarItem = sidebarItemNode.node.representedObject as? SidebarItem else {
 			return
 		}
-		cell.iconImage = IconImageCache.shared.imageFor(sidebarItemID)
+		cell.iconImage = iconImage(for: sidebarItem)
 	}
 
 	func configureIcon(_ cell: MainFeedCollectionViewFolderCell, _ indexPath: IndexPath) {
 		guard let sidebarItemNode = dataSource.itemIdentifier(for: indexPath),
-			  let sidebarItem = sidebarItemNode.node.representedObject as? SidebarItem,
-			  let sidebarItemID = sidebarItem.sidebarItemID else {
+			  let sidebarItem = sidebarItemNode.node.representedObject as? SidebarItem else {
 			return
 		}
-		cell.iconImage = IconImageCache.shared.imageFor(sidebarItemID)
+		cell.iconImage = iconImage(for: sidebarItem)
 	}
 
 	func configureCellsForRepresentedObject(_ representedObject: AnyObject) {
@@ -967,7 +986,13 @@ final class MainFeedCollectionViewController: UICollectionViewController, Undoab
 	}
 
 	@objc func handleSelectionColorDidChange(_ notification: Notification) {
-		updateVisibleCellConfigurations()
+		// Only realized cells are reconfigured. Others pick up the setting when dequeued.
+		reconfigureItems(dataSource.snapshot().itemIdentifiers)
+	}
+
+	@objc func handleTimelineUnreadIndicatorDidChange(_ notification: Notification) {
+		// Only realized cells are reconfigured. Others pick up the setting when dequeued.
+		reconfigureItems(dataSource.snapshot().itemIdentifiers)
 	}
 
 	@objc func handleGrayscaleIconsDidChange(_ notification: Notification) {

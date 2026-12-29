@@ -267,9 +267,9 @@ private extension MainTimelineCell {
 			indicatorView.iconImage = Assets.Images.starredFeed
 			indicatorView.tintColor = active ? .white : Assets.Colors.star
 			indicatorView.isHidden = false
-		} else if !cellData.read {
+		} else if !cellData.read, let unreadColor = AppDefaults.timelineUnreadIndicator.color {
 			indicatorView.iconImage = Assets.Images.unreadCellIndicator
-			indicatorView.tintColor = active ? .white : Assets.Colors.secondaryAccent
+			indicatorView.tintColor = active ? .white : unreadColor
 			indicatorView.isHidden = false
 		} else {
 			indicatorView.isHidden = true

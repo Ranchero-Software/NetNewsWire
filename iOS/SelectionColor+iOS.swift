@@ -13,11 +13,17 @@ extension SelectionColor {
 	private static let maximumComponent: CGFloat = 255
 	private static let lightMutedAccent = UIColor(red: 73 / maximumComponent, green: 120 / maximumComponent, blue: 183 / maximumComponent, alpha: 1)
 	private static let darkMutedAccent = UIColor(red: 61 / maximumComponent, green: 100 / maximumComponent, blue: 152 / maximumComponent, alpha: 1)
+	private static let darkMutedAccentMark = UIColor(red: 74 / maximumComponent, green: 132 / maximumComponent, blue: 210 / maximumComponent, alpha: 1)
 	private static let lightGray = UIColor(white: 0, alpha: 0.53)
 	private static let darkGray = UIColor(white: 1, alpha: 0.3)
 
 	private static let mutedAccentBackground = UIColor { traitCollection in
 		traitCollection.userInterfaceStyle == .dark ? darkMutedAccent : lightMutedAccent
+	}
+
+	/// For small marks, such as icons and unread indicators: the muted accent color, but lighter on dark backgrounds.
+	static let mutedAccentMark = UIColor { traitCollection in
+		traitCollection.userInterfaceStyle == .dark ? darkMutedAccentMark : lightMutedAccent
 	}
 
 	/// Translucent, so it picks up the background.
