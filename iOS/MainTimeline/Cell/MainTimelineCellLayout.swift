@@ -120,19 +120,26 @@ struct MainTimelineDefaultCellLayout: MainTimelineCellLayout {
 	static var titleFont: UIFont { UIFont.preferredFont(forTextStyle: .headline) }
 	static let titleBottomMargin = CGFloat(1)
 
-	static var feedNameFont: UIFont { UIFont.preferredFont(forTextStyle: .footnote) }
+	static var feedNameFont: UIFont { mediumFootnoteFont }
 	static let feedRightMargin = CGFloat(8)
 
-	static var dateFont: UIFont { UIFont.preferredFont(forTextStyle: .footnote) }
+	static var dateFont: UIFont { mediumFootnoteFont }
 	static let dateMarginBottom = CGFloat(1)
 
 	static let feedNameAndDateBottomMargin = CGFloat(2) // Above the title
 
 	static var summaryFont: UIFont { UIFont.preferredFont(forTextStyle: .body) }
 
+	/// Scales with Dynamic Type.
+	private static var mediumFootnoteFont: UIFont {
+		let descriptor = UIFontDescriptor.preferredFontDescriptor(withTextStyle: .footnote).addingAttributes([.traits: [UIFontDescriptor.TraitKey.weight: UIFont.Weight.medium]])
+		return UIFont(descriptor: descriptor, size: 0) // 0 keeps the descriptor’s size
+	}
+
 	static let thumbnailDimension = CGFloat(76)
 	static let thumbnailMarginLeft = CGFloat(8)
-	static let thumbnailCornerRadius = CGFloat(4)
+	static let smallThumbnailCornerRadius = CGFloat(4)
+	static let largeThumbnailCornerRadius = CGFloat(6)
 	static let largeThumbnailMarginTop = CGFloat(8)
 	static let largeThumbnailHeight = CGFloat(180)
 

@@ -163,7 +163,6 @@ private extension MainTimelineCell {
 		separatorLeadingConstraint.isActive = true
 		thumbnailView.contentMode = .scaleAspectFit
 		thumbnailView.clipsToBounds = true
-		thumbnailView.layer.cornerRadius = MainTimelineDefaultCellLayout.thumbnailCornerRadius
 		thumbnailView.backgroundColor = Assets.Colors.thumbnailPlaceholder
 		for view in [titleView, summaryView, dateView, feedNameView, iconView, indicatorView, thumbnailView] {
 			contentView.addSubview(view)
@@ -233,6 +232,7 @@ private extension MainTimelineCell {
 		}
 
 		if cellData.showThumbnail {
+			thumbnailView.layer.cornerRadius = cellData.thumbnailsDisplay == .large ? MainTimelineDefaultCellLayout.largeThumbnailCornerRadius : MainTimelineDefaultCellLayout.smallThumbnailCornerRadius
 			setThumbnailImage(cellData.thumbnail)
 			thumbnailView.isHidden = false
 		} else {
