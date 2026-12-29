@@ -54,6 +54,7 @@
 		84719F4E2EE01A1100EEF332 /* Tests/NetNewsWire-iOSTests/MultilineUILabelSizerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 84719F4D2EE01A1100EEF332 /* Tests/NetNewsWire-iOSTests/MultilineUILabelSizerTests.swift */; };
 		84719F502EE01A1100EEF332 /* Tests/NetNewsWire-iOSTests/AppDefaultsMigrationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 84719F4F2EE01A1100EEF332 /* Tests/NetNewsWire-iOSTests/AppDefaultsMigrationTests.swift */; };
 		84719F522EE01A1100EEF332 /* Tests/NetNewsWire-iOSTests/HideReadArticlesMigrationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 84719F512EE01A1100EEF332 /* Tests/NetNewsWire-iOSTests/HideReadArticlesMigrationTests.swift */; };
+		84719F532EE01A1100EEF332 /* Account in Frameworks */ = {isa = PBXBuildFile; productRef = 84719F542EE01A1100EEF332 /* Account */; };
 		848E84CD2DB749440023F3BA /* RSCore in Frameworks */ = {isa = PBXBuildFile; productRef = 848E84CC2DB749440023F3BA /* RSCore */; };
 		848E84CE2DB749440023F3BA /* RSCore in Embed Frameworks */ = {isa = PBXBuildFile; productRef = 848E84CC2DB749440023F3BA /* RSCore */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
 		848E84D02DB749440023F3BA /* RSCoreResources in Frameworks */ = {isa = PBXBuildFile; productRef = 848E84CF2DB749440023F3BA /* RSCoreResources */; };
@@ -578,6 +579,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				848E84D22DB7495C0023F3BA /* RSCore in Frameworks */,
+				84719F532EE01A1100EEF332 /* Account in Frameworks */,
 				4679674625E599C100844E8D /* Articles in Frameworks */,
 				8424B3212DB73D4C0053AA11 /* RSParser in Frameworks */,
 			);
@@ -879,6 +881,7 @@
 			);
 			name = NetNewsWireTests;
 			packageProductDependencies = (
+				84719F542EE01A1100EEF332 /* Account */,
 				4679674525E599C100844E8D /* Articles */,
 				848E84D12DB7495C0023F3BA /* RSCore */,
 				8424B3202DB73D4C0053AA11 /* RSParser */,
@@ -1624,6 +1627,10 @@
 		843E2F1C2CF2B8D300ED170F /* RSWeb */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = RSWeb;
+		};
+		84719F542EE01A1100EEF332 /* Account */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = Account;
 		};
 		848E84CC2DB749440023F3BA /* RSCore */ = {
 			isa = XCSwiftPackageProductDependency;
