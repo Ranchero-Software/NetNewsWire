@@ -7,6 +7,32 @@
     <language>en</language>
 
 <item>
+	<title>NetNewsWire 7.5b6</title>
+	<description><![CDATA[
+<ul>
+<li>Added separate settings for hiding read articles in each of Today, Starred, feeds, and folders. This replaces the old system, where each feed and folder had its own setting
+<li>Added a View > Hide Read Articles In menu — also available by clicking and holding the filter button in the toolbar. cmd-shift-H switches the setting for the place you’re in
+<li>Added a Selection Color setting to Settings > Appearance — Accent Color, Muted Accent Color, or Gray
+<li>Made the timeline use the first sentence as the title for title-less articles
+<li>Made timeline separators start at the left edge of the text
+<li>Changed the filter button in the toolbar to look turned on (though disabled) in All Unread, since it always hides read articles
+<li>Added a hint of blue to the dark mode backgrounds of the timeline and the Default theme
+<li>Made dots, instead of unread counts, the default for people new to the app
+<li>Moved Clean Up Articles below Hide Read Articles In in the View menu
+<li>Added special cases for feed images for a bunch of feeds, including Wired, The Guardian, Six Colors, and xkcd
+<li>Fixed bug where some feed images could appear too small where they didn’t need to
+<li>Fixed bug where a feed image could be blank due to being fully transparent
+<li>Fixed display of articles in NASA feeds which include the entire web page
+<li>Fixed bug where icons in links and buttons could appear at full width in the article view
+<li>Did special case for display of images in Scripting News — they appear to the right of the text when they’re beside text
+</ul>
+	]]></description>
+	<pubDate>Tue, 29 Dec 2026 09:20:00 -0800</pubDate>
+	<enclosure url="https://github.com/Ranchero-Software/NetNewsWire/releases/download/mac-7.5b6/NetNewsWire7.5b6.zip" sparkle:version="7305" sparkle:shortVersionString="7.5b6" length="11058230" type="application/zip" />
+	<sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
+</item>
+
+<item>
 	<title>NetNewsWire 7.5b5</title>
 	<description><![CDATA[
 <ul>
