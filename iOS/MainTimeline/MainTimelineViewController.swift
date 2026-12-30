@@ -227,11 +227,10 @@ final class MainTimelineViewController: UIViewController, UndoableCommandRunner 
 
 		applyChanges(animated: false)
 
-		// Disable swipe back on iPad Mice
-		guard let gesture = self.navigationController?.interactivePopGestureRecognizer as? UIPanGestureRecognizer else {
-			return
+		// Disable swipe back on iPad Mice. The compact navigation controller’s gesture is shared with the article view, so leave it alone.
+		if coordinator?.isUsingCompactNavigation != true, let gesture = navigationController?.interactivePopGestureRecognizer as? UIPanGestureRecognizer {
+			gesture.allowedScrollTypesMask = []
 		}
-		gesture.allowedScrollTypesMask = []
 
 		navigationItem.title = nil // Don’t let "Timeline" accidentally show
 		navigationItem.largeTitleDisplayMode = .never

@@ -66,7 +66,11 @@ struct SidebarItemNode: Hashable, Sendable {
 	/// Holds the feeds list, timeline, and article view when the split view is collapsed.
 	private let compactNavigationController = UINavigationController()
 	/// Hold the same view controllers, one each, when the split view is expanded.
-	private var columnNavigationControllers = [UISplitViewController.Column: UINavigationController]()
+	private let columnNavigationControllers: [UISplitViewController.Column: UINavigationController] = [
+		.primary: UINavigationController(),
+		.supplementary: UINavigationController(),
+		.secondary: UINavigationController()
+	]
 
 	private var mainFeedCollectionViewController: MainFeedCollectionViewController!
 	private var mainTimelineViewController: MainTimelineViewController?
@@ -145,6 +149,10 @@ struct SidebarItemNode: Hashable, Sendable {
 	/// True when the feeds list, timeline, and article view are in the compact navigation controller.
 	var isUsingCompactNavigation: Bool {
 		mainFeedCollectionViewController?.navigationController === compactNavigationController
+	}
+
+	var markAllAsReadButton: UIBarButtonItem? {
+		mainTimelineViewController?.markAllAsReadButton
 	}
 
 	// In collapsed mode, the article view is in the window only while it’s on top of the navigation stack.
@@ -390,17 +398,21 @@ struct SidebarItemNode: Hashable, Sendable {
 
 		self.mainFeedCollectionViewController = rootSplitViewController.viewController(for: .primary) as? MainFeedCollectionViewController
 		self.mainFeedCollectionViewController.coordinator = self
-		self.columnNavigationControllers[.primary] = mainFeedCollectionViewController?.navigationController
 		updateNavigationBarSubtitles(nil)
 
 		self.mainTimelineViewController = rootSplitViewController.viewController(for: .supplementary) as? MainTimelineViewController
 		self.mainTimelineViewController?.coordinator = self
-		self.columnNavigationControllers[.supplementary] = mainTimelineViewController?.navigationController
 
 		self.articleViewController = rootSplitViewController.viewController(for: .secondary) as? ArticleViewController
 		self.articleViewController?.coordinator = self
-		self.columnNavigationControllers[.secondary] = articleViewController?.navigationController
 
+		// Without these, the split view would create its own navigation controllers later, and we couldn’t move view controllers out of them.
+		for (column, navigationController) in columnNavigationControllers {
+			if let viewController = rootSplitViewController.viewController(for: column) {
+				navigationController.setViewControllers([viewController], animated: false)
+				rootSplitViewController.setViewController(navigationController, for: column)
+			}
+		}
 		self.compactNavigationController.delegate = self
 		self.rootSplitViewController.setViewController(compactNavigationController, for: .compact)
 
@@ -2002,6 +2014,8 @@ extension SceneCoordinator {
 		guard !isUsingCompactNavigation else {
 			return
 		}
+		mainTimelineViewController?.preserveScrollPosition(alongside: rootSplitViewController.transitionCoordinator)
+
 		for navigationController in columnNavigationControllers.values {
 			navigationController.setViewControllers([], animated: false)
 		}
@@ -2012,7 +2026,11 @@ extension SceneCoordinator {
 		guard isUsingCompactNavigation else {
 			return
 		}
+		mainTimelineViewController?.preserveScrollPosition(alongside: rootSplitViewController.transitionCoordinator)
+
 		compactNavigationController.setViewControllers([], animated: false)
+		// A full-screen article may have left the bar hidden.
+		compactNavigationController.setNavigationBarHidden(false, animated: false)
 
 		let viewControllers: [UISplitViewController.Column: UIViewController?] = [
 			.primary: mainFeedCollectionViewController,
@@ -2023,6 +2041,19 @@ extension SceneCoordinator {
 			if let viewController {
 				columnNavigationControllers[column]?.setViewControllers([viewController], animated: false)
 			}
+		}
+	}
+
+	/// Moving a view controller to another navigation controller can lose first responder status.
+	private func restoreFocusAfterMoving() {
+		// Don’t take the keyboard from the search field or a sheet.
+		guard !isSearching, rootSplitViewController.presentedViewController == nil else {
+			return
+		}
+		if isUsingCompactNavigation {
+			compactNavigationController.topViewController?.becomeFirstResponder()
+		} else {
+			resetFocus()
 		}
 	}
 
@@ -2061,12 +2092,14 @@ extension SceneCoordinator: UISplitViewControllerDelegate {
 		moveViewControllersToCompact()
 		mainFeedCollectionViewController?.splitViewStateDidChange()
 		mainTimelineViewController?.splitViewStateDidChange()
+		restoreFocusAfterMoving()
 	}
 
 	func splitViewControllerDidExpand(_ svc: UISplitViewController) {
 		moveViewControllersToColumns()
 		mainFeedCollectionViewController?.splitViewStateDidChange()
 		mainTimelineViewController?.splitViewStateDidChange()
+		restoreFocusAfterMoving()
 	}
 
 }
