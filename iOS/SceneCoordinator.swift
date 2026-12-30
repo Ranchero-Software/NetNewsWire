@@ -110,8 +110,6 @@ struct SidebarItemNode: Hashable, Sendable {
 	private var needsRefreshAfterSearching = false
 	private var isRestoringState = false
 
-	var isTimelineViewControllerPending = false
-
 	/// `Bool` to track whether a refresh is scheduled.
 	private var isNavigationBarSubtitleRefreshScheduled: Bool = false
 
@@ -149,6 +147,11 @@ struct SidebarItemNode: Hashable, Sendable {
 	/// True when the feeds list, timeline, and article view are in the compact navigation controller.
 	var isUsingCompactNavigation: Bool {
 		mainFeedCollectionViewController?.navigationController === compactNavigationController
+	}
+
+	/// The selected feed or folder. Searching sets `timelineFeed` to nil until it ends, but doesn’t change this.
+	var selectedSidebarItemID: SidebarItemIdentifier? {
+		(preSearchTimelineFeed ?? timelineFeed)?.sidebarItemID
 	}
 
 	var markAllAsReadButton: UIBarButtonItem? {
@@ -413,7 +416,6 @@ struct SidebarItemNode: Hashable, Sendable {
 				rootSplitViewController.setViewController(navigationController, for: column)
 			}
 		}
-		self.compactNavigationController.delegate = self
 		self.rootSplitViewController.setViewController(compactNavigationController, for: .compact)
 
 		for sectionNode in treeController.rootNode.childNodes {
@@ -1368,6 +1370,25 @@ struct SidebarItemNode: Hashable, Sendable {
 		mainTimelineViewController?.navigationController?.setToolbarHidden(false, animated: true)
 	}
 
+	/// Clears the feed the user navigated back from, unless another feed was selected during the transition.
+	/// <https://github.com/Ranchero-Software/NetNewsWire/issues/5417>
+	func didReturnToFeeds(from previousSidebarItemID: SidebarItemIdentifier?) {
+		guard UIApplication.shared.applicationState != .background, !isRestoringState else {
+			return
+		}
+		guard compactNavigationController.topViewController === mainFeedCollectionViewController else {
+			return
+		}
+		guard selectedSidebarItemID == previousSidebarItemID else {
+			return
+		}
+
+		activityManager.invalidateCurrentActivities()
+		// The article is still selected when going back past the timeline. Clear it without showing the timeline.
+		selectArticle(nil, changingColumns: false)
+		selectFeed(nil, animations: [.scroll, .select, .navigation])
+	}
+
 	/// Selecting the current article while the article view isn’t showing should show it again.
 	/// <https://github.com/Ranchero-Software/NetNewsWire/issues/5516>
 	private func isReselectingHiddenArticle(_ article: Article?) -> Bool {
@@ -2100,28 +2121,6 @@ extension SceneCoordinator: UISplitViewControllerDelegate {
 		mainFeedCollectionViewController?.splitViewStateDidChange()
 		mainTimelineViewController?.splitViewStateDidChange()
 		restoreFocusAfterMoving()
-	}
-
-}
-
-// MARK: UINavigationControllerDelegate
-
-extension SceneCoordinator: UINavigationControllerDelegate {
-
-	func navigationController(_ navigationController: UINavigationController, didShow viewController: UIViewController, animated: Bool) {
-		guard UIApplication.shared.applicationState != .background else {
-			return
-		}
-
-		guard isUsingCompactNavigation else {
-			return
-		}
-
-		// If we are showing the Feeds and only the feeds start clearing stuff
-		if viewController === mainFeedCollectionViewController && !isTimelineViewControllerPending {
-			activityManager.invalidateCurrentActivities()
-			selectFeed(nil, animations: [.scroll, .select, .navigation])
-		}
 	}
 
 }

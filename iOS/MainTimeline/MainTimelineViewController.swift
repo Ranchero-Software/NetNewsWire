@@ -71,15 +71,6 @@ final class MainTimelineViewController: UIViewController, UndoableCommandRunner 
 		return coordinator?.currentArticle
 	}
 
-	private var isTimelineViewControllerPending: Bool {
-		get {
-			coordinator?.isTimelineViewControllerPending ?? false
-		}
-		set {
-			coordinator?.isTimelineViewControllerPending = newValue
-		}
-	}
-
 	private var timelineIconImage: IconImage? {
 		assert(coordinator != nil)
 		return coordinator?.timelineIconImage
@@ -276,7 +267,6 @@ final class MainTimelineViewController: UIViewController, UndoableCommandRunner 
 		Self.logger.debug("MainTimelineViewController: viewDidAppear")
 
 		super.viewDidAppear(animated)
-		isTimelineViewControllerPending = false
 		if navigationController?.navigationBar.alpha == 0 {
 			UIView.animate(withDuration: 0.5) {
 				self.navigationController?.navigationBar.alpha = 1
