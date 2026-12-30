@@ -292,6 +292,12 @@ final class RootSplitViewController: UISplitViewController {
 	}
 
 	override func canPerformAction(_ action: Selector, withSender sender: Any?) -> Bool {
+		// Settings, alerts, and other presented view controllers pass actions along to here,
+		// but these commands are for the window underneath.
+		guard presentedViewController == nil else {
+			return false
+		}
+
 		switch action {
 		case #selector(toggleRead(_:)), #selector(toggleStarred(_:)), #selector(toggleReaderView(_:)),
 			 #selector(find(_:)), #selector(findNext(_:)), #selector(findPrevious(_:)),
