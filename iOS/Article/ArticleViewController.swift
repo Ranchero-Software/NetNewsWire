@@ -365,8 +365,7 @@ final class ArticleViewController: UIViewController {
 	}
 
 	@objc func willEnterForeground(_ note: Notification) {
-		// Off screen, this view’s navigation controller isn’t nested in the sidebar’s, and hiding its
-		// own bar then keeps UIKit from hiding it when nesting, which triggers a UINavigationBar assertion.
+		// Off screen, this would hide the status bar over the timeline or feeds list.
 		guard viewIfLoaded?.window != nil else {
 			return
 		}

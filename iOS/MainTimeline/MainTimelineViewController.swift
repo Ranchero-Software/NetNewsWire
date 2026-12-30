@@ -246,11 +246,6 @@ final class MainTimelineViewController: UIViewController, UndoableCommandRunner 
 		previousArticle = currentArticle
 		self.navigationController?.isToolbarHidden = false
 
-		// If the nav bar is hidden, fade it in to avoid it showing stuff as it is getting laid out
-		if navigationController?.navigationBar.isHidden ?? false {
-			navigationController?.navigationBar.alpha = 0
-		}
-
 		// Re-assert small title in case the shared iPhone nav bar was left in large mode.
 		// <https://github.com/Ranchero-Software/NetNewsWire/issues/5141>
 		navigationItem.largeTitleDisplayMode = .never
@@ -267,12 +262,6 @@ final class MainTimelineViewController: UIViewController, UndoableCommandRunner 
 		Self.logger.debug("MainTimelineViewController: viewDidAppear")
 
 		super.viewDidAppear(animated)
-		if navigationController?.navigationBar.alpha == 0 {
-			UIView.animate(withDuration: 0.5) {
-				self.navigationController?.navigationBar.alpha = 1
-			}
-		}
-
 		coordinator?.didReturnToTimeline(from: previousArticle)
 		previousArticle = nil
 	}
