@@ -13,6 +13,8 @@ final class ArticleActivityItemSource: NSObject, UIActivityItemSource {
 	private let url: URL
 	private let subject: String?
 
+	private static let blueskyActivityType = UIActivity.ActivityType("xyz.blueskyweb.app.Share-with-Bluesky")
+
 	init(url: URL, subject: String?) {
 		self.url = url
 		self.subject = subject
@@ -23,6 +25,10 @@ final class ArticleActivityItemSource: NSObject, UIActivityItemSource {
 	}
 
 	func activityViewController(_ activityViewController: UIActivityViewController, itemForActivityType activityType: UIActivity.ActivityType?) -> Any? {
+		// Bluesky uses only the first shared item, so the title and URL have to be in the same item.
+		if activityType == Self.blueskyActivityType, let subject, !subject.isEmpty {
+			return "\(subject)\n\(url.absoluteString)"
+		}
 		return url
 	}
 

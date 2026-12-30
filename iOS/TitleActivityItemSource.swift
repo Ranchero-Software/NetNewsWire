@@ -12,6 +12,22 @@ final class TitleActivityItemSource: NSObject, UIActivityItemSource {
 
 	private let title: String?
 
+	private static let activityTypes: Set<String> = [
+		"com.omnigroup.OmniFocus3.iOS.QuickEntry",
+		"com.culturedcode.ThingsiPhone.ShareExtension",
+		"com.buffer.buffer.Buffer",
+		"org.joinmastodon.app.ShareActionExtension",
+		"com.tapbots.Ivory.shareextension",
+		"com.thomasricouard.IceCubesApp.IceCubesShareExtension"
+	]
+
+	// An extension’s bundle ID always starts with its app’s bundle ID.
+	private static let activityTypePrefixes = [
+		"com.jonny.supermona.", // Mona
+		"com.jonny.mona.", // Mona Classic
+		"com.burbn.barcelona." // Threads
+	]
+
 	init(title: String?) {
 		self.title = title
 	}
@@ -21,19 +37,15 @@ final class TitleActivityItemSource: NSObject, UIActivityItemSource {
 	}
 
 	func activityViewController(_ activityViewController: UIActivityViewController, itemForActivityType activityType: UIActivity.ActivityType?) -> Any? {
-		guard let activityType = activityType,
-			let title = title else {
-				return NSNull()
-		}
-
-		switch activityType.rawValue {
-		case "com.omnigroup.OmniFocus3.iOS.QuickEntry",
-			 "com.culturedcode.ThingsiPhone.ShareExtension",
-			 "com.buffer.buffer.Buffer":
-			return title
-		default:
+		guard let activityType, let title, Self.shouldShareTitle(with: activityType) else {
 			return NSNull()
 		}
+		return title
+	}
+
+	private static func shouldShareTitle(with activityType: UIActivity.ActivityType) -> Bool {
+		let identifier = activityType.rawValue
+		return activityTypes.contains(identifier) || activityTypePrefixes.contains { identifier.hasPrefix($0) }
 	}
 
 }

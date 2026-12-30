@@ -15,7 +15,13 @@ import UIKit
 	      arguments: [
 		      "com.omnigroup.OmniFocus3.iOS.QuickEntry",
 		      "com.culturedcode.ThingsiPhone.ShareExtension",
-		      "com.buffer.buffer.Buffer"
+		      "com.buffer.buffer.Buffer",
+		      "org.joinmastodon.app.ShareActionExtension",
+		      "com.tapbots.Ivory.shareextension",
+		      "com.thomasricouard.IceCubesApp.IceCubesShareExtension",
+		      "com.jonny.supermona.ShareExtension",
+		      "com.jonny.mona.ShareExtension",
+		      "com.burbn.barcelona.ShareExtension"
 	      ])
 	func titleItemSourceReturnsTitleForSupportedActivity(rawValue: String) {
 		let source = TitleActivityItemSource(title: "Test Title")
