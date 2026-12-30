@@ -1691,6 +1691,10 @@ struct SidebarItemNode: Hashable, Sendable {
 		}
 	}
 
+	var isShowingReaderView: Bool {
+		articleViewController?.currentState?.isShowingExtractedArticle ?? false
+	}
+
 	func toggleReaderViewForCurrentArticle() {
 		guard currentArticle != nil else {
 			return

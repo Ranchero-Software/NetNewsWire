@@ -153,7 +153,7 @@ final class RootSplitViewController: UISplitViewController {
 	}
 
 	@objc func openInBrowser(_ sender: Any?) {
-		coordinator.openCurrentArticleLink()
+		coordinator.showBrowserForCurrentArticle()
 	}
 
 	/// The Article menu's Open in Browser has its own action because the sidebar has
@@ -299,10 +299,19 @@ final class RootSplitViewController: UISplitViewController {
 		}
 
 		switch action {
-		case #selector(toggleRead(_:)), #selector(toggleStarred(_:)), #selector(toggleReaderView(_:)),
-			 #selector(find(_:)), #selector(findNext(_:)), #selector(findPrevious(_:)),
-			 #selector(openInBrowser(_:)), #selector(openArticleInBrowser(_:)), #selector(openInBrowserUsingOppositeOfSettings(_:)):
+		case #selector(addNewFeed(_:)), #selector(addNewFolder(_:)):
+			return !AccountManager.shared.activeAccounts.isEmpty
+		case #selector(toggleStarred(_:)), #selector(find(_:)), #selector(findNext(_:)), #selector(findPrevious(_:)):
 			return coordinator.currentArticle != nil
+		case #selector(toggleRead(_:)):
+			guard let currentArticle = coordinator.currentArticle else {
+				return false
+			}
+			return !currentArticle.status.read || currentArticle.isAvailableToMarkUnread
+		case #selector(toggleReaderView(_:)):
+			return coordinator.currentArticle?.preferredLink != nil && !AppDefaults.isDeveloperBuild
+		case #selector(openInBrowser(_:)), #selector(openArticleInBrowser(_:)), #selector(openInBrowserUsingOppositeOfSettings(_:)):
+			return coordinator.currentArticle?.preferredURL != nil
 		case #selector(markAboveAsRead(_:)):
 			guard let currentArticle = coordinator.currentArticle else {
 				return false
@@ -344,6 +353,8 @@ final class RootSplitViewController: UISplitViewController {
 			command.title = coordinator.currentArticle?.status.starred ?? false ?
 				NSLocalizedString("Mark as Unstarred", comment: "Command") :
 				NSLocalizedString("Mark as Starred", comment: "Command")
+		case #selector(toggleReaderView(_:)):
+			command.state = coordinator.isShowingReaderView ? .on : .off
 		case #selector(openArticleInBrowser(_:)):
 			command.title = Self.openLinkTitle(useSystemBrowser: AppDefaults.useSystemBrowser)
 		case #selector(openInBrowserUsingOppositeOfSettings(_:)):

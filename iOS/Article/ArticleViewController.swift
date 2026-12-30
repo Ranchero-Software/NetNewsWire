@@ -508,8 +508,8 @@ extension ArticleViewController {
 			return currentWebViewController?.findInteraction != nil
 		}
 		// Menu items and key commands for these go on to RootSplitViewController,
-		// which disables them with no article selected and keeps their titles current.
-		if sender is UICommand, action == #selector(toggleRead(_:)) || action == #selector(toggleReaderView(_:)) {
+		// which disables them when they're unavailable and keeps their titles current.
+		if sender is UICommand, action == #selector(toggleRead(_:)) || action == #selector(toggleReaderView(_:)) || action == #selector(nextUnread(_:)) {
 			return false
 		}
 		return super.canPerformAction(action, withSender: sender)
