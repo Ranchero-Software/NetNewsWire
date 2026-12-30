@@ -48,7 +48,7 @@ private extension AppCommands {
 		// in the reverse of the order they're added here: New, then Refresh.
 		// That matches the Mac app's File menu.
 		let refreshGroup = UIMenu(title: "", options: .displayInline, children: [
-			menuCommand(title: NSLocalizedString("Refresh", comment: "Command"), action: #selector(AppCommandResponder.refresh(_:)), input: "r", modifiers: [.command])
+			menuCommand(title: NSLocalizedString("Refresh", comment: "Refresh"), action: #selector(AppCommandResponder.refresh(_:)), input: "r", modifiers: [.command])
 		])
 		builder.insertChild(refreshGroup, atStartOfMenu: .file)
 
@@ -62,7 +62,7 @@ private extension AppCommands {
 	// MARK: - Find
 
 	static func findMenu(_ builder: UIMenuBuilder) {
-		let articleSearch = menuCommand(title: NSLocalizedString("Article Search", comment: "Command"), action: #selector(AppCommandResponder.articleSearch(_:)), input: "f", modifiers: [.command, .alternate])
+		let articleSearch = menuCommand(title: NSLocalizedString("Article Search", comment: "Article Search"), action: #selector(AppCommandResponder.articleSearch(_:)), input: "f", modifiers: [.command, .alternate])
 
 		// Keep the system Find menu (Find, Find Next, Find Previous) for Find in Article,
 		// minus Find and Replace: articles aren’t editable, and its ⌥⌘F is Article Search’s.
@@ -87,17 +87,17 @@ private extension AppCommands {
 	// MARK: - View
 
 	static func viewMenu(_ builder: UIMenuBuilder) {
-		let sortByMenu = UIMenu(title: NSLocalizedString("Sort Articles By", comment: "Command"), children: [
-			menuCommand(title: NSLocalizedString("Newest Article on Top", comment: "Command"), action: #selector(AppCommandResponder.sortByNewestArticleOnTop(_:))),
-			menuCommand(title: NSLocalizedString("Oldest Article on Top", comment: "Command"), action: #selector(AppCommandResponder.sortByOldestArticleOnTop(_:)))
+		let sortByMenu = UIMenu(title: NSLocalizedString("Sort Articles By", comment: "Sort Articles By"), children: [
+			menuCommand(title: NSLocalizedString("Newest Article on Top", comment: "Sort direction"), action: #selector(AppCommandResponder.sortByNewestArticleOnTop(_:))),
+			menuCommand(title: NSLocalizedString("Oldest Article on Top", comment: "Sort direction"), action: #selector(AppCommandResponder.sortByOldestArticleOnTop(_:)))
 		])
 		let hideReadFeedsCommand = menuCommand(title: NSLocalizedString("Hide Read Feeds", comment: "Command"), action: #selector(AppCommandResponder.toggleReadFeedsFilter(_:)), input: "f", modifiers: [.command, .shift])
 
 		// Sidebar, then timeline, like the Mac View menu.
 		let timelineGroup = UIMenu(title: "", options: .displayInline, children: [
 			sortByMenu,
-			menuCommand(title: NSLocalizedString("Group by Feed", comment: "Command"), action: #selector(AppCommandResponder.groupByFeedToggled(_:))),
-			menuCommand(title: NSLocalizedString("Clean Up", comment: "Command"), action: #selector(AppCommandResponder.cleanUp(_:)), input: "'", modifiers: [.command]),
+			menuCommand(title: NSLocalizedString("Group by Feed", comment: "Group by Feed"), action: #selector(AppCommandResponder.groupByFeedToggled(_:))),
+			menuCommand(title: NSLocalizedString("Clean Up", comment: "Clean Up button"), action: #selector(AppCommandResponder.cleanUp(_:)), input: "'", modifiers: [.command]),
 			menuCommand(title: NSLocalizedString("Hide Read Articles", comment: "Command"), action: #selector(AppCommandResponder.toggleReadArticlesFilter(_:)), input: "h", modifiers: [.command, .shift])
 		])
 
@@ -110,14 +110,14 @@ private extension AppCommands {
 	// MARK: - Go
 
 	static func goMenu(_ builder: UIMenuBuilder) {
-		let nextUnreadCommand = menuCommand(title: NSLocalizedString("Next Unread", comment: "Command"), action: #selector(AppCommandResponder.nextUnread(_:)), input: "/", modifiers: [.command])
+		let nextUnreadCommand = menuCommand(title: NSLocalizedString("Next Unread", comment: "Next Unread"), action: #selector(AppCommandResponder.nextUnread(_:)), input: "/", modifiers: [.command])
 		let smartFeedsGroup = UIMenu(title: "", options: .displayInline, children: [
-			menuCommand(title: NSLocalizedString("Today", comment: "Command"), action: #selector(AppCommandResponder.goToToday(_:)), input: "1", modifiers: [.command]),
-			menuCommand(title: NSLocalizedString("All Unread", comment: "Command"), action: #selector(AppCommandResponder.goToAllUnread(_:)), input: "2", modifiers: [.command]),
-			menuCommand(title: NSLocalizedString("Starred", comment: "Command"), action: #selector(AppCommandResponder.goToStarred(_:)), input: "3", modifiers: [.command])
+			menuCommand(title: NSLocalizedString("Today", comment: "Today pseudo-feed title"), action: #selector(AppCommandResponder.goToToday(_:)), input: "1", modifiers: [.command]),
+			menuCommand(title: NSLocalizedString("All Unread", comment: "All Unread pseudo-feed title"), action: #selector(AppCommandResponder.goToAllUnread(_:)), input: "2", modifiers: [.command]),
+			menuCommand(title: NSLocalizedString("Starred", comment: "Starred"), action: #selector(AppCommandResponder.goToStarred(_:)), input: "3", modifiers: [.command])
 		])
 
-		let goMenu = UIMenu(title: NSLocalizedString("Go", comment: "Command"), identifier: goMenuIdentifier, children: [nextUnreadCommand, smartFeedsGroup])
+		let goMenu = UIMenu(title: NSLocalizedString("Go", comment: "Go"), identifier: goMenuIdentifier, children: [nextUnreadCommand, smartFeedsGroup])
 
 		builder.insertSibling(goMenu, afterMenu: .view)
 	}
@@ -137,14 +137,14 @@ private extension AppCommands {
 		])
 
 		let readerGroup = UIMenu(title: "", options: .displayInline, children: [
-			menuCommand(title: NSLocalizedString("Show Reader View", comment: "Command"), action: #selector(AppCommandResponder.toggleReaderView(_:)), input: "r", modifiers: [.command, .shift]),
+			menuCommand(title: NSLocalizedString("Show Reader View", comment: "Show Reader View"), action: #selector(AppCommandResponder.toggleReaderView(_:)), input: "r", modifiers: [.command, .shift]),
 			// RootSplitViewController titles these two from the Open Links in NetNewsWire setting.
 			menuCommand(title: NSLocalizedString("Open in Browser", comment: "Command"), action: #selector(AppCommandResponder.openArticleInBrowser(_:)), input: UIKeyCommand.inputRightArrow, modifiers: [.command]),
-			menuCommand(title: NSLocalizedString("Open in NetNewsWire", comment: "Command"), action: #selector(AppCommandResponder.openInBrowserUsingOppositeOfSettings(_:)), input: UIKeyCommand.inputRightArrow, modifiers: [.command, .shift]),
-			menuCommand(title: NSLocalizedString("Get Feed Info", comment: "Command"), action: #selector(AppCommandResponder.showFeedInspector(_:)), input: "i", modifiers: [.command])
+			menuCommand(title: NSLocalizedString("Open in NetNewsWire", comment: "Open in NetNewsWire"), action: #selector(AppCommandResponder.openInBrowserUsingOppositeOfSettings(_:)), input: UIKeyCommand.inputRightArrow, modifiers: [.command, .shift]),
+			menuCommand(title: NSLocalizedString("Get Feed Info", comment: "Get Feed Info"), action: #selector(AppCommandResponder.showFeedInspector(_:)), input: "i", modifiers: [.command])
 		])
 
-		let articleMenu = UIMenu(title: NSLocalizedString("Article", comment: "Command"), identifier: articleMenuIdentifier, children: [markGroup, starredGroup, readerGroup])
+		let articleMenu = UIMenu(title: NSLocalizedString("Article", comment: "Article"), identifier: articleMenuIdentifier, children: [markGroup, starredGroup, readerGroup])
 		builder.insertSibling(articleMenu, afterMenu: goMenuIdentifier)
 	}
 }

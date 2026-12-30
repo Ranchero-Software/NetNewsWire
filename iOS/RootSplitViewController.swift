@@ -288,7 +288,7 @@ final class RootSplitViewController: UISplitViewController {
 	private static func openLinkTitle(useSystemBrowser: Bool) -> String {
 		useSystemBrowser ?
 			NSLocalizedString("Open in Browser", comment: "Command") :
-			NSLocalizedString("Open in NetNewsWire", comment: "Command")
+			NSLocalizedString("Open in NetNewsWire", comment: "Open in NetNewsWire")
 	}
 
 	override func canPerformAction(_ action: Selector, withSender sender: Any?) -> Bool {

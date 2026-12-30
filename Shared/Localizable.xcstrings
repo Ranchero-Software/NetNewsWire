@@ -602,22 +602,13 @@
       "comment" : "Get Info"
     },
     "Go" : {
-      "comment" : "Command"
-    },
-    "Go To All Unread" : {
-      "comment" : "Go To All Unread"
+      "comment" : "Go"
     },
     "Go to Feed" : {
       "comment" : "Go to Feed"
     },
     "Go To Settings" : {
       "comment" : "Go To Settings"
-    },
-    "Go To Starred" : {
-      "comment" : "Go To Starred"
-    },
-    "Go To Today" : {
-      "comment" : "Go To Today"
     },
     "Gradient" : {
       "comment" : "Gradient"
@@ -977,9 +968,6 @@
     "Open in Browser" : {
       "comment" : "Command"
     },
-    "Open In Browser" : {
-      "comment" : "Open In Browser"
-    },
     "Open in Browser in Background" : {
       "comment" : "Open in Browser in Background menu item title"
     },
@@ -987,7 +975,7 @@
       "comment" : "Open in Browser in Foreground menu item title"
     },
     "Open in NetNewsWire" : {
-      "comment" : "Command"
+      "comment" : "Open in NetNewsWire"
     },
     "Open Links in NetNewsWire" : {
       "comment" : "Open Links in NetNewsWire"
@@ -1335,7 +1323,7 @@
       "comment" : "Some content, such as videos and embedded social media posts, may require JavaScript to work correctly."
     },
     "Sort Articles By" : {
-      "comment" : "Command"
+      "comment" : "Sort Articles By"
     },
     "Sort Oldest to Newest" : {
       "comment" : "Sort Oldest to Newest"
@@ -1499,23 +1487,8 @@
     "Today" : {
       "comment" : "Today pseudo-feed title"
     },
-    "Toggle Read Articles Filter" : {
-      "comment" : "Toggle Read Articles Filter"
-    },
-    "Toggle Read Feeds Filter" : {
-      "comment" : "Toggle Read Feeds Filter"
-    },
-    "Toggle Read Status" : {
-      "comment" : "Toggle Read Status"
-    },
-    "Toggle Reader View" : {
-      "comment" : "Toggle Reader View"
-    },
     "Toggle Sidebar" : {
       "comment" : "Toggle Sidebar"
-    },
-    "Toggle Starred Status" : {
-      "comment" : "Toggle Starred Status"
     },
     "Toolbar" : {
       "comment" : "Toolbar"
