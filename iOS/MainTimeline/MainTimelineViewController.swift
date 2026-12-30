@@ -48,7 +48,8 @@ final class MainTimelineViewController: UIViewController, UndoableCommandRunner 
 	private lazy var refreshBarItem = UIBarButtonItem(customView: refreshProgressView)
 	private var isToolbarProgressViewShowing = false
 	private var dataSource: UICollectionViewDiffableDataSource<Int, Article>?
-	var didPushArticleViewController = false
+	/// The current article when this view last started to appear.
+	private var previousArticle: Article?
 
 	private var timelineFeed: SidebarItem? {
 		assert(coordinator != nil)
@@ -252,6 +253,7 @@ final class MainTimelineViewController: UIViewController, UndoableCommandRunner 
 		Self.logger.debug("MainTimelineViewController: viewWillAppear")
 
 		super.viewWillAppear(animated)
+		previousArticle = currentArticle
 		self.navigationController?.isToolbarHidden = false
 
 		// If the nav bar is hidden, fade it in to avoid it showing stuff as it is getting laid out
@@ -282,34 +284,8 @@ final class MainTimelineViewController: UIViewController, UndoableCommandRunner 
 			}
 		}
 
-		// Deselect only when returning from article navigation, and not while
-		// another article push is in flight.
-		// <https://github.com/Ranchero-Software/NetNewsWire/issues/5417>
-		if let coordinator, coordinator.isRootSplitCollapsed,
-		   didPushArticleViewController,
-		   !coordinator.isArticleViewControllerPending {
-			didPushArticleViewController = false
-			self.deselectIfNecessary()
-		}
-	}
-
-	func deselectIfNecessary() {
-		Self.logger.debug("MainTimelineViewController: deselectIfNecessary")
-
-		guard traitCollection.userInterfaceIdiom == .phone else {
-			return
-		}
-		guard let coordinator, coordinator.isRootSplitCollapsed else {
-			return
-		}
-
-		if coordinator.currentArticle != nil {
-			Self.logger.debug("MainTimelineViewController: deselectIfNecessary deselecting")
-			if let indexPath = collectionView?.indexPathsForSelectedItems?.first {
-				collectionView?.deselectItem(at: indexPath, animated: true)
-			}
-			coordinator.selectArticle(nil)
-		}
+		coordinator?.didReturnToTimeline(from: previousArticle)
+		previousArticle = nil
 	}
 
 	func restoreSelectionIfNecessary(adjustScroll: Bool) {

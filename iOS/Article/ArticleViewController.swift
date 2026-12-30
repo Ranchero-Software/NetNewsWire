@@ -257,7 +257,6 @@ final class ArticleViewController: UIViewController {
 		if #available(iOS 26, *) {
 			navigationController?.navigationBar.topItem?.subtitle = nil
 		}
-		coordinator.isArticleViewControllerPending = false
 		// Scoped to the article screen — restored in viewDidDisappear.
 		if let parentNavController = navigationController?.parent as? UINavigationController,
 			let gestureRecognizer = parentNavController.interactivePopGestureRecognizer {

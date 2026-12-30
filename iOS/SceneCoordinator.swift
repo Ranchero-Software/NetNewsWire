@@ -102,7 +102,6 @@ struct SidebarItemNode: Hashable, Sendable {
 	private var isRestoringState = false
 
 	var isTimelineViewControllerPending = false
-	var isArticleViewControllerPending = false
 
 	/// `Bool` to track whether a refresh is scheduled.
 	private var isNavigationBarSubtitleRefreshScheduled: Bool = false
@@ -998,13 +997,10 @@ struct SidebarItemNode: Hashable, Sendable {
 	/// When only the article view is showing — iPhone layout, or full-screen on iPad — the article stays open, and in the timeline, whatever the setting.
 	/// During navigation, changing the selection would collide with the push that’s underway.
 	private var keepsCurrentArticleInTimeline: Bool {
-		if AppDefaults.timelineKeepSelectedArticles || isNavigationDisabled {
+		if AppDefaults.timelineKeepSelectedArticles || isNavigationDisabled || isRootSplitCollapsed {
 			return true
 		}
-		if !isRootSplitCollapsed {
-			return rootSplitViewController.displayMode == .secondaryOnly
-		}
-		return isArticleViewControllerShowing || isArticleViewControllerPending
+		return rootSplitViewController.displayMode == .secondaryOnly
 	}
 
 	private var isTimelineStarredFeed: Bool {
@@ -1302,7 +1298,6 @@ struct SidebarItemNode: Hashable, Sendable {
 		activityManager.reading(feed: timelineFeed, article: article)
 
 		if article == nil {
-			isArticleViewControllerPending = false
 			articleViewController?.article = nil
 			if changingColumns {
 				rootSplitViewController.showColumn(.supplementary)
@@ -1311,15 +1306,8 @@ struct SidebarItemNode: Hashable, Sendable {
 			return
 		}
 
-		if !isNavigationDisabled, rootSplitViewController.isCollapsed, !isArticleViewControllerShowing {
-			// A push will follow — set to false in ArticleViewController.viewDidAppear.
-			// <https://github.com/Ranchero-Software/NetNewsWire/issues/5417>
-			isArticleViewControllerPending = true
-		}
-
 		if changingColumns {
 			rootSplitViewController.showColumn(.secondary)
-			mainTimelineViewController?.didPushArticleViewController = true
 		}
 
 		// Mark article as read before navigating to it, so the read status does not flash unread/read on display
@@ -1332,6 +1320,24 @@ struct SidebarItemNode: Hashable, Sendable {
 		if let isShowingExtractedArticle = isShowingExtractedArticle, let articleWindowScrollY = articleWindowScrollY {
 			articleViewController?.restoreScrollPosition = (isShowingExtractedArticle, articleWindowScrollY)
 		}
+	}
+
+	/// Clears the article the user navigated back from, unless another article was selected during the transition.
+	/// <https://github.com/Ranchero-Software/NetNewsWire/issues/5417>
+	func didReturnToTimeline(from previousArticle: Article?) {
+		guard UIApplication.shared.applicationState != .background, isRootSplitCollapsed, !isRestoringState else {
+			return
+		}
+		guard currentArticle?.articleID == previousArticle?.articleID, currentArticle?.accountID == previousArticle?.accountID else {
+			return
+		}
+
+		selectArticle(nil, animations: [.scroll, .select, .navigation], changingColumns: false)
+
+		// Restore any bars hidden by the article view.
+		showStatusBar()
+		mainTimelineViewController?.navigationController?.setNavigationBarHidden(false, animated: true)
+		mainTimelineViewController?.navigationController?.setToolbarHidden(false, animated: true)
 	}
 
 	/// Selecting the current article while the article view isn’t showing should show it again.
@@ -1354,7 +1360,6 @@ struct SidebarItemNode: Hashable, Sendable {
 		Article: \(article.title ?? "(no title)") [\(article.articleID)]
 		Feed: \(article.feed?.nameForDisplay ?? "(unknown)")
 		Timeline: \(timelineFeed?.nameForDisplay ?? "(none)")
-		isArticleViewControllerPending: \(isArticleViewControllerPending)
 		isRestoringState: \(isRestoringState)
 		isNavigationDisabled: \(isNavigationDisabled)
 		Navigation stack depth: \(navigationStackDepth)
@@ -1996,24 +2001,6 @@ extension SceneCoordinator: UINavigationControllerDelegate {
 		if viewController === mainFeedCollectionViewController && !isTimelineViewControllerPending {
 			activityManager.invalidateCurrentActivities()
 			selectFeed(nil, animations: [.scroll, .select, .navigation])
-			return
-		}
-
-		// If we are using a phone and navigate away from the detail, clear up the article resources (including activity).
-		// Don’t clear it if we have pushed an ArticleViewController, but don’t yet see it on the navigation stack.
-		// This happens when we are going to the next unread and we need to grab another timeline to continue.  The
-		// ArticleViewController will be pushed, but we will briefly show the Timeline.  Don’t clear things out when that happens.
-		// Also skip during state restoration so we don’t clear the restored article.
-		if viewController === mainTimelineViewController && rootSplitViewController.isCollapsed && !isArticleViewControllerPending && !isRestoringState {
-			currentArticle = nil
-			mainTimelineViewController?.updateArticleSelection(animations: [.scroll, .select, .navigation])
-			activityManager.invalidateReading()
-
-			// Restore any bars hidden by the article controller
-			showStatusBar()
-			navigationController.setNavigationBarHidden(false, animated: true)
-			navigationController.setToolbarHidden(false, animated: true)
-			return
 		}
 	}
 
@@ -2064,8 +2051,8 @@ private extension SceneCoordinator {
 				focus()
 			}
 		} else if navController.viewControllers.contains(targetViewController) {
-			// Backward navigation. The pop fires navigationController(_:didShow:), which performs
-			// the existing collapsed-mode cleanup. Don’t duplicate that here.
+			// Backward navigation. The usual collapsed-mode cleanup runs when the destination
+			// column appears. Don’t duplicate that here.
 			navController.popToViewController(targetViewController, animated: true)
 			focusWhenTransitionCompletes(in: navController, thenFocus: focus)
 		} else {
