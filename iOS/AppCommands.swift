@@ -35,8 +35,9 @@ private extension AppCommands {
 		let command = UIKeyCommand(title: title, action: action, input: input, modifierFlags: modifiers)
 
 		// Several of these shortcuts (⌘F, ⌥⌘F, ⌘I) are ones UIKit also binds to
-		// system text behavior, so the menu item has to win.
-		command.wantsPriorityOverSystemBehavior = true
+		// system text behavior, so the menu item has to win. The exceptions are ⌘→
+		// and ⇧⌘→, which move the cursor when a text field has focus.
+		command.wantsPriorityOverSystemBehavior = input != UIKeyCommand.inputRightArrow
 		return command
 	}
 
