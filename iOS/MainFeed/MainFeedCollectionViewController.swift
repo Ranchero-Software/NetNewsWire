@@ -286,6 +286,10 @@ final class MainFeedCollectionViewController: UICollectionViewController, Undoab
 							alert.addAction(action)
 						}
 
+						if let action = self.validateFeedAlertAction(indexPath: indexPath, completion: completion) {
+							alert.addAction(action)
+						}
+
 						if let action = self.markAllAsReadAlertAction(indexPath: indexPath, completion: completion) {
 							alert.addAction(action)
 						}
@@ -1160,6 +1164,10 @@ extension MainFeedCollectionViewController {
 				menuElements.append(UIMenu(title: "", options: .displayInline, children: pageActions))
 			}
 
+			if let validateFeedAction = self.validateFeedAction(indexPath: indexPath) {
+				menuElements.append(UIMenu(title: "", options: .displayInline, children: [validateFeedAction]))
+			}
+
 			if let markAllAction = self.markAllAsReadAction(indexPath: indexPath) {
 				menuElements.append(UIMenu(title: "", options: .displayInline, children: [markAllAction]))
 			}
@@ -1295,6 +1303,40 @@ extension MainFeedCollectionViewController {
 			completion(true)
 		}
 		return action
+	}
+
+	func validateFeedAction(indexPath: IndexPath) -> UIAction? {
+		guard let feed = dataSource.itemIdentifier(for: indexPath)?.node.representedObject as? Feed else {
+			return nil
+		}
+
+		let title = NSLocalizedString("Validate Feed", comment: "Validate Feed")
+		let action = UIAction(title: title, image: Assets.Images.validateFeed) { [weak self] _ in
+			self?.openValidator(for: feed)
+		}
+		return action
+	}
+
+	func validateFeedAlertAction(indexPath: IndexPath, completion: @escaping (Bool) -> Void) -> UIAlertAction? {
+		guard let feed = dataSource.itemIdentifier(for: indexPath)?.node.representedObject as? Feed else {
+			return nil
+		}
+
+		let title = NSLocalizedString("Validate Feed", comment: "Validate Feed")
+		let action = UIAlertAction(title: title, style: .default) { [weak self] _ in
+			self?.openValidator(for: feed)
+			completion(true)
+		}
+		return action
+	}
+
+	func openValidator(for feed: Feed) {
+		Task {
+			guard let validatorURL = await FeedValidator.validatorURL(feedURL: feed.url) else {
+				return
+			}
+			await UIApplication.shared.open(validatorURL, options: [:])
+		}
 	}
 
 	func markAllAsReadAlertAction(indexPath: IndexPath, completion: @escaping (Bool) -> Void) -> UIAlertAction? {

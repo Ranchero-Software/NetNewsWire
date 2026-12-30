@@ -84,6 +84,19 @@ extension SidebarViewController {
 		URLPasteboardWriter.write(urlString: urlString, to: NSPasteboard.general)
 	}
 
+	@objc func validateFeedFromContextualMenu(_ sender: Any?) {
+
+		guard let menuItem = sender as? NSMenuItem, let feedURL = menuItem.representedObject as? String else {
+			return
+		}
+		Task {
+			guard let validatorURL = await FeedValidator.validatorURL(feedURL: feedURL) else {
+				return
+			}
+			Browser.open(validatorURL.absoluteString, inBackground: false)
+		}
+	}
+
 	@objc func markObjectsReadFromContextualMenu(_ sender: Any?) {
 
 		guard let menuItem = sender as? NSMenuItem, let objects = menuItem.representedObject as? [Any] else {
@@ -255,6 +268,9 @@ private extension SidebarViewController {
 			let item = menuItem(NSLocalizedString("Copy Home Page URL", comment: "Command"), #selector(copyURLFromContextualMenu(_:)), homePageURL)
 			menu.addItem(item)
 		}
+		menu.addItem(NSMenuItem.separator())
+
+		menu.addItem(menuItem(NSLocalizedString("Validate Feed", comment: "Validate Feed"), #selector(validateFeedFromContextualMenu(_:)), feed.url))
 		menu.addItem(NSMenuItem.separator())
 
 		let notificationText = NSLocalizedString("Notify About New Articles", comment: "Notify About New Articles")

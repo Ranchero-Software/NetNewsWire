@@ -104,6 +104,7 @@ struct Assets {
 		static let safari = RSImage(symbol: "safari")!
 		static let smartFeed = RSImage(symbol: "gear")!
 		static let trash = RSImage(symbol: "trash")!
+		static let validateFeed = RSImage(symbol: "checkmark.seal")!
 
 		static let settingsSystemSettings = RSImage(symbol: "gear")!
 		static let settingsImportSubscriptions = RSImage(symbol: "square.and.arrow.down")!
