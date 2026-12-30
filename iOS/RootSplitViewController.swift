@@ -55,6 +55,11 @@ final class RootSplitViewController: UISplitViewController {
 	func showColumn(_ column: UISplitViewController.Column, bypassDisplayModeRestriction: Bool = false) {
 		guard !coordinator.isNavigationDisabled else { return }
 
+		if coordinator.isUsingCompactNavigation {
+			coordinator.showCompactColumn(column)
+			return
+		}
+
 		/// Always show the column on iPhone
 		if UIDevice.current.userInterfaceIdiom == .phone {
 			show(column)

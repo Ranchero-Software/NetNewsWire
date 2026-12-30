@@ -258,12 +258,11 @@ final class ArticleViewController: UIViewController {
 			navigationController?.navigationBar.topItem?.subtitle = nil
 		}
 		// Scoped to the article screen — restored in viewDidDisappear.
-		if let parentNavController = navigationController?.parent as? UINavigationController,
-			let gestureRecognizer = parentNavController.interactivePopGestureRecognizer {
+		if coordinator.isUsingCompactNavigation, let navigationController, let gestureRecognizer = navigationController.interactivePopGestureRecognizer {
 			if gestureRecognizer.delegate !== poppableDelegate {
 				originalPopGestureRecognizerDelegate = gestureRecognizer.delegate
 			}
-			poppableDelegate.navigationController = parentNavController
+			poppableDelegate.navigationController = navigationController
 			gestureRecognizer.delegate = poppableDelegate
 		}
 		updateContentPopGestureRecognizer()

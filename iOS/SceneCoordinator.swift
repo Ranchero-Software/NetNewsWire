@@ -63,6 +63,11 @@ struct SidebarItemNode: Hashable, Sendable {
 
 	private var rootSplitViewController: RootSplitViewController!
 
+	/// Holds the feeds list, timeline, and article view when the split view is collapsed.
+	private let compactNavigationController = UINavigationController()
+	/// Hold the same view controllers, one each, when the split view is expanded.
+	private var columnNavigationControllers = [UISplitViewController.Column: UINavigationController]()
+
 	private var mainFeedCollectionViewController: MainFeedCollectionViewController!
 	private var mainTimelineViewController: MainTimelineViewController?
 	private var articleViewController: ArticleViewController?
@@ -135,6 +140,11 @@ struct SidebarItemNode: Hashable, Sendable {
 
 	var isRootSplitCollapsed: Bool {
 		return rootSplitViewController.isCollapsed
+	}
+
+	/// True when the feeds list, timeline, and article view are in the compact navigation controller.
+	var isUsingCompactNavigation: Bool {
+		mainFeedCollectionViewController?.navigationController === compactNavigationController
 	}
 
 	// In collapsed mode, the article view is in the window only while it’s on top of the navigation stack.
@@ -380,16 +390,19 @@ struct SidebarItemNode: Hashable, Sendable {
 
 		self.mainFeedCollectionViewController = rootSplitViewController.viewController(for: .primary) as? MainFeedCollectionViewController
 		self.mainFeedCollectionViewController.coordinator = self
-		self.mainFeedCollectionViewController?.navigationController?.delegate = self
+		self.columnNavigationControllers[.primary] = mainFeedCollectionViewController?.navigationController
 		updateNavigationBarSubtitles(nil)
 
 		self.mainTimelineViewController = rootSplitViewController.viewController(for: .supplementary) as? MainTimelineViewController
 		self.mainTimelineViewController?.coordinator = self
-		self.mainTimelineViewController?.navigationController?.delegate = self
+		self.columnNavigationControllers[.supplementary] = mainTimelineViewController?.navigationController
 
 		self.articleViewController = rootSplitViewController.viewController(for: .secondary) as? ArticleViewController
 		self.articleViewController?.coordinator = self
-		self.articleViewController?.navigationController?.delegate = self
+		self.columnNavigationControllers[.secondary] = articleViewController?.navigationController
+
+		self.compactNavigationController.delegate = self
+		self.rootSplitViewController.setViewController(compactNavigationController, for: .compact)
 
 		for sectionNode in treeController.rootNode.childNodes {
 			markExpanded(sectionNode)
@@ -1325,7 +1338,10 @@ struct SidebarItemNode: Hashable, Sendable {
 	/// Clears the article the user navigated back from, unless another article was selected during the transition.
 	/// <https://github.com/Ranchero-Software/NetNewsWire/issues/5417>
 	func didReturnToTimeline(from previousArticle: Article?) {
-		guard UIApplication.shared.applicationState != .background, isRootSplitCollapsed, !isRestoringState else {
+		guard UIApplication.shared.applicationState != .background, !isRestoringState else {
+			return
+		}
+		guard compactNavigationController.topViewController === mainTimelineViewController else {
 			return
 		}
 		guard currentArticle?.articleID == previousArticle?.articleID, currentArticle?.accountID == previousArticle?.accountID else {
@@ -1932,31 +1948,100 @@ struct SidebarItemNode: Hashable, Sendable {
 
 }
 
+// MARK: Compact Navigation
+
+extension SceneCoordinator {
+
+	/// Shows the column by pushing or popping in the compact navigation controller.
+	func showCompactColumn(_ column: UISplitViewController.Column) {
+		// Pushing during a transition can trigger a UIKit assertion.
+		if let transitionCoordinator = compactNavigationController.transitionCoordinator {
+			transitionCoordinator.animate(alongsideTransition: nil) { _ in
+				self.setCompactStack(topColumn: column, animated: true)
+			}
+		} else {
+			setCompactStack(topColumn: column, animated: UIView.areAnimationsEnabled)
+		}
+	}
+
+	private func setCompactStack(topColumn: UISplitViewController.Column, animated: Bool) {
+		guard isUsingCompactNavigation else {
+			return
+		}
+		let viewControllers = compactViewControllers(topColumn: topColumn)
+		if compactNavigationController.viewControllers != viewControllers {
+			compactNavigationController.setViewControllers(viewControllers, animated: animated)
+		}
+	}
+
+	private func compactViewControllers(topColumn: UISplitViewController.Column) -> [UIViewController] {
+		let viewControllers: [UIViewController?] = switch topColumn {
+		case .secondary:
+			[mainFeedCollectionViewController, mainTimelineViewController, articleViewController]
+		case .supplementary:
+			[mainFeedCollectionViewController, mainTimelineViewController]
+		default:
+			[mainFeedCollectionViewController]
+		}
+		return viewControllers.compactMap { $0 }
+	}
+
+	/// The column to show on collapsing.
+	private var topColumnForSelection: UISplitViewController.Column {
+		if currentArticle != nil {
+			return .secondary
+		}
+		if currentFeedIndexPath != nil || isSearching {
+			return .supplementary
+		}
+		return .primary
+	}
+
+	// A view controller must leave one navigation controller before joining another.
+	private func moveViewControllersToCompact() {
+		guard !isUsingCompactNavigation else {
+			return
+		}
+		for navigationController in columnNavigationControllers.values {
+			navigationController.setViewControllers([], animated: false)
+		}
+		compactNavigationController.setViewControllers(compactViewControllers(topColumn: topColumnForSelection), animated: false)
+	}
+
+	private func moveViewControllersToColumns() {
+		guard isUsingCompactNavigation else {
+			return
+		}
+		compactNavigationController.setViewControllers([], animated: false)
+
+		let viewControllers: [UISplitViewController.Column: UIViewController?] = [
+			.primary: mainFeedCollectionViewController,
+			.supplementary: mainTimelineViewController,
+			.secondary: articleViewController
+		]
+		for (column, viewController) in viewControllers {
+			if let viewController {
+				columnNavigationControllers[column]?.setViewControllers([viewController], animated: false)
+			}
+		}
+	}
+
+}
+
 // MARK: UISplitViewControllerDelegate
 
 extension SceneCoordinator: UISplitViewControllerDelegate {
 
+	// UIKit asks this before collapsing.
 	func splitViewController(_ svc: UISplitViewController, topColumnForCollapsingToProposedTopColumn proposedTopColumn: UISplitViewController.Column) -> UISplitViewController.Column {
-		switch proposedTopColumn {
-		case .supplementary:
-			if currentFeedIndexPath != nil {
-				return .supplementary
-			} else {
-				return .primary
-			}
-		case .secondary:
-			if currentArticle != nil {
-				return .secondary
-			} else {
-				if currentFeedIndexPath != nil {
-					return .supplementary
-				} else {
-					return .primary
-				}
-			}
-		default:
-			return .primary
-		}
+		moveViewControllersToCompact()
+		return .compact
+	}
+
+	// UIKit asks this before expanding.
+	func splitViewController(_ svc: UISplitViewController, displayModeForExpandingToProposedDisplayMode proposedDisplayMode: UISplitViewController.DisplayMode) -> UISplitViewController.DisplayMode {
+		moveViewControllersToColumns()
+		return proposedDisplayMode
 	}
 
 	func splitViewController(_ svc: UISplitViewController, willChangeTo displayMode: UISplitViewController.DisplayMode) {
@@ -1973,11 +2058,13 @@ extension SceneCoordinator: UISplitViewControllerDelegate {
 	}
 
 	func splitViewControllerDidCollapse(_ svc: UISplitViewController) {
+		moveViewControllersToCompact()
 		mainFeedCollectionViewController?.splitViewStateDidChange()
 		mainTimelineViewController?.splitViewStateDidChange()
 	}
 
 	func splitViewControllerDidExpand(_ svc: UISplitViewController) {
+		moveViewControllersToColumns()
 		mainFeedCollectionViewController?.splitViewStateDidChange()
 		mainTimelineViewController?.splitViewStateDidChange()
 	}
@@ -1993,7 +2080,7 @@ extension SceneCoordinator: UINavigationControllerDelegate {
 			return
 		}
 
-		guard rootSplitViewController.isCollapsed else {
+		guard isUsingCompactNavigation else {
 			return
 		}
 
@@ -2015,50 +2102,18 @@ private extension SceneCoordinator {
 	// case where all columns are already visible.
 	// <https://github.com/Ranchero-Software/NetNewsWire/issues/3138>
 	func revealColumn(_ column: UISplitViewController.Column, thenFocus focus: @escaping @MainActor () -> Void) {
-		if isRootSplitCollapsed {
-			revealColumnInCollapsedMode(column, thenFocus: focus)
+		if isUsingCompactNavigation {
+			guard !isNavigationDisabled else {
+				return
+			}
+			rootSplitViewController.showColumn(column)
+			focusWhenTransitionCompletes(in: compactNavigationController, thenFocus: focus)
 		} else {
 			rootSplitViewController.showColumn(column, bypassDisplayModeRestriction: true)
 			// Defer focus so becomeFirstResponder targets the revealed column, not the outgoing one.
 			Task { @MainActor in
 				focus()
 			}
-		}
-	}
-
-	func revealColumnInCollapsedMode(_ column: UISplitViewController.Column, thenFocus focus: @escaping @MainActor () -> Void) {
-		guard !isNavigationDisabled, let navController = mainFeedCollectionViewController.navigationController else {
-			return
-		}
-		let targetViewController: UIViewController?
-		switch column {
-		case .primary:
-			targetViewController = mainFeedCollectionViewController
-		case .supplementary:
-			targetViewController = mainTimelineViewController
-		case .secondary:
-			targetViewController = articleViewController
-		default:
-			targetViewController = nil
-		}
-		guard let targetViewController else {
-			return
-		}
-
-		if navController.topViewController === targetViewController {
-			// Already on the destination column — just move focus.
-			Task { @MainActor in
-				focus()
-			}
-		} else if navController.viewControllers.contains(targetViewController) {
-			// Backward navigation. The usual collapsed-mode cleanup runs when the destination
-			// column appears. Don’t duplicate that here.
-			navController.popToViewController(targetViewController, animated: true)
-			focusWhenTransitionCompletes(in: navController, thenFocus: focus)
-		} else {
-			// Forward navigation — push the destination column onto the stack.
-			rootSplitViewController.showColumn(column, bypassDisplayModeRestriction: true)
-			focusWhenTransitionCompletes(in: navController, thenFocus: focus)
 		}
 	}
 
