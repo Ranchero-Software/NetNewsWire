@@ -371,6 +371,10 @@ final class MainTimelineViewController: UIViewController, UndoableCommandRunner 
 		}
 	}
 
+	func focusSearch() {
+		navigationItem.searchController?.searchBar.becomeFirstResponder()
+	}
+
 	func showSearchAll() {
 		navigationItem.searchController?.isActive = true
 		navigationItem.searchController?.searchBar.selectedScopeButtonIndex = 1
