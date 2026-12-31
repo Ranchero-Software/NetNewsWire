@@ -23,7 +23,7 @@ final class DetailLinkOverlayView: NSView {
 		didSet {
 			needsLayout = true
 			if let link = linkForDisplay {
-				urlLabel.stringValue = link
+				urlLabel.attributedStringValue = NSAttributedString.linkForDisplay(link, fontSize: NSFont.systemFontSize)
 				self.isHidden = false
 			} else {
 				urlLabel.stringValue = ""
@@ -66,7 +66,7 @@ private extension DetailLinkOverlayView {
 
 	func updateLinkForDisplay() {
 		if let mouseoverLink = mouseoverLink, !mouseoverLink.isEmpty {
-			linkForDisplay = mouseoverLink.strippingHTTPOrHTTPSScheme
+			linkForDisplay = mouseoverLink
 		} else {
 			linkForDisplay = nil
 		}
