@@ -1,5 +1,16 @@
 # Mac Release Notes
 
+### 7.5b7 7306 31 Dec 2026 - branch: main tag: mac-7.5b7
+
+Added link tooltips to the article view — hover over a link to see its URL right next to the link, instead of having to look down at the bottom of the window. The Default, Evergreen, Gray, Plum, and Verdana Revival themes use this new feature
+Added an optional showLinkTooltips key to theme Info.plist files — when true, links get tooltips, and the status bar and link overlay stop showing hovered links. Themes can customize the look of the tooltips
+Added an [[external_link_host]] tag for themes — it’s just the host of the article’s external link
+Added a Validate Feed command to the contextual menu for feeds in the sidebar — it opens the RSS or JSON Feed validator in your browser
+Made the host name stand out in links shown in the status bar and link overlay
+Changed the external link in the Default theme to show just the host and to look like other links
+Fixed bug where pressing keys during fullscreen video — the space bar, for instance — could trigger commands such as going to the next unread article, which broke the article view
+Fixed bug where timeline content could be too narrow on relaunch when the sidebar was collapsed
+
 ### 7.5b6 7305 29 Dec 2026 - branch: main tag: mac-7.5b6
 
 Added separate settings for hiding read articles in each of Today, Starred, feeds, and folders. This replaces the old system, where each feed and folder had its own setting
