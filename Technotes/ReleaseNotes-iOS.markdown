@@ -1,5 +1,15 @@
 # iOS Release Notes
 
+### 7.5 build 7306 31 Dec 2026 - branch: main tag: iOS-7.5-7306
+
+Added a Validate Feed command to the menus for feeds in the feeds list — it opens the RSS or JSON Feed validator in your browser
+Added the article title when sharing to Mastodon apps (Mastodon, Ivory, Ice Cubes, and Mona), Bluesky, and Threads
+Added an [[external_link_host]] tag for themes — it’s just the host of the article’s external link
+Changed the external link in the Default theme to look like other links
+Fixed bug where tapping an article right after returning to the timeline could show the article and then go back to the timeline
+Fixed bug where tapping a feed right after returning to the feeds list could show the timeline and then go back to the feeds list
+Fixed (we hope, but this isn’t the first time we’ve had this hope for this bug; far from it) a crash in navbar layout
+
 ### 7.5 build 7305 29 Dec 2026 - branch: main tag: iOS-7.5-7305
 
 Added new Default article theme. Added new Evergreen article theme, which is the old default. Existing users using Default will automatically switch to Evergreen. New users will get Default
