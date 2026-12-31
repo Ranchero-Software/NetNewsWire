@@ -273,11 +273,14 @@ private extension ArticleRenderer {
 
 		if let externalLink = article.externalLink, externalLink != article.preferredLink {
 			d["external_link_label"] = NSLocalizedString("Link:", comment: "Link")
-			d["external_link_stripped"] = externalLink.strippingHTTPOrHTTPSScheme
+			let strippedExternalLink = externalLink.strippingHTTPOrHTTPSScheme
+			d["external_link_stripped"] = strippedExternalLink
+			d["external_link_host"] = String(strippedExternalLink.prefix { $0 != "/" })
 			d["external_link"] = externalLink
 		} else {
 			d["external_link_label"] = ""
 			d["external_link_stripped"] = ""
+			d["external_link_host"] = ""
 			d["external_link"] = ""
 		}
 

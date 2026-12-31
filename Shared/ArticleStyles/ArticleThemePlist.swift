@@ -16,6 +16,7 @@ public struct ArticleThemePlist: Codable, Equatable, Sendable {
 	public let creatorName: String
 	public let version: Int
 	public let grayscaleIcon: Bool?
+	public let showLinkTooltips: Bool?
 
 	enum CodingKeys: String, CodingKey {
 		case name = "Name"
@@ -24,6 +25,7 @@ public struct ArticleThemePlist: Codable, Equatable, Sendable {
 		case creatorName = "CreatorName"
 		case version = "Version"
 		case grayscaleIcon = "grayscaleIcon"
+		case showLinkTooltips = "showLinkTooltips"
 	}
 
 	private static let filename = "Info.plist"

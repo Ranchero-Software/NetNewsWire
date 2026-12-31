@@ -57,6 +57,11 @@ struct ArticleTheme: Equatable, Sendable {
 		info.grayscaleIcon ?? false
 	}
 
+	/// Whether hovering over a link shows its URL in a tooltip next to the link. macOS only.
+	var showLinkTooltips: Bool {
+		info.showLinkTooltips ?? false
+	}
+
 	private let info: ArticleThemePlist
 
 	init(url: URL, isAppTheme: Bool) throws {

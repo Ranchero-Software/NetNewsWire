@@ -189,6 +189,68 @@ img[src*="/img/social/"] {
 	display: none !important;
 }
 
+/* The hovered link’s URL, next to the link (macOS only). See linkTooltip in main_mac.js.
+   A theme turns this on with showLinkTooltips in its Info.plist. It can change the look by setting
+   these variables, or by styling .nnw-link-tooltip and .nnw-link-tooltip-host. */
+
+:root {
+	--link-tooltip-host-color: rgb(29, 29, 31);
+	--link-tooltip-color: rgb(107, 107, 107);
+	/* The same gradient as the status bar */
+	--link-tooltip-background: linear-gradient(rgb(250, 250, 250), rgb(241, 241, 241));
+	--link-tooltip-edge-color: rgba(0, 0, 0, 0.13);
+	--link-tooltip-shadow: 0 1px 2px rgba(0, 0, 0, 0.1), 0 6px 18px rgba(0, 0, 0, 0.16);
+}
+
+@media (prefers-color-scheme: dark) {
+	:root {
+		--link-tooltip-host-color: rgb(229, 229, 230);
+		--link-tooltip-color: rgb(170, 170, 170);
+		--link-tooltip-background: linear-gradient(rgb(48, 48, 48), rgb(36, 36, 36));
+		--link-tooltip-edge-color: rgba(255, 255, 255, 0.17);
+		--link-tooltip-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 6px 18px rgba(0, 0, 0, 0.4);
+	}
+}
+
+@media (prefers-contrast: more) {
+	:root {
+		--link-tooltip-edge-color: var(--link-tooltip-host-color);
+	}
+}
+
+.nnw-link-tooltip {
+	position: fixed;
+	top: 0;
+	left: 0;
+	z-index: 10000;
+	box-sizing: border-box;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	pointer-events: none;
+	-webkit-user-select: none;
+	opacity: 0;
+	visibility: hidden;
+	transition: opacity 100ms ease-out, visibility 100ms;
+	padding: 0.4em 1em;
+	border-radius: 99px;
+	font: 400 12px/1.35 -apple-system, system-ui, sans-serif;
+	letter-spacing: normal;
+	color: var(--link-tooltip-color);
+	background: var(--link-tooltip-background);
+	box-shadow: 0 0 0 0.5px var(--link-tooltip-edge-color), var(--link-tooltip-shadow);
+}
+
+.nnw-link-tooltip.visible {
+	opacity: 1;
+	visibility: visible;
+}
+
+.nnw-link-tooltip-host {
+	font-weight: 600;
+	color: var(--link-tooltip-host-color);
+}
+
 /* Newsfoot specific styles. Structural styles come first, theme styles second */
 
 .newsfoot-footnote-container {

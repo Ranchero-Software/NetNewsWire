@@ -402,6 +402,7 @@ private extension DetailWebViewController {
 			"title": rendering.title,
 			"baseURL": rendering.baseURL,
 			"style": rendering.style,
+			"showLinkTooltips": String(theme.showLinkTooltips),
 			"body": rendering.html
 		]
 
