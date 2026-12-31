@@ -7,6 +7,25 @@
     <language>en</language>
 
 <item>
+	<title>NetNewsWire 7.5b7</title>
+	<description><![CDATA[
+<ul>
+<li>Added link tooltips to the article view — hover over a link to see its URL right next to the link, instead of having to look down at the bottom of the window. The Default, Evergreen, Gray, Plum, and Verdana Revival themes use this new feature
+<li>Added an optional showLinkTooltips key to theme Info.plist files — when true, links get tooltips, and the status bar and link overlay stop showing hovered links. Themes can customize the look of the tooltips
+<li>Added an [[external_link_host]] tag for themes — it’s just the host of the article’s external link
+<li>Added a Validate Feed command to the contextual menu for feeds in the sidebar — it opens the RSS or JSON Feed validator in your browser
+<li>Made the host name stand out in links shown in the status bar and link overlay
+<li>Changed the external link in the Default theme to show just the host and to look like other links
+<li>Fixed bug where pressing keys during fullscreen video — the space bar, for instance — could trigger commands such as going to the next unread article, which broke the article view
+<li>Fixed bug where timeline content could be too narrow on relaunch when the sidebar was collapsed
+</ul>
+	]]></description>
+	<pubDate>Thu, 31 Dec 2026 10:55:00 -0800</pubDate>
+	<enclosure url="https://github.com/Ranchero-Software/NetNewsWire/releases/download/mac-7.5b7/NetNewsWire7.5b7.zip" sparkle:version="7306" sparkle:shortVersionString="7.5b7" length="11066230" type="application/zip" />
+	<sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
+</item>
+
+<item>
 	<title>NetNewsWire 7.5b6</title>
 	<description><![CDATA[
 <ul>
