@@ -543,6 +543,7 @@ final class TimelineSettingsOptionsCell: UICollectionViewListCell {
 
 	lazy var switchControl: UISwitch = {
 		let switchControl = UISwitch()
+		switchControl.onTintColor = Assets.Colors.primaryAccent
 		switchControl.addAction(UIAction { [weak self] _ in
 			guard let self else {
 				return
