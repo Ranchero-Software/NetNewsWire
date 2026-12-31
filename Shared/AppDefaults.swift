@@ -51,10 +51,10 @@ enum AppDefaults {
 
 	/// Registered by both platforms. Each platform’s registerDefaults adds its own.
 	static var commonRegisteredDefaults: [String: Any] {
-		// People who first ran the app on or after this date get dots by default instead of unread counts.
+		// People who first ran the app after this date get dots by default instead of unread counts.
 		let unreadCountDotsStartDate = Date(timeIntervalSince1970: 1798482805) // December 28, 2026, 10:33:25 AM Pacific
 		// firstRunDate is nil during the first run, since it’s set after defaults are registered.
-		let isNewUser = (firstRunDate ?? Date()) >= unreadCountDotsStartDate
+		let isNewUser = (firstRunDate ?? Date()) > unreadCountDotsStartDate
 		let unreadCountDisplay: UnreadCountDisplay = isNewUser ? .dot : .count
 
 		return [
