@@ -174,7 +174,7 @@ body .articleTitle a:link, body .articleTitle a:visited {
 	color: var(--primary-text-color);
 }
 
-.articleTitle a:hover, .articleDateline a:hover, .articleDatelineTitle a:hover, .externalLink a:hover {
+.articleTitle a:hover, .articleDateline a:hover, .articleDatelineTitle a:hover {
 	text-decoration: underline;
 	text-decoration-thickness: max(1px, 0.05em);
 	text-underline-offset: 0.12em;
@@ -199,7 +199,7 @@ body .articleDatelineTitle a:link, body .articleDatelineTitle a:visited {
 	color: var(--primary-text-color);
 }
 
-/* The external link shows the host, and expands to the whole link on hover */
+/* The external link shows just the host, and looks like a link in the body */
 .externalLink {
 	display: flex;
 	align-items: baseline;
@@ -212,48 +212,18 @@ body .articleDatelineTitle a:link, body .articleDatelineTitle a:visited {
 }
 
 body .externalLink a:link, body .externalLink a:visited {
-	display: inline-flex;
 	min-width: 0;
-	color: var(--secondary-text-color);
+	/* Keeps the underline from being clipped */
+	padding-bottom: 2px;
+	margin-bottom: -2px;
+	overflow: hidden;
+	text-overflow: ellipsis;
 }
 
-/* Overrides the generic link rule, which gives everything inside a link the accent color */
-body .externalLink a * {
-	color: inherit;
-}
-
+/* Outranks the hover style for the other links in the header */
 body .articleMeta .externalLink a:hover {
-	text-decoration-color: currentColor;
-}
-
-/* Without JavaScript the host holds the whole link, so it can shrink */
-.externalLinkHost {
-	min-width: 0;
-	overflow: hidden;
-	text-overflow: ellipsis;
-}
-
-/* A one-column grid animates from zero width to the path’s full width. When space runs out, the path shrinks before the host does. */
-.externalLinkPath {
-	flex-shrink: 1000;
-	display: grid;
-	grid-template-columns: 0fr;
-	min-width: 0;
-	transition: grid-template-columns 0.2s ease;
-}
-
-.externalLinkPath > span {
-	min-width: 0;
-	overflow: hidden;
-}
-
-.externalLink a:hover .externalLinkPath, .externalLink a:focus-visible .externalLinkPath {
-	grid-template-columns: 1fr;
-}
-
-/* A link too long for the window ends in an ellipsis */
-.externalLink a:hover .externalLinkPath > span, .externalLink a:focus-visible .externalLinkPath > span {
-	text-overflow: ellipsis;
+	text-decoration-color: var(--accent-color);
+	text-underline-offset: 3px;
 }
 
 .externalLink:has(a[href=""]) {
@@ -319,7 +289,7 @@ figcaption {
 	margin-top: 0;
 }
 
-.articleBody a:link, .articleBody a:visited, .nnw-enclosure-caption a:link, .nnw-enclosure-caption a:visited {
+.articleBody a:link, .articleBody a:visited, .externalLink a:link, .externalLink a:visited, .nnw-enclosure-caption a:link, .nnw-enclosure-caption a:visited {
 	text-decoration: underline;
 	text-decoration-color: var(--link-underline-color);
 	text-decoration-thickness: 1px;
@@ -544,6 +514,11 @@ hr {
 
 .feedbin--article-wrap {
 	border-top: 1px solid var(--rule-color);
+}
+
+/* The hovered link’s URL, next to the link. The rest of its look comes from core.css. */
+.nnw-link-tooltip {
+	font-size: max(12px, calc(var(--article-text-size) * 0.75));
 }
 
 /* Newsfoot theme for light mode (default) */

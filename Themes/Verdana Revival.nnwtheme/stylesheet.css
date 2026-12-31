@@ -426,6 +426,12 @@ hr {
 	border-top: 1px solid var(--separator-color);
 }
 
+/* Link tooltip */
+
+.nnw-link-tooltip {
+	font-family: Verdana, Geneva, sans-serif;
+}
+
 /* Newsfoot footnote popovers */
 
 .newsfoot-footnote-popover {

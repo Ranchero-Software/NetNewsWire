@@ -12,5 +12,7 @@
 	<string>Brent Simmons</string>
 	<key>Version</key>
 	<integer>1</integer>
+	<key>showLinkTooltips</key>
+	<true/>
 </dict>
 </plist>

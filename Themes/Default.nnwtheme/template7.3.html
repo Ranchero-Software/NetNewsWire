@@ -5,6 +5,7 @@ preferred_link: The best link to associate with the article for linking out.
 
 external_link_label: A localized label for the external link.
 external_link_stripped: The external link minus the scheme. Useful for displaying the external link.
+external_link_host: The host of the external link.
 external_link: The external link of the article if there is one provided by the author.
 
 feed_link_title: The name of the feed associated with this article.
@@ -39,27 +40,9 @@ enclosures: Audio and video players and images from the article’s enclosures. 
 		<div class="articleMetaText">
 			<div class="feedLine"><a class="feedlink" href="[[feed_link]]">[[feed_link_title]]</a></div>
 			<div class="[[dateline_style]]"><span class="articleByline">[[byline]]</span><a href="[[preferred_link]]">[[datetime_medium]]</a></div>
-			<div class="externalLink">[[external_link_label]] <a href="[[external_link]]"><span class="externalLinkHost">[[external_link_stripped]]</span><span class="externalLinkPath"><span></span></span></a></div>
+			<div class="externalLink">[[external_link_label]] <a href="[[external_link]]">[[external_link_host]]</a></div>
 		</div>
 	</div>
-	<script>
-		// Splits the external link into the host, always shown, and the path, shown on hover.
-		// Without JavaScript the whole link shows.
-		(() => {
-			const host = document.querySelector(".externalLinkHost");
-			const path = document.querySelector(".externalLinkPath > span");
-			if (!host || !path) {
-				return;
-			}
-			const link = host.textContent;
-			const slashIndex = link.indexOf("/");
-			if (slashIndex < 0) {
-				return;
-			}
-			host.textContent = link.slice(0, slashIndex);
-			path.textContent = link.slice(slashIndex);
-		})();
-	</script>
 	<div class="articleTitle"><h1><a href="[[preferred_link]]">[[title]]</a></h1></div>
 </header>
 [[primary_media]]

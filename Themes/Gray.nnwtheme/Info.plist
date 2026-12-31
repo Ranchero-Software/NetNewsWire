@@ -14,5 +14,7 @@
 	<integer>1</integer>
 	<key>grayscaleIcon</key>
 	<true/>
+	<key>showLinkTooltips</key>
+	<true/>
 </dict>
 </plist>
