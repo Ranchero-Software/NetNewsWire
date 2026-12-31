@@ -903,6 +903,10 @@ final class TimelineViewController: NSViewController, UndoableCommandRunner, Unr
 	}
 
 	@objc func handleBoundsDidChange(_ notification: Notification) {
+		// The sidebar collapsing or expanding can change the content insets after layout.
+		// <https://github.com/Ranchero-Software/NetNewsWire/issues/5623>
+		fitTableViewToVisibleWidthInStandardLayout()
+
 		guard markReadOnScroll else {
 			return
 		}
