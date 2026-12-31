@@ -65,6 +65,8 @@ struct SidebarItemNode: Hashable, Sendable {
 
 	/// Holds the feeds list, timeline, and article view when the split view is collapsed.
 	private let compactNavigationController = UINavigationController()
+	/// The latest column requested during a transition, to show when the transition ends.
+	private var pendingCompactColumn: UISplitViewController.Column?
 	/// Hold the same view controllers, one each, when the split view is expanded.
 	private let columnNavigationControllers: [UISplitViewController.Column: UINavigationController] = [
 		.primary: UINavigationController(),
@@ -1989,10 +1991,17 @@ extension SceneCoordinator {
 	func showCompactColumn(_ column: UISplitViewController.Column) {
 		// Pushing during a transition can trigger a UIKit assertion.
 		if let transitionCoordinator = compactNavigationController.transitionCoordinator {
+			pendingCompactColumn = column
 			transitionCoordinator.animate(alongsideTransition: nil) { _ in
-				self.setCompactStack(topColumn: column, animated: true)
+				// Only the first completion finds a pending column, so the stack changes just once.
+				guard let pendingColumn = self.pendingCompactColumn else {
+					return
+				}
+				self.pendingCompactColumn = nil
+				self.setCompactStack(topColumn: pendingColumn, animated: true)
 			}
 		} else {
+			pendingCompactColumn = nil
 			setCompactStack(topColumn: column, animated: UIView.areAnimationsEnabled)
 		}
 	}
