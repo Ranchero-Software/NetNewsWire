@@ -41,6 +41,8 @@ The page loads with the article's link as its base URL, else the feed's home pag
 ### template7.3.html
 NetNewsWire 7.3 and later use this file instead of `template.html` when a theme includes it, and older versions ignore it. Put `[[primary_media]]` and `[[enclosures]]` here, since older versions would show them as literal text. [Verdana Revival](../Themes/Verdana%20Revival.nnwtheme/template7.3.html) is an example.
 
+`[[external_link_host]]` requires NetNewsWire 7.5. It's the host of the article's external link, such as `example.com`, for themes that show just the host instead of the whole link. NetNewsWire 7.3 and 7.4 also use `template7.3.html`, and they would show the tag as literal text, so a theme that supports those versions should use `[[external_link_stripped]]` instead.
+
 ### stylesheet.css
 This provides a starting point for editing the style of the page.
 
