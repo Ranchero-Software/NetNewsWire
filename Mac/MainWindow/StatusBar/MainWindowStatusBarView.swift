@@ -371,18 +371,6 @@ private extension MainWindowStatusBarView {
 		NotificationCenter.default.addObserver(self, selector: #selector(handleSidebarBackgroundDidChange(_:)), name: .sidebarBackgroundDidChange, object: nil)
 	}
 
-	/// Text for the count and the link.
-	static func attributedString(_ string: String, font: NSFont, lineBreakMode: NSLineBreakMode) -> NSAttributedString {
-		let paragraphStyle = NSMutableParagraphStyle()
-		paragraphStyle.lineBreakMode = lineBreakMode
-		let attributes: [NSAttributedString.Key: Any] = [
-			.font: font,
-			.foregroundColor: textColor,
-			.paragraphStyle: paragraphStyle
-		]
-		return NSAttributedString(string: string, attributes: attributes)
-	}
-
 	/// Positions a view by its alignment rect — as Auto Layout would, so text fields’ built-in insets aren’t counted —
 	/// vertically centered in the content area and aligned to device pixels. Returns the alignment rect.
 	@discardableResult
@@ -411,8 +399,13 @@ private extension MainWindowStatusBarView {
 	}
 
 	func setCountText(_ text: String) {
-		let font = NSFont.monospacedDigitSystemFont(ofSize: Self.fontSize, weight: .regular)
-		countLabel.attributedStringValue = Self.attributedString(text, font: font, lineBreakMode: .byTruncatingTail)
+		let paragraphStyle = NSMutableParagraphStyle()
+		paragraphStyle.lineBreakMode = .byTruncatingTail
+		countLabel.attributedStringValue = NSAttributedString(string: text, attributes: [
+			.font: NSFont.monospacedDigitSystemFont(ofSize: Self.fontSize, weight: .regular),
+			.foregroundColor: Self.textColor,
+			.paragraphStyle: paragraphStyle
+		])
 	}
 
 	static var showsUnreadCounts: Bool {
@@ -475,8 +468,7 @@ private extension MainWindowStatusBarView {
 			linkLabel.toolTip = nil
 			return
 		}
-		let font = NSFont.systemFont(ofSize: Self.fontSize)
-		linkLabel.attributedStringValue = Self.attributedString(link.strippingHTTPOrHTTPSScheme, font: font, lineBreakMode: .byTruncatingMiddle)
+		linkLabel.attributedStringValue = NSAttributedString.linkForDisplay(link, fontSize: Self.fontSize)
 		linkLabel.toolTip = link
 	}
 
