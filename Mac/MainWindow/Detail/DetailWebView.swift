@@ -53,6 +53,12 @@ final class DetailWebView: WKWebView {
 	// MARK: - NSResponder
 
 	override func keyDown(with event: NSEvent) {
+		// In full screen, keys belong to the video player.
+		// <https://github.com/Ranchero-Software/NetNewsWire/issues/5619>
+		guard fullscreenState == .notInFullscreen else {
+			super.keyDown(with: event)
+			return
+		}
 		if keyboardDelegate?.keydown(event, in: self) ?? false {
 			return
 		}
