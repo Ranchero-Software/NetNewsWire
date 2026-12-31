@@ -16,5 +16,5 @@ https://github.com/Ranchero-Software/NetNewsWire/releases/tag/iOS-7.5-7305
 Mac shipping: 7.4.1
 https://github.com/Ranchero-Software/NetNewsWire/releases/tag/mac-7.4.1
 
-Mac beta: 7.5.b6
-https://github.com/Ranchero-Software/NetNewsWire/releases/tag/mac-7.5b6
+Mac beta: 7.5.b7
+https://github.com/Ranchero-Software/NetNewsWire/releases/tag/mac-7.5b7
