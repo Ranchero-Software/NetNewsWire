@@ -28,8 +28,10 @@ final class MainTimelineViewController: UIViewController, UndoableCommandRunner 
 	private var markReadBehavior = AppDefaults.markReadBehavior {
 		didSet {
 			if markReadBehavior != oldValue {
-				updateVisibleScrollPastFooters()
-				invalidateScrollPastFooterSize()
+				if isViewLoaded {
+					// The layout includes the footer only when marking read on scroll.
+					collectionView?.collectionViewLayout.invalidateLayout()
+				}
 				noteRowsScrolledPast()
 			}
 		}
@@ -858,7 +860,6 @@ private extension MainTimelineViewController {
 	private func configureCollectionView(_ dataSource: UICollectionViewDiffableDataSource<Int, Article>) {
 		var config = UICollectionLayoutListConfiguration(appearance: .plain)
 		config.headerMode = .none
-		config.footerMode = .supplementary
 		// An opaque section background would cover the collection view’s backgroundView.
 		config.backgroundColor = .clear
 		// System separators between rows, none above the first row or below the last. Each cell lines its separator up with its text.
@@ -998,8 +999,9 @@ private extension MainTimelineViewController {
 		collectionView?.refreshControl?.addTarget(self, action: #selector(refreshAccounts(_:)), for: .valueChanged)
 		collectionView?.contentInsetAdjustmentBehavior = .automatic
 
-		let layout = UICollectionViewCompositionalLayout { _, layoutEnvironment in
-			let listConfig = config
+		let layout = UICollectionViewCompositionalLayout { [weak self] _, layoutEnvironment in
+			var listConfig = config
+			listConfig.footerMode = self?.markReadBehavior == .selectionAndScrolledPast ? .supplementary : .none
 
 			let section = NSCollectionLayoutSection.list(using: listConfig, layoutEnvironment: layoutEnvironment)
 
@@ -1317,7 +1319,7 @@ private extension MainTimelineViewController {
 private extension MainTimelineViewController {
 
 	func configureScrollPastFooter(_ footerView: MainTimelineScrollPastFooterView) {
-		footerView.height = markReadBehavior == .selectionAndScrolledPast ? scrollPastFooterHeight : 0
+		footerView.height = scrollPastFooterHeight
 	}
 
 	func updateVisibleScrollPastFooters() {

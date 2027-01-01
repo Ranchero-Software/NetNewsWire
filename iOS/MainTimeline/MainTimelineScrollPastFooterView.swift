@@ -15,11 +15,13 @@ final class MainTimelineScrollPastFooterView: UICollectionReusableView {
 			heightConstraint.constant
 		}
 		set {
-			heightConstraint.constant = newValue
+			heightConstraint.constant = max(newValue, Self.minimumHeight)
 		}
 	}
 
-	private lazy var heightConstraint = heightAnchor.constraint(equalToConstant: 0)
+	private lazy var heightConstraint = heightAnchor.constraint(equalToConstant: Self.minimumHeight)
+	/// UIKit throws an exception when a footer’s width and height are both 0, and the width can be 0 during rotation.
+	private static let minimumHeight: CGFloat = 1
 
 	override init(frame: CGRect) {
 		super.init(frame: frame)
