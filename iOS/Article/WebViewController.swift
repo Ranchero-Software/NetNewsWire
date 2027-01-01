@@ -47,6 +47,9 @@ final class WebViewController: UIViewController {
 	private var isFullScreenAvailable: Bool {
 		return AppDefaults.articleFullscreenAvailable && traitCollection.userInterfaceIdiom == .phone
 	}
+	private var isFullScreenEnabled: Bool {
+		isFullScreenAvailable && AppDefaults.logicalArticleFullscreenEnabled
+	}
 	private lazy var articleIconSchemeHandler = ArticleIconSchemeHandler(coordinator: coordinator)
 	private lazy var transition = ImageTransition(controller: self)
 	private var imageDownloadTask: Task<Void, Never>?
@@ -112,9 +115,16 @@ final class WebViewController: UIViewController {
 		loadWebView()
 	}
 
+	override func viewWillAppear(_ animated: Bool) {
+		super.viewWillAppear(animated)
+		// Match the current full screen state.
+		configureContextMenuInteraction()
+		setBottomScrollEdgeEffectHidden(isFullScreenEnabled)
+	}
+
 	override func viewSafeAreaInsetsDidChange() {
 		super.viewSafeAreaInsetsDidChange()
-		if isFullScreenAvailable && AppDefaults.logicalArticleFullscreenEnabled {
+		if isFullScreenEnabled {
 			updateBottomSafeAreaForFullScreen()
 		}
 	}
@@ -967,12 +977,10 @@ private extension WebViewController {
 	}
 
 	func configureContextMenuInteraction() {
-		if isFullScreenAvailable {
-			if navigationController?.isNavigationBarHidden ?? false {
-				webView?.addInteraction(contextMenuInteraction)
-			} else {
-				webView?.removeInteraction(contextMenuInteraction)
-			}
+		if isFullScreenEnabled {
+			webView?.addInteraction(contextMenuInteraction)
+		} else {
+			webView?.removeInteraction(contextMenuInteraction)
 		}
 	}
 
