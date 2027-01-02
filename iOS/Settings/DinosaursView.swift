@@ -52,14 +52,14 @@ struct DinosaursView: View {
 									}
 									homePageURL = HomePageURL(url: url)
 								} label: {
-									Text("Open Home Page", comment: "Command")
+									Text("Open Home Page", comment: "Open Home Page")
 									Image(systemName: "safari")
 								}
 
 								Button {
 									UIPasteboard.general.string = dinosaur.feedURL
 								} label: {
-									Text("Copy Feed URL", comment: "Command")
+									Text("Copy Feed URL", comment: "Copy Feed URL")
 									Image(systemName: "document.on.document")
 								}
 							} label: {

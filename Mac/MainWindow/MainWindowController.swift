@@ -959,7 +959,7 @@ extension MainWindowController: MainWindowStatusBarViewDelegate {
 		}
 
 		let isSidebarHidden = sidebarSplitViewItem?.isCollapsed ?? false
-		let sidebarTitle = isSidebarHidden ? NSLocalizedString("Show Sidebar", comment: "Command") : NSLocalizedString("Hide Sidebar", comment: "Command")
+		let sidebarTitle = isSidebarHidden ? NSLocalizedString("Show Sidebar", comment: "Show Sidebar") : NSLocalizedString("Hide Sidebar", comment: "Hide Sidebar")
 		menu.insertItem(withTitle: sidebarTitle, action: #selector(NSSplitViewController.toggleSidebar(_:)), keyEquivalent: "", at: index)
 		menu.insertItem(NSMenuItem.separator(), at: index + 1)
 
@@ -1340,7 +1340,7 @@ private extension MainWindowController {
 			result = false
 		}
 
-		let commandName = markingRead ? NSLocalizedString("Mark as Read", comment: "Command") : NSLocalizedString("Mark as Unread", comment: "Command")
+		let commandName = markingRead ? NSLocalizedString("Mark as Read", comment: "Mark as Read") : NSLocalizedString("Mark as Unread", comment: "Mark as Unread")
 
 		if let menuItem = item as? NSMenuItem {
 			menuItem.title = commandName
@@ -1428,7 +1428,7 @@ private extension MainWindowController {
 			result = false
 		}
 
-		let commandName = starring ? NSLocalizedString("Mark as Starred", comment: "Command") : NSLocalizedString("Mark as Unstarred", comment: "Command")
+		let commandName = starring ? NSLocalizedString("Mark as Starred", comment: "Mark as Starred") : NSLocalizedString("Mark as Unstarred", comment: "Mark as Unstarred")
 
 		if let menuItem = item as? NSMenuItem {
 			menuItem.title = commandName
@@ -1451,8 +1451,8 @@ private extension MainWindowController {
 	func validateToggleReadFeeds(_ item: NSValidatedUserInterfaceItem) -> Bool {
 		guard let menuItem = item as? NSMenuItem else { return false }
 
-		let showCommand = NSLocalizedString("Show Read Feeds", comment: "Command")
-		let hideCommand = NSLocalizedString("Hide Read Feeds", comment: "Command")
+		let showCommand = NSLocalizedString("Show Read Feeds", comment: "Show Read Feeds")
+		let hideCommand = NSLocalizedString("Hide Read Feeds", comment: "Hide Read Feeds")
 		menuItem.title = sidebarViewController?.isReadFiltered ?? false ? showCommand : hideCommand
 		return true
 	}
@@ -1483,7 +1483,7 @@ private extension MainWindowController {
 			if let place {
 				button.toolTip = isReadFiltered ? place.localizedShowCommand : place.localizedHideCommand
 			} else {
-				button.toolTip = NSLocalizedString("Hide Read Articles", comment: "Command")
+				button.toolTip = NSLocalizedString("Hide Read Articles", comment: "Hide Read Articles")
 			}
 			let isFilterOn = isReadFiltered || (timelineContainerViewController?.alwaysHidesReadArticles ?? false)
 			button.image = isFilterOn ? Assets.Images.filterActive : Assets.Images.filterInactive
@@ -1601,12 +1601,12 @@ private extension MainWindowController {
 		let menu = NSMenu()
 
 		let newFeedItem = NSMenuItem()
-		newFeedItem.title = NSLocalizedString("New Feed…", comment: "Command")
+		newFeedItem.title = NSLocalizedString("New Feed…", comment: "New Feed…")
 		newFeedItem.action = #selector(AppDelegate.showAddFeedWindow(_:))
 		menu.addItem(newFeedItem)
 
 		let newFolderFeedItem = NSMenuItem()
-		newFolderFeedItem.title = NSLocalizedString("New Folder…", comment: "Command")
+		newFolderFeedItem.title = NSLocalizedString("New Folder…", comment: "New Folder…")
 		newFolderFeedItem.action = #selector(AppDelegate.showAddFolderWindow(_:))
 		menu.addItem(newFolderFeedItem)
 

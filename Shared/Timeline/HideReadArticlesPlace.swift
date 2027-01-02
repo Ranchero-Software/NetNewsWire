@@ -55,26 +55,26 @@ enum HideReadArticlesPlace: String, CaseIterable {
 	var localizedHideCommand: String {
 		switch self {
 		case .today:
-			NSLocalizedString("Hide Read Articles in Today", comment: "Command")
+			NSLocalizedString("Hide Read Articles in Today", comment: "Hide Read Articles in Today")
 		case .starred:
-			NSLocalizedString("Hide Read Articles in Starred", comment: "Command")
+			NSLocalizedString("Hide Read Articles in Starred", comment: "Hide Read Articles in Starred")
 		case .feeds:
-			NSLocalizedString("Hide Read Articles in Feeds", comment: "Command")
+			NSLocalizedString("Hide Read Articles in Feeds", comment: "Hide Read Articles in Feeds")
 		case .folders:
-			NSLocalizedString("Hide Read Articles in Folders", comment: "Command")
+			NSLocalizedString("Hide Read Articles in Folders", comment: "Hide Read Articles in Folders")
 		}
 	}
 
 	var localizedShowCommand: String {
 		switch self {
 		case .today:
-			NSLocalizedString("Show Read Articles in Today", comment: "Command")
+			NSLocalizedString("Show Read Articles in Today", comment: "Show Read Articles in Today")
 		case .starred:
-			NSLocalizedString("Show Read Articles in Starred", comment: "Command")
+			NSLocalizedString("Show Read Articles in Starred", comment: "Show Read Articles in Starred")
 		case .feeds:
-			NSLocalizedString("Show Read Articles in Feeds", comment: "Command")
+			NSLocalizedString("Show Read Articles in Feeds", comment: "Show Read Articles in Feeds")
 		case .folders:
-			NSLocalizedString("Show Read Articles in Folders", comment: "Command")
+			NSLocalizedString("Show Read Articles in Folders", comment: "Show Read Articles in Folders")
 		}
 	}
 }

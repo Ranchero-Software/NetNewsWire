@@ -316,22 +316,22 @@
 
     },
     "Copy" : {
-      "comment" : "Command"
+      "comment" : "Copy"
     },
     "Copy Article URL" : {
-      "comment" : "Command"
+      "comment" : "Copy Article URL"
     },
     "Copy Contents" : {
       "comment" : "Copy Contents button"
     },
     "Copy External URL" : {
-      "comment" : "Command"
+      "comment" : "Copy External URL"
     },
     "Copy Feed URL" : {
-      "comment" : "Command"
+      "comment" : "Copy Feed URL"
     },
     "Copy Home Page URL" : {
-      "comment" : "Command"
+      "comment" : "Copy Home Page URL"
     },
     "Couldn’t complete the iCloud scan because of an error:" : {
       "comment" : "Scan error alert title"
@@ -389,7 +389,7 @@
       "comment" : "command"
     },
     "Delete Folder" : {
-      "comment" : "Command"
+      "comment" : "Delete Folder"
     },
     "Delete Folders" : {
       "comment" : "command"
@@ -638,34 +638,34 @@
       "comment" : "Hide"
     },
     "Hide Read Articles" : {
-      "comment" : "Command"
+      "comment" : "Hide Read Articles"
     },
     "Hide Read Articles In" : {
       "comment" : "Hide Read Articles In"
     },
     "Hide Read Articles in Feeds" : {
-      "comment" : "Command"
+      "comment" : "Hide Read Articles in Feeds"
     },
     "Hide Read Articles in Folders" : {
-      "comment" : "Command"
+      "comment" : "Hide Read Articles in Folders"
     },
     "Hide Read Articles in Starred" : {
-      "comment" : "Command"
+      "comment" : "Hide Read Articles in Starred"
     },
     "Hide Read Articles in Today" : {
-      "comment" : "Command"
+      "comment" : "Hide Read Articles in Today"
     },
     "Hide Read Feeds" : {
-      "comment" : "Command"
+      "comment" : "Hide Read Feeds"
     },
     "Hide Sidebar" : {
-      "comment" : "Command"
+      "comment" : "Hide Sidebar"
     },
     "Hide Status Bar" : {
-      "comment" : "Command"
+      "comment" : "Hide Status Bar"
     },
     "Hide Theme Menu in Status Bar" : {
-      "comment" : "Command"
+      "comment" : "Hide Theme Menu in Status Bar"
     },
     "How to Optimize iCloud Syncing" : {
       "comment" : "Help link"
@@ -784,31 +784,31 @@
       "comment" : "Mark as Read setting: articles are marked read only by the user"
     },
     "Mark Above as Read" : {
-      "comment" : "Command"
+      "comment" : "Mark Above as Read"
     },
     "Mark All as Read" : {
-      "comment" : "Command"
+      "comment" : "Mark All as Read"
     },
     "Mark All as Read in “%@”" : {
-      "comment" : "Command"
+      "comment" : "Mark All as Read in “%@”"
     },
     "Mark Article Unread" : {
       "comment" : "Mark Article Unread"
     },
     "Mark as Read" : {
-      "comment" : "Command"
+      "comment" : "Mark as Read"
     },
     "Mark as Starred" : {
-      "comment" : "Command"
+      "comment" : "Mark as Starred"
     },
     "Mark as Unread" : {
-      "comment" : "Command"
+      "comment" : "Mark as Unread"
     },
     "Mark as Unstarred" : {
-      "comment" : "Command"
+      "comment" : "Mark as Unstarred"
     },
     "Mark Below as Read" : {
-      "comment" : "Command"
+      "comment" : "Mark Below as Read"
     },
     "Mark Read" : {
       "comment" : "command"
@@ -890,16 +890,16 @@
       "comment" : "New Article Notifications"
     },
     "New Feed" : {
-      "comment" : "Command"
+      "comment" : "New Feed"
     },
     "New Feed…" : {
-      "comment" : "Command"
+      "comment" : "New Feed…"
     },
     "New Folder" : {
-      "comment" : "Command"
+      "comment" : "New Folder"
     },
     "New Folder…" : {
-      "comment" : "Command"
+      "comment" : "New Folder…"
     },
     "Newest Article on Top" : {
       "comment" : "Sort direction"
@@ -963,10 +963,10 @@
       "comment" : "Open"
     },
     "Open Home Page" : {
-      "comment" : "Command"
+      "comment" : "Open Home Page"
     },
     "Open in Browser" : {
-      "comment" : "Command"
+      "comment" : "Open in Browser"
     },
     "Open in Browser in Background" : {
       "comment" : "Open in Browser in Background menu item title"
@@ -1086,7 +1086,7 @@
       "comment" : "Remove Account"
     },
     "Rename" : {
-      "comment" : "Command"
+      "comment" : "Rename"
     },
     "Rename “%@”" : {
       "comment" : "Rename feed"
@@ -1152,7 +1152,7 @@
       "comment" : "First Unread"
     },
     "Select “%@” in Sidebar" : {
-      "comment" : "Command"
+      "comment" : "Select “%@” in Sidebar"
     },
     "Select Next Down" : {
       "comment" : "Select Next Down"
@@ -1218,34 +1218,34 @@
       "comment" : "Show Previews in Context Menus"
     },
     "Show Read Articles in Feeds" : {
-      "comment" : "Command"
+      "comment" : "Show Read Articles in Feeds"
     },
     "Show Read Articles in Folders" : {
-      "comment" : "Command"
+      "comment" : "Show Read Articles in Folders"
     },
     "Show Read Articles in Starred" : {
-      "comment" : "Command"
+      "comment" : "Show Read Articles in Starred"
     },
     "Show Read Articles in Today" : {
-      "comment" : "Command"
+      "comment" : "Show Read Articles in Today"
     },
     "Show Read Feeds" : {
-      "comment" : "Command"
+      "comment" : "Show Read Feeds"
     },
     "Show Reader View" : {
       "comment" : "Show Reader View"
     },
     "Show Sidebar" : {
-      "comment" : "Command"
+      "comment" : "Show Sidebar"
     },
     "Show Starred" : {
       "comment" : "Show Starred"
     },
     "Show Status Bar" : {
-      "comment" : "Command"
+      "comment" : "Show Status Bar"
     },
     "Show Theme Menu in Status Bar" : {
-      "comment" : "Command"
+      "comment" : "Show Theme Menu in Status Bar"
     },
     "Show Today" : {
       "comment" : "Show Today"

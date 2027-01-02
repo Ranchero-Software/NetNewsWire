@@ -118,7 +118,7 @@ final class RootSplitViewController: UISplitViewController {
 			return
 		}
 		let articlesToMark = coordinator.articles
-		let title = NSLocalizedString("Mark All as Read", comment: "Command")
+		let title = NSLocalizedString("Mark All as Read", comment: "Mark All as Read")
 
 		let completion: () -> Void = { [weak self] in
 			guard let self else {
@@ -227,7 +227,7 @@ final class RootSplitViewController: UISplitViewController {
 	}
 
 	@objc func markAllAsRead(_ sender: Any?) {
-		let title = NSLocalizedString("Mark All as Read", comment: "Command")
+		let title = NSLocalizedString("Mark All as Read", comment: "Mark All as Read")
 
 		// Capture the articles before the confirmation alert, so switching folders
 		// while it's up can't mark the wrong folder.
@@ -285,7 +285,7 @@ final class RootSplitViewController: UISplitViewController {
 	/// The open-link commands follow the Open Links in NetNewsWire setting, so their titles do too.
 	private static func openLinkTitle(useSystemBrowser: Bool) -> String {
 		useSystemBrowser ?
-			NSLocalizedString("Open in Browser", comment: "Command") :
+			NSLocalizedString("Open in Browser", comment: "Open in Browser") :
 			NSLocalizedString("Open in NetNewsWire", comment: "Open in NetNewsWire")
 	}
 
@@ -345,12 +345,12 @@ final class RootSplitViewController: UISplitViewController {
 		switch command.action {
 		case #selector(toggleRead(_:)):
 			command.title = coordinator.currentArticle?.status.read ?? false ?
-				NSLocalizedString("Mark as Unread", comment: "Command") :
-				NSLocalizedString("Mark as Read", comment: "Command")
+				NSLocalizedString("Mark as Unread", comment: "Mark as Unread") :
+				NSLocalizedString("Mark as Read", comment: "Mark as Read")
 		case #selector(toggleStarred(_:)):
 			command.title = coordinator.currentArticle?.status.starred ?? false ?
-				NSLocalizedString("Mark as Unstarred", comment: "Command") :
-				NSLocalizedString("Mark as Starred", comment: "Command")
+				NSLocalizedString("Mark as Unstarred", comment: "Mark as Unstarred") :
+				NSLocalizedString("Mark as Starred", comment: "Mark as Starred")
 		case #selector(toggleReaderView(_:)):
 			command.state = coordinator.isShowingReaderView ? .on : .off
 		case #selector(openArticleInBrowser(_:)):

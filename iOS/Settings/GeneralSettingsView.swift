@@ -35,7 +35,7 @@ struct GeneralSettingsView: View {
 				}
 			}
 			.pickerStyle(.menu)
-			Picker(String(localized: "Mark as Read", comment: "Command"), selection: Binding(get: { model.markReadBehavior }, set: { AppDefaults.markReadBehavior = $0 })) {
+			Picker(String(localized: "Mark as Read", comment: "Mark as Read"), selection: Binding(get: { model.markReadBehavior }, set: { AppDefaults.markReadBehavior = $0 })) {
 				ForEach(MarkReadBehavior.allCases, id: \.self) { markReadBehavior in
 					Text(String(describing: markReadBehavior))
 				}

@@ -958,8 +958,8 @@ private extension MainTimelineViewController {
 
 			// Set up the read action
 			let readTitle = article.status.read ?
-				NSLocalizedString("Mark as Unread", comment: "Command") :
-				NSLocalizedString("Mark as Read", comment: "Command")
+				NSLocalizedString("Mark as Unread", comment: "Mark as Unread") :
+				NSLocalizedString("Mark as Read", comment: "Mark as Read")
 
 			let readAction = UIContextualAction(style: .normal, title: readTitle) { [weak self] _, _, completion in
 
@@ -1588,8 +1588,8 @@ extension MainTimelineViewController {
 		guard !article.status.read || article.isAvailableToMarkUnread else { return nil }
 
 		let title = article.status.read ?
-			NSLocalizedString("Mark as Unread", comment: "Command") :
-			NSLocalizedString("Mark as Read", comment: "Command")
+			NSLocalizedString("Mark as Unread", comment: "Mark as Unread") :
+			NSLocalizedString("Mark as Read", comment: "Mark as Read")
 		let image = article.status.read ? Assets.Images.circleClosed : Assets.Images.circleOpen
 
 		let action = UIAction(title: title, image: image) { [weak self] _ in
@@ -1616,8 +1616,8 @@ extension MainTimelineViewController {
 	func toggleArticleStarStatusAction(_ article: Article) -> UIAction {
 
 		let title = article.status.starred ?
-			NSLocalizedString("Mark as Unstarred", comment: "Command") :
-			NSLocalizedString("Mark as Starred", comment: "Command")
+			NSLocalizedString("Mark as Unstarred", comment: "Mark as Unstarred") :
+			NSLocalizedString("Mark as Starred", comment: "Mark as Starred")
 		let image = article.status.starred ? Assets.Images.starOpen : Assets.Images.starClosed
 
 		let action = UIAction(title: title, image: image) { [weak self] _ in
@@ -1651,7 +1651,7 @@ extension MainTimelineViewController {
 			return nil
 		}
 
-		let title = NSLocalizedString("Mark Above as Read", comment: "Command")
+		let title = NSLocalizedString("Mark Above as Read", comment: "Mark Above as Read")
 		let image = Assets.Images.markAboveAsRead
 		let action = UIAction(title: title, image: image) { [weak self] _ in
 			MarkAsReadAlertController.confirm(self, confirmTitle: title, sourceType: contentView) { [weak self] in
@@ -1676,7 +1676,7 @@ extension MainTimelineViewController {
 			return nil
 		}
 
-		let title = NSLocalizedString("Mark Below as Read", comment: "Command")
+		let title = NSLocalizedString("Mark Below as Read", comment: "Mark Below as Read")
 		let image = Assets.Images.markBelowAsRead
 		let action = UIAction(title: title, image: image) { [weak self] _ in
 			MarkAsReadAlertController.confirm(self, confirmTitle: title, sourceType: contentView) { [weak self] in
@@ -1691,7 +1691,7 @@ extension MainTimelineViewController {
 			return nil
 		}
 
-		let title = NSLocalizedString("Mark Above as Read", comment: "Command")
+		let title = NSLocalizedString("Mark Above as Read", comment: "Mark Above as Read")
 		let cancel = {
 			completion(true)
 		}
@@ -1710,7 +1710,7 @@ extension MainTimelineViewController {
 			return nil
 		}
 
-		let title = NSLocalizedString("Mark Below as Read", comment: "Command")
+		let title = NSLocalizedString("Mark Below as Read", comment: "Mark Below as Read")
 		let cancel = {
 			completion(true)
 		}
@@ -1771,7 +1771,7 @@ extension MainTimelineViewController {
 			return nil
 		}
 
-		let localizedMenuText = NSLocalizedString("Mark All as Read in “%@”", comment: "Command")
+		let localizedMenuText = NSLocalizedString("Mark All as Read in “%@”", comment: "Mark All as Read in “%@”")
 		let title = NSString.localizedStringWithFormat(localizedMenuText as NSString, feed.nameForDisplay) as String
 
 		let action = UIAction(title: title, image: Assets.Images.markAllAsRead) { [weak self] _ in
@@ -1792,7 +1792,7 @@ extension MainTimelineViewController {
 			return nil
 		}
 
-		let localizedMenuText = NSLocalizedString("Mark All as Read in “%@”", comment: "Command")
+		let localizedMenuText = NSLocalizedString("Mark All as Read in “%@”", comment: "Mark All as Read in “%@”")
 		let title = NSString.localizedStringWithFormat(localizedMenuText as NSString, feed.nameForDisplay) as String
 		let cancel = {
 			completion(true)
@@ -1810,7 +1810,7 @@ extension MainTimelineViewController {
 
 	func copyArticleURLAction(_ article: Article) -> UIAction? {
 		guard let url = article.preferredURL else { return nil }
-		let title = NSLocalizedString("Copy Article URL", comment: "Command")
+		let title = NSLocalizedString("Copy Article URL", comment: "Copy Article URL")
 		let action = UIAction(title: title, image: Assets.Images.copy) { _ in
 			UIPasteboard.general.url = url
 		}
@@ -1819,7 +1819,7 @@ extension MainTimelineViewController {
 
 	func copyExternalURLAction(_ article: Article) -> UIAction? {
 		guard let externalLink = article.externalLink, externalLink != article.preferredLink, let url = URL(string: externalLink) else { return nil }
-		let title = NSLocalizedString("Copy External URL", comment: "Command")
+		let title = NSLocalizedString("Copy External URL", comment: "Copy External URL")
 		let action = UIAction(title: title, image: Assets.Images.copy) { _ in
 			UIPasteboard.general.url = url
 		}
@@ -1835,7 +1835,7 @@ extension MainTimelineViewController {
 		guard article.preferredURL != nil else {
 			return nil
 		}
-		let title = NSLocalizedString("Open in Browser", comment: "Command")
+		let title = NSLocalizedString("Open in Browser", comment: "Open in Browser")
 		let action = UIAction(title: title, image: Assets.Images.safari) { [weak self] _ in
 			self?.showBrowserForArticle(article)
 		}
@@ -1847,7 +1847,7 @@ extension MainTimelineViewController {
 			return nil
 		}
 
-		let title = NSLocalizedString("Open in Browser", comment: "Command")
+		let title = NSLocalizedString("Open in Browser", comment: "Open in Browser")
 		let action = UIAlertAction(title: title, style: .default) { [weak self] _ in
 			self?.showBrowserForArticle(article)
 			completion(true)

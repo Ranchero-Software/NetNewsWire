@@ -19,7 +19,7 @@ enum SidebarDeleteItemsAlert {
 
 		if nodes.count == 1 {
 			if let folder = nodes.first?.representedObject as? Folder {
-				alert.messageText = NSLocalizedString("Delete Folder", comment: "Command")
+				alert.messageText = NSLocalizedString("Delete Folder", comment: "Delete Folder")
 				let localizedInformativeText = NSLocalizedString("Are you sure you want to delete the “%@” folder?", comment: "Folder delete text")
 				alert.informativeText = NSString.localizedStringWithFormat(localizedInformativeText as NSString, folder.nameForDisplay) as String
 			} else if let sidebarItem = nodes.first?.representedObject as? SidebarItem {

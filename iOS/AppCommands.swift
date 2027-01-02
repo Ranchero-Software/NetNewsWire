@@ -55,8 +55,8 @@ private extension AppCommands {
 		builder.insertChild(refreshGroup, atStartOfMenu: .file)
 
 		let newItemsGroup = UIMenu(title: "", options: .displayInline, children: [
-			menuCommand(title: NSLocalizedString("New Feed", comment: "Command"), action: #selector(RootSplitViewController.addNewFeed(_:)), input: "n", modifiers: [.command]),
-			menuCommand(title: NSLocalizedString("New Folder", comment: "Command"), action: #selector(RootSplitViewController.addNewFolder(_:)), input: "n", modifiers: [.command, .shift])
+			menuCommand(title: NSLocalizedString("New Feed", comment: "New Feed"), action: #selector(RootSplitViewController.addNewFeed(_:)), input: "n", modifiers: [.command]),
+			menuCommand(title: NSLocalizedString("New Folder", comment: "New Folder"), action: #selector(RootSplitViewController.addNewFolder(_:)), input: "n", modifiers: [.command, .shift])
 		])
 		builder.insertChild(newItemsGroup, atStartOfMenu: .file)
 	}
@@ -93,14 +93,14 @@ private extension AppCommands {
 			menuCommand(title: NSLocalizedString("Newest Article on Top", comment: "Sort direction"), action: #selector(RootSplitViewController.sortByNewestArticleOnTop(_:))),
 			menuCommand(title: NSLocalizedString("Oldest Article on Top", comment: "Sort direction"), action: #selector(RootSplitViewController.sortByOldestArticleOnTop(_:)))
 		])
-		let hideReadFeedsCommand = menuCommand(title: NSLocalizedString("Hide Read Feeds", comment: "Command"), action: #selector(RootSplitViewController.toggleReadFeedsFilter(_:)), input: "f", modifiers: [.command, .shift])
+		let hideReadFeedsCommand = menuCommand(title: NSLocalizedString("Hide Read Feeds", comment: "Hide Read Feeds"), action: #selector(RootSplitViewController.toggleReadFeedsFilter(_:)), input: "f", modifiers: [.command, .shift])
 
 		// Sidebar, then timeline, like the Mac View menu.
 		let timelineGroup = UIMenu(title: "", options: .displayInline, children: [
 			sortByMenu,
 			menuCommand(title: NSLocalizedString("Group by Feed", comment: "Group by Feed"), action: #selector(RootSplitViewController.groupByFeedToggled(_:))),
 			menuCommand(title: NSLocalizedString("Clean Up", comment: "Clean Up button"), action: #selector(RootSplitViewController.cleanUp(_:)), input: "'", modifiers: [.command]),
-			menuCommand(title: NSLocalizedString("Hide Read Articles", comment: "Command"), action: #selector(RootSplitViewController.toggleReadArticlesFilter(_:)), input: "h", modifiers: [.command, .shift])
+			menuCommand(title: NSLocalizedString("Hide Read Articles", comment: "Hide Read Articles"), action: #selector(RootSplitViewController.toggleReadArticlesFilter(_:)), input: "h", modifiers: [.command, .shift])
 		])
 
 		// The system's sidebar group already has Show Sidebar (ctrl-cmd-S), so
@@ -128,14 +128,14 @@ private extension AppCommands {
 
 	static func articleMenu(_ builder: UIMenuBuilder) {
 		let markGroup = UIMenu(title: "", options: .displayInline, children: [
-			menuCommand(title: NSLocalizedString("Mark as Read", comment: "Command"), action: #selector(RootSplitViewController.toggleRead(_:)), input: "u", modifiers: [.command, .shift]),
-			menuCommand(title: NSLocalizedString("Mark All as Read", comment: "Command"), action: #selector(RootSplitViewController.markAllAsRead(_:)), input: "k", modifiers: [.command]),
-			menuCommand(title: NSLocalizedString("Mark Above as Read", comment: "Command"), action: #selector(RootSplitViewController.markAboveAsRead(_:)), input: "k", modifiers: [.command, .control]),
-			menuCommand(title: NSLocalizedString("Mark Below as Read", comment: "Command"), action: #selector(RootSplitViewController.markBelowAsRead(_:)), input: "k", modifiers: [.command, .shift])
+			menuCommand(title: NSLocalizedString("Mark as Read", comment: "Mark as Read"), action: #selector(RootSplitViewController.toggleRead(_:)), input: "u", modifiers: [.command, .shift]),
+			menuCommand(title: NSLocalizedString("Mark All as Read", comment: "Mark All as Read"), action: #selector(RootSplitViewController.markAllAsRead(_:)), input: "k", modifiers: [.command]),
+			menuCommand(title: NSLocalizedString("Mark Above as Read", comment: "Mark Above as Read"), action: #selector(RootSplitViewController.markAboveAsRead(_:)), input: "k", modifiers: [.command, .control]),
+			menuCommand(title: NSLocalizedString("Mark Below as Read", comment: "Mark Below as Read"), action: #selector(RootSplitViewController.markBelowAsRead(_:)), input: "k", modifiers: [.command, .shift])
 		])
 
 		let starredGroup = UIMenu(title: "", options: .displayInline, children: [
-			menuCommand(title: NSLocalizedString("Mark as Starred", comment: "Command"), action: #selector(RootSplitViewController.toggleStarred(_:)), input: "l", modifiers: [.command, .shift])
+			menuCommand(title: NSLocalizedString("Mark as Starred", comment: "Mark as Starred"), action: #selector(RootSplitViewController.toggleStarred(_:)), input: "l", modifiers: [.command, .shift])
 		])
 
 		let readerGroup = UIMenu(title: "", options: .displayInline, children: [
@@ -143,7 +143,7 @@ private extension AppCommands {
 			// RootSplitViewController titles these two from the Open Links in NetNewsWire setting.
 			// These titles match the setting’s default.
 			menuCommand(title: NSLocalizedString("Open in NetNewsWire", comment: "Open in NetNewsWire"), action: #selector(RootSplitViewController.openArticleInBrowser(_:)), input: UIKeyCommand.inputRightArrow, modifiers: [.command]),
-			menuCommand(title: NSLocalizedString("Open in Browser", comment: "Command"), action: #selector(RootSplitViewController.openInBrowserUsingOppositeOfSettings(_:)), input: UIKeyCommand.inputRightArrow, modifiers: [.command, .shift]),
+			menuCommand(title: NSLocalizedString("Open in Browser", comment: "Open in Browser"), action: #selector(RootSplitViewController.openInBrowserUsingOppositeOfSettings(_:)), input: UIKeyCommand.inputRightArrow, modifiers: [.command, .shift]),
 			menuCommand(title: NSLocalizedString("Get Feed Info", comment: "Get Feed Info"), action: #selector(RootSplitViewController.showFeedInspector(_:)), input: "i", modifiers: [.command])
 		])
 

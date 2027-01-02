@@ -179,10 +179,10 @@ extension FeedInspectorViewController {
 		let title: String
 		let urlString: String?
 		if logicalIndexPath == homePageIndexPath {
-			title = NSLocalizedString("Copy Home Page URL", comment: "Command")
+			title = NSLocalizedString("Copy Home Page URL", comment: "Copy Home Page URL")
 			urlString = feed.homePageURL
 		} else if logicalIndexPath == feedURLIndexPath {
-			title = NSLocalizedString("Copy Feed URL", comment: "Command")
+			title = NSLocalizedString("Copy Feed URL", comment: "Copy Feed URL")
 			urlString = feed.url
 		} else {
 			return nil

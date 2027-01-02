@@ -931,14 +931,14 @@ extension AppDelegate {
 
 	@MainActor func updateStatusBarMenuItems() {
 		if AppDefaults.showStatusBar {
-			showStatusBarMenuItem?.title = NSLocalizedString("Hide Status Bar", comment: "Command")
+			showStatusBarMenuItem?.title = NSLocalizedString("Hide Status Bar", comment: "Hide Status Bar")
 		} else {
-			showStatusBarMenuItem?.title = NSLocalizedString("Show Status Bar", comment: "Command")
+			showStatusBarMenuItem?.title = NSLocalizedString("Show Status Bar", comment: "Show Status Bar")
 		}
 		if AppDefaults.showStatusBarThemeMenu {
-			showStatusBarThemeMenuMenuItem?.title = NSLocalizedString("Hide Theme Menu in Status Bar", comment: "Command")
+			showStatusBarThemeMenuMenuItem?.title = NSLocalizedString("Hide Theme Menu in Status Bar", comment: "Hide Theme Menu in Status Bar")
 		} else {
-			showStatusBarThemeMenuMenuItem?.title = NSLocalizedString("Show Theme Menu in Status Bar", comment: "Command")
+			showStatusBarThemeMenuMenuItem?.title = NSLocalizedString("Show Theme Menu in Status Bar", comment: "Show Theme Menu in Status Bar")
 		}
 	}
 
