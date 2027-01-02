@@ -512,9 +512,14 @@ final class TimelineViewController: NSViewController, UndoableCommandRunner, Unr
 			return
 		}
 
-		// A ⌘- or ⇧-double-click can leave a different article, or several, selected.
+		// A cmd-double-click only changes the selection.
+		// <https://github.com/Ranchero-Software/NetNewsWire/issues/5620>
+		// A shift-double-click can leave a different article, or several, selected.
 		// <https://github.com/Ranchero-Software/NetNewsWire/issues/5581>
 		if let tableView = sender as? NSTableView, tableView === self.tableView {
+			if NSApp.currentEvent?.modifierFlags.contains(.command) ?? false {
+				return
+			}
 			guard let clickedArticle = articles.articleAtRow(tableView.clickedRow), ArticleIdentityKey(clickedArticle) == ArticleIdentityKey(article) else {
 				return
 			}
