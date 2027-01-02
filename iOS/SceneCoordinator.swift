@@ -1316,9 +1316,12 @@ struct SidebarItemNode: Hashable, Sendable {
 		guard SmartFeedsController.shared.isShown(smartFeed) else {
 			return
 		}
-		markExpanded(SmartFeedsController.shared)
-		ensureFeedIsAvailableToSelect(smartFeed) {
-			self.selectFeed(smartFeed, animations: [.navigation, .scroll], completion: completion)
+		// Ending a search restores the feed from before the search, so end it before selecting.
+		hideSearch {
+			self.markExpanded(SmartFeedsController.shared)
+			self.ensureFeedIsAvailableToSelect(smartFeed) {
+				self.selectFeed(smartFeed, animations: [.navigation, .scroll], completion: completion)
+			}
 		}
 	}
 
@@ -1864,7 +1867,8 @@ struct SidebarItemNode: Hashable, Sendable {
 		}
 	}
 
-	/// Call before presenting a sheet. Presenting over an active nav-bar-hosted search bar crashes inside UIKit.
+	/// Ends any active search, then calls `completion`.
+	/// Use this before presenting a sheet, because presenting over an active nav-bar-hosted search bar crashes inside UIKit.
 	private func hideSearch(completion: @escaping () -> Void) {
 		guard let mainTimelineViewController else {
 			completion()

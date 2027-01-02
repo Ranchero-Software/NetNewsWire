@@ -365,7 +365,10 @@ final class MainTimelineViewController: UIViewController, UndoableCommandRunner 
 		}
 		searchController.isActive = false
 		guard let transitionCoordinator = searchController.transitionCoordinator else {
-			completion?()
+			// Async so that completion runs after endSearching, which is also async.
+			DispatchQueue.main.async {
+				completion?()
+			}
 			return
 		}
 		transitionCoordinator.animate(alongsideTransition: nil) { _ in
