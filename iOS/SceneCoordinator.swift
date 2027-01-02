@@ -576,7 +576,9 @@ struct SidebarItemNode: Hashable, Sendable {
 	func showSearch() {
 		// Clearing the feed selection would also clear the search results.
 		guard !isSearching else {
-			mainTimelineViewController?.focusSearch()
+			revealColumn(.supplementary) { [weak self] in
+				self?.mainTimelineViewController?.focusSearch()
+			}
 			return
 		}
 		selectSidebarItem(indexPath: nil) {
