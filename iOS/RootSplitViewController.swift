@@ -270,9 +270,7 @@ final class RootSplitViewController: UISplitViewController {
 
 	// MARK: - Mark All as Read Confirmation
 
-	/// Anchors the confirmation to the Mark All as Read button when the timeline is
-	/// showing one. Menu items and keyboard shortcuts have no source view, so they
-	/// fall back to the split view.
+	/// Anchors the confirmation to the Mark All as Read button, or to the split view when the timeline isn’t showing.
 	/// <https://github.com/Ranchero-Software/NetNewsWire/issues/5370>
 	private func confirmMarkAllAsRead(title: String, completion: @escaping () -> Void) {
 		if let markAllAsReadButton = coordinator.markAllAsReadButton {
