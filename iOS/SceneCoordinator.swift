@@ -61,7 +61,7 @@ struct SidebarItemNode: Hashable, Sendable {
 
 	private var activityManager = ActivityManager()
 
-	private var rootSplitViewController: RootSplitViewController!
+	private(set) var rootSplitViewController: RootSplitViewController!
 
 	/// Holds the feeds list, timeline, and article view when the split view is collapsed.
 	private let compactNavigationController = UINavigationController()

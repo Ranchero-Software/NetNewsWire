@@ -525,19 +525,8 @@ final class MainTimelineViewController: UIViewController, UndoableCommandRunner 
 	}
 
 	@IBAction func markAllAsRead(_ sender: Any?) {
-		guard let coordinator else {
-			assertionFailure("Expected coordinator")
-			return
-		}
-		let title = NSLocalizedString("Mark All as Read", comment: "Command")
-
-		let articlesToMark = coordinator.articles
-
-		if let source = sender as? UIBarButtonItem {
-			MarkAsReadAlertController.confirm(self, confirmTitle: title, sourceType: source) { [weak self] in
-				self?.coordinator?.markAsReadAndShowSidebar(articlesToMark)
-			}
-		}
+		assert(coordinator != nil)
+		coordinator?.rootSplitViewController.markAllAsRead(sender)
 	}
 
 	@IBAction func nextUnread(_ sender: Any) {
