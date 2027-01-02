@@ -1822,7 +1822,10 @@ struct SidebarItemNode: Hashable, Sendable {
 		guard let feed = timelineFeed as? Feed ?? currentArticle?.feed else {
 			return
 		}
-		showFeedInspector(for: feed)
+		// Ending a search clears the current article, so the feed has to be found first.
+		hideSearch {
+			self.showFeedInspector(for: feed)
+		}
 	}
 
 	func showFeedInspector(for feed: Feed) {
@@ -1845,12 +1848,7 @@ struct SidebarItemNode: Hashable, Sendable {
 		hostingController.modalPresentationStyle = .formSheet
 		hostingController.preferredContentSize = UIViewController.formSheetSize
 
-		// Presenting over an active nav-bar-hosted search bar crashes inside UIKit.
-		guard let mainTimelineViewController else {
-			rootSplitViewController.present(hostingController, animated: true)
-			return
-		}
-		mainTimelineViewController.hideSearch {
+		hideSearch {
 			self.rootSplitViewController.present(hostingController, animated: true)
 		}
 	}
@@ -1859,7 +1857,18 @@ struct SidebarItemNode: Hashable, Sendable {
 		let hostingController = UIHostingController(rootView: AddFolderView())
 		hostingController.modalPresentationStyle = .formSheet
 		hostingController.preferredContentSize = UIViewController.formSheetSize
-		mainFeedCollectionViewController.present(hostingController, animated: true)
+		hideSearch {
+			self.mainFeedCollectionViewController.present(hostingController, animated: true)
+		}
+	}
+
+	/// Call before presenting a sheet. Presenting over an active nav-bar-hosted search bar crashes inside UIKit.
+	private func hideSearch(completion: @escaping () -> Void) {
+		guard let mainTimelineViewController else {
+			completion()
+			return
+		}
+		mainTimelineViewController.hideSearch(completion: completion)
 	}
 
 	func showFullScreenImage(image: UIImage, imageTitle: String?, transition: ImageTransition) {
