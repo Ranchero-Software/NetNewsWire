@@ -6,10 +6,12 @@
 //  Copyright © 2016 Ranchero Software, LLC. All rights reserved.
 //
 
-import Foundation
+import AppKit
 import RSWeb
 
 @MainActor struct Browser {
+	private static let maximumLinksToOpenWithoutConfirming = 10
+
 	/// The user-specified default browser for opening web pages.
 	///
 	/// The user-assigned default browser, or `nil` if none was assigned
@@ -76,11 +78,51 @@ import RSWeb
 
 extension Browser {
 
+	/// Opens URLs in the default browser, asking first if there are a lot of them.
+	///
+	/// - Parameters:
+	///   - urlStrings: The URLs to open.
+	///   - inBackground: Whether to open the URLs in the background or not.
+	///   - window: The window for the confirmation sheet.
+	static func open(_ urlStrings: [String], inBackground: Bool, window: NSWindow) {
+		guard urlStrings.count > maximumLinksToOpenWithoutConfirming else {
+			openWithoutConfirming(urlStrings, inBackground: inBackground)
+			return
+		}
+
+		let alert = confirmationAlert(articleCount: urlStrings.count)
+		alert.beginSheetModal(for: window) { response in
+			guard response == .alertFirstButtonReturn else {
+				return
+			}
+			openWithoutConfirming(urlStrings, inBackground: inBackground)
+		}
+	}
+
 	static var titleForOpenInBrowserInverted: String {
 		let openInBackgroundPref = AppDefaults.openInBrowserInBackground
 
 		return openInBackgroundPref ?
 			NSLocalizedString("Open in Browser in Foreground", comment: "Open in Browser in Foreground menu item title") :
 			NSLocalizedString("Open in Browser in Background", comment: "Open in Browser in Background menu item title")
+	}
+}
+
+private extension Browser {
+
+	static func openWithoutConfirming(_ urlStrings: [String], inBackground: Bool) {
+		for urlString in urlStrings {
+			open(urlString, inBackground: inBackground)
+		}
+	}
+
+	static func confirmationAlert(articleCount: Int) -> NSAlert {
+		let alert = NSAlert()
+		alert.messageText = NSLocalizedString("Open in Browser", comment: "Open in Browser")
+		let localizedInformativeText = NSLocalizedString("Are you sure you want to open %d articles in your browser?", comment: "Open in Browser confirmation text")
+		alert.informativeText = NSString.localizedStringWithFormat(localizedInformativeText as NSString, articleCount) as String
+		alert.addButton(withTitle: NSLocalizedString("Open", comment: "Open"))
+		alert.addButton(withTitle: NSLocalizedString("Cancel", comment: "Cancel button"))
+		return alert
 	}
 }

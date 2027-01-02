@@ -299,7 +299,7 @@ final class MainWindowController: NSWindowController, NSUserInterfaceValidations
 				item.title = Browser.titleForOpenInBrowserInverted
 			}
 
-			return currentLink != nil
+			return selectedArticles?.contains { $0.preferredLink != nil } ?? false
 		}
 
 		if item.action == #selector(nextUnread(_:)) {
@@ -428,9 +428,12 @@ final class MainWindowController: NSWindowController, NSUserInterfaceValidations
 	}
 
 	@IBAction func openArticleInBrowser(_ sender: Any?) {
-		if let link = currentLink {
-			Browser.open(link, invertPreference: NSApp.currentEvent?.modifierFlags.contains(.shift) ?? false)
+		guard let window else {
+			return
 		}
+		let invertPreference = NSApp.currentEvent?.modifierFlags.contains(.shift) ?? false
+		let inBackground = invertPreference ? !AppDefaults.openInBrowserInBackground : AppDefaults.openInBrowserInBackground
+		Browser.open(selectedLinks, inBackground: inBackground, window: window)
 	}
 
 	@IBAction func openInBrowser(_ sender: Any?) {
@@ -446,12 +449,13 @@ final class MainWindowController: NSWindowController, NSUserInterfaceValidations
 	}
 
 	@IBAction func openInBrowserUsingOppositeOfSettings(_ sender: Any?) {
+		guard let window else {
+			return
+		}
 		if !AppDefaults.openInBrowserInBackground {
-			window?.makeKeyAndOrderFront(self)
+			window.makeKeyAndOrderFront(self)
 		}
-		if let link = currentLink {
-			Browser.open(link, inBackground: !AppDefaults.openInBrowserInBackground)
-		}
+		Browser.open(selectedLinks, inBackground: !AppDefaults.openInBrowserInBackground, window: window)
 	}
 
 	@IBAction func nextUnread(_ sender: Any?) {
@@ -1149,6 +1153,10 @@ private extension MainWindowController {
 
 	var currentLink: String? {
 		return oneSelectedArticle?.preferredLink
+	}
+
+	var selectedLinks: [String] {
+		selectedArticles?.compactMap { $0.preferredLink } ?? []
 	}
 
 	// MARK: - State Restoration

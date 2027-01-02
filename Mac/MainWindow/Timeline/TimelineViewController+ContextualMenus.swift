@@ -86,10 +86,10 @@ extension TimelineViewController {
 
 	@objc func openInBrowserFromContextualMenu(_ sender: Any?) {
 
-		guard let menuItem = sender as? NSMenuItem, let urlString = menuItem.representedObject as? String else {
+		guard let menuItem = sender as? NSMenuItem, let urlStrings = menuItem.representedObject as? [String], let window = view.window else {
 			return
 		}
-		Browser.open(urlString, inBackground: false)
+		Browser.open(urlStrings, inBackground: false, window: window)
 	}
 
 	@objc func copyURLFromContextualMenu(_ sender: Any?) {
@@ -172,9 +172,13 @@ private extension TimelineViewController {
 			}
 		}
 
-		if articles.count == 1, let link = articles.first!.preferredLink {
+		let links = articles.compactMap { $0.preferredLink }
+		if !links.isEmpty {
 			menu.addSeparatorIfNeeded()
-			menu.addItem(openInBrowserMenuItem(link))
+			menu.addItem(openInBrowserMenuItem(links))
+		}
+
+		if articles.count == 1, let link = links.first {
 			menu.addSeparatorIfNeeded()
 			menu.addItem(copyArticleURLMenuItem(link))
 
@@ -258,9 +262,9 @@ private extension TimelineViewController {
 		return menuItem(menuText, #selector(markAllInFeedAsRead(_:)), feed)
 	}
 
-	func openInBrowserMenuItem(_ urlString: String) -> NSMenuItem {
+	func openInBrowserMenuItem(_ urlStrings: [String]) -> NSMenuItem {
 
-		return menuItem(NSLocalizedString("Open in Browser", comment: "Open in Browser"), #selector(openInBrowserFromContextualMenu(_:)), urlString)
+		return menuItem(NSLocalizedString("Open in Browser", comment: "Open in Browser"), #selector(openInBrowserFromContextualMenu(_:)), urlStrings)
 	}
 
 	func copyArticleURLMenuItem(_ urlString: String) -> NSMenuItem {
