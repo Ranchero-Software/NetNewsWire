@@ -500,7 +500,7 @@ final class MainTimelineViewController: UIViewController, UndoableCommandRunner 
 	override func canPerformAction(_ action: Selector, withSender sender: Any?) -> Bool {
 		if sender is UICommand {
 			switch action {
-			case #selector(showFeedInspector(_:)), #selector(openInBrowser(_:)), #selector(markAllAsRead(_:) as (Any?) -> Void), #selector(nextUnread(_:)):
+			case #selector(showFeedInspector(_:)), #selector(markAllAsRead(_:) as (Any?) -> Void), #selector(nextUnread(_:)):
 				return false
 			default:
 				break
@@ -510,11 +510,6 @@ final class MainTimelineViewController: UIViewController, UndoableCommandRunner 
 	}
 
 	// MARK: - IBActions
-
-	@objc func openInBrowser(_ sender: Any?) {
-		assert(coordinator != nil)
-		coordinator?.showBrowserForCurrentArticle()
-	}
 
 	@objc func openInAppBrowser(_ sender: Any?) {
 		assert(coordinator != nil)
@@ -537,19 +532,6 @@ final class MainTimelineViewController: UIViewController, UndoableCommandRunner 
 
 		if let source = sender as? UIBarButtonItem {
 			MarkAsReadAlertController.confirm(self, confirmTitle: title, sourceType: source) { [weak self] in
-				self?.coordinator?.markAsReadAndShowSidebar(articlesToMark)
-			}
-		}
-
-		if sender is UIKeyCommand {
-			guard let collectionView else {
-				return
-			}
-			guard let indexPath = collectionView.indexPathsForSelectedItems?.first, let contentView = collectionView.cellForItem(at: indexPath)?.contentView else {
-				return
-			}
-
-			MarkAsReadAlertController.confirm(self, confirmTitle: title, sourceType: contentView) { [weak self] in
 				self?.coordinator?.markAsReadAndShowSidebar(articlesToMark)
 			}
 		}

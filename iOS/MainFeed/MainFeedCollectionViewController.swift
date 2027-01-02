@@ -633,19 +633,6 @@ final class MainFeedCollectionViewController: UICollectionViewController, Undoab
 		}
 	}
 
-	@objc func markAllAsRead(_ sender: Any) {
-		guard let indexPath = collectionView.indexPathsForSelectedItems?.first, let contentView = collectionView.cellForItem(at: indexPath)?.contentView else {
-			return
-		}
-
-		let title = NSLocalizedString("Mark All as Read", comment: "Command")
-		let articlesToMark = coordinator.articles
-
-		MarkAsReadAlertController.confirm(self, confirmTitle: title, sourceType: contentView) { [weak self] in
-			self?.coordinator.markAsReadAndShowSidebar(articlesToMark)
-		}
-	}
-
 	@objc func navigateToTimeline(_ sender: Any?) {
 		coordinator.navigateToTimeline()
 	}
@@ -660,19 +647,6 @@ final class MainFeedCollectionViewController: UICollectionViewController, Undoab
 
 	@objc func selectNextUp(_ sender: Any?) {
 		coordinator.selectPrevFeed()
-	}
-
-	@objc func showFeedInspector(_ sender: Any?) {
-		coordinator.showFeedInspector()
-	}
-
-	// Menu items and key commands for these go on to RootSplitViewController,
-	// which knows when they're unavailable.
-	override func canPerformAction(_ action: Selector, withSender sender: Any?) -> Bool {
-		if sender is UICommand, action == #selector(markAllAsRead(_:)) || action == #selector(showFeedInspector(_:)) {
-			return false
-		}
-		return super.canPerformAction(action, withSender: sender)
 	}
 
 	// MARK: - API
