@@ -156,8 +156,12 @@ struct SidebarItemNode: Hashable, Sendable {
 		(preSearchTimelineFeed ?? timelineFeed)?.sidebarItemID
 	}
 
+	/// Nil when the timeline isn’t showing.
 	var markAllAsReadButton: UIBarButtonItem? {
-		mainTimelineViewController?.markAllAsReadButton
+		guard let mainTimelineViewController, mainTimelineViewController.viewIfLoaded?.window != nil else {
+			return nil
+		}
+		return mainTimelineViewController.markAllAsReadButton
 	}
 
 	// In collapsed mode, the article view is in the window only while it’s on top of the navigation stack.
