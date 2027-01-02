@@ -8,10 +8,10 @@
 import UIKit
 
 /// The iPad menu bar, organized to mirror the Mac app's menus.
-@MainActor enum AppCommands {
+@MainActor struct AppCommands {
 
 	static func buildMenus(with builder: UIMenuBuilder) {
-		// NetNewsWire has no rich-text editing, and Format’s Italic (⌘I)
+		// NetNewsWire has no rich-text editing, and Format’s Italic (cmd-I)
 		// conflicts with Get Feed Info. The macOS app has no Format menu either.
 		builder.remove(menu: .format)
 
@@ -34,9 +34,9 @@ private extension AppCommands {
 		}
 		let command = UIKeyCommand(title: title, action: action, input: input, modifierFlags: modifiers)
 
-		// Several of these shortcuts (⌘F, ⌥⌘F, ⌘I) are ones UIKit also binds to
-		// system text behavior, so the menu item has to win. The exceptions are ⌘→
-		// and ⇧⌘→, which move the cursor when a text field has focus.
+		// Several of these shortcuts (cmd-F, option-cmd-F, cmd-I) are ones UIKit also binds to
+		// system text behavior, so the menu item has to win. The exceptions are cmd-rightArrow
+		// and shift-cmd-rightArrow, which move the cursor when a text field has focus.
 		command.wantsPriorityOverSystemBehavior = input != UIKeyCommand.inputRightArrow
 		return command
 	}
@@ -66,7 +66,7 @@ private extension AppCommands {
 		let articleSearch = menuCommand(title: NSLocalizedString("Article Search", comment: "Article Search"), action: #selector(AppCommandResponder.articleSearch(_:)), input: "f", modifiers: [.command, .alternate])
 
 		// Keep the system Find menu (Find, Find Next, Find Previous) for Find in Article,
-		// minus Find and Replace: articles aren’t editable, and its ⌥⌘F is Article Search’s.
+		// minus Find and Replace: articles aren’t editable, and its option-cmd-F is Article Search’s.
 		builder.replaceChildren(ofMenu: .find) { children in
 			[articleSearch] + removingFindAndReplace(from: children)
 		}
@@ -102,7 +102,7 @@ private extension AppCommands {
 			menuCommand(title: NSLocalizedString("Hide Read Articles", comment: "Command"), action: #selector(AppCommandResponder.toggleReadArticlesFilter(_:)), input: "h", modifiers: [.command, .shift])
 		])
 
-		// The system's sidebar group already has Show Sidebar (⌃⌘S), so
+		// The system's sidebar group already has Show Sidebar (ctrl-cmd-S), so
 		// Hide Read Feeds joins it rather than adding its own toggle.
 		builder.replaceChildren(ofMenu: .sidebar) { $0 + [hideReadFeedsCommand] }
 		builder.insertSibling(timelineGroup, afterMenu: .sidebar)

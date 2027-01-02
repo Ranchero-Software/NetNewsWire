@@ -122,7 +122,7 @@ private extension KeyboardManager {
 		return flags
 	}
 
-	// The other ⌘ shortcuts are menu items. See AppCommands.
+	// The other cmd-key shortcuts are menu items. See AppCommands.
 	static func globalAuxilaryKeyCommands() -> [UIKeyCommand] {
 		var keys = [UIKeyCommand]()
 
