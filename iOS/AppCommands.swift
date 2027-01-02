@@ -2,6 +2,7 @@
 //  AppCommands.swift
 //  NetNewsWire-iOS
 //
+//  Created by Dave Marquard on 8/29/26.
 //  Copyright © 2026 Ranchero Software. All rights reserved.
 //
 
@@ -140,8 +141,9 @@ private extension AppCommands {
 		let readerGroup = UIMenu(title: "", options: .displayInline, children: [
 			menuCommand(title: NSLocalizedString("Show Reader View", comment: "Show Reader View"), action: #selector(RootSplitViewController.toggleReaderView(_:)), input: "r", modifiers: [.command, .shift]),
 			// RootSplitViewController titles these two from the Open Links in NetNewsWire setting.
-			menuCommand(title: NSLocalizedString("Open in Browser", comment: "Command"), action: #selector(RootSplitViewController.openArticleInBrowser(_:)), input: UIKeyCommand.inputRightArrow, modifiers: [.command]),
-			menuCommand(title: NSLocalizedString("Open in NetNewsWire", comment: "Open in NetNewsWire"), action: #selector(RootSplitViewController.openInBrowserUsingOppositeOfSettings(_:)), input: UIKeyCommand.inputRightArrow, modifiers: [.command, .shift]),
+			// These titles match the setting’s default.
+			menuCommand(title: NSLocalizedString("Open in NetNewsWire", comment: "Open in NetNewsWire"), action: #selector(RootSplitViewController.openArticleInBrowser(_:)), input: UIKeyCommand.inputRightArrow, modifiers: [.command]),
+			menuCommand(title: NSLocalizedString("Open in Browser", comment: "Command"), action: #selector(RootSplitViewController.openInBrowserUsingOppositeOfSettings(_:)), input: UIKeyCommand.inputRightArrow, modifiers: [.command, .shift]),
 			menuCommand(title: NSLocalizedString("Get Feed Info", comment: "Get Feed Info"), action: #selector(RootSplitViewController.showFeedInspector(_:)), input: "i", modifiers: [.command])
 		])
 
