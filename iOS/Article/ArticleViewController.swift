@@ -462,6 +462,10 @@ final class ArticleViewController: UIViewController {
 		currentWebViewController?.openInAppBrowser()
 	}
 
+	func openInSafariViewController() {
+		currentWebViewController?.openInSafariViewController()
+	}
+
 	func setScrollPosition(isShowingExtractedArticle: Bool, articleWindowScrollY: Int) {
 		currentWebViewController?.setScrollPosition(isShowingExtractedArticle: isShowingExtractedArticle, articleWindowScrollY: articleWindowScrollY)
 	}
@@ -502,6 +506,11 @@ extension ArticleViewController {
 		}
 		if action == #selector(find(_:)) || action == #selector(findNext(_:)) || action == #selector(findPrevious(_:)) {
 			return currentWebViewController?.findInteraction != nil
+		}
+		// Menu items and key commands for these go on to RootSplitViewController,
+		// which disables them when they're unavailable and keeps their titles current.
+		if sender is UICommand, action == #selector(toggleRead(_:)) || action == #selector(toggleReaderView(_:)) || action == #selector(nextUnread(_:)) {
+			return false
 		}
 		return super.canPerformAction(action, withSender: sender)
 	}

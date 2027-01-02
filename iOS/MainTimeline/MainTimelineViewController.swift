@@ -373,6 +373,10 @@ final class MainTimelineViewController: UIViewController, UndoableCommandRunner 
 		}
 	}
 
+	func focusSearch() {
+		navigationItem.searchController?.searchBar.becomeFirstResponder()
+	}
+
 	func showSearchAll() {
 		navigationItem.searchController?.isActive = true
 		navigationItem.searchController?.searchBar.selectedScopeButtonIndex = 1
@@ -489,6 +493,20 @@ final class MainTimelineViewController: UIViewController, UndoableCommandRunner 
 	@objc func showFeedInspector(_ sender: Any?) {
 		assert(coordinator != nil)
 		coordinator?.showFeedInspector()
+	}
+
+	// Menu items and key commands for these go on to RootSplitViewController,
+	// which knows when they're unavailable.
+	override func canPerformAction(_ action: Selector, withSender sender: Any?) -> Bool {
+		if sender is UICommand {
+			switch action {
+			case #selector(showFeedInspector(_:)), #selector(openInBrowser(_:)), #selector(markAllAsRead(_:) as (Any?) -> Void), #selector(nextUnread(_:)):
+				return false
+			default:
+				break
+			}
+		}
+		return super.canPerformAction(action, withSender: sender)
 	}
 
 	// MARK: - IBActions

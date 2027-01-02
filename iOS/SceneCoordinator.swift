@@ -574,6 +574,11 @@ struct SidebarItemNode: Hashable, Sendable {
 	}
 
 	func showSearch() {
+		// Clearing the feed selection would also clear the search results.
+		guard !isSearching else {
+			mainTimelineViewController?.focusSearch()
+			return
+		}
 		selectSidebarItem(indexPath: nil) {
 			self.rootSplitViewController.showColumn(.supplementary)
 			DispatchQueue.main.asyncAfter(deadline: .now()) {
@@ -1686,6 +1691,10 @@ struct SidebarItemNode: Hashable, Sendable {
 		}
 	}
 
+	var isShowingReaderView: Bool {
+		articleViewController?.currentState?.isShowingExtractedArticle ?? false
+	}
+
 	func toggleReaderViewForCurrentArticle() {
 		guard currentArticle != nil else {
 			return
@@ -1892,6 +1901,28 @@ struct SidebarItemNode: Hashable, Sendable {
 			return
 		}
 		UIApplication.shared.open(url, options: [:])
+	}
+
+	/// Opens the current article where the Open Links in NetNewsWire setting says,
+	/// or the other way when `invertingBrowserPreference` is true.
+	func openCurrentArticleLink(invertingBrowserPreference: Bool = false) {
+		if AppDefaults.useSystemBrowser != invertingBrowserPreference {
+			showBrowserForCurrentArticle()
+		} else {
+			articleViewController?.openInSafariViewController()
+		}
+	}
+
+	func findInArticle() {
+		articleViewController?.find(nil)
+	}
+
+	func findNextInArticle() {
+		articleViewController?.findNext(nil)
+	}
+
+	func findPreviousInArticle() {
+		articleViewController?.findPrevious(nil)
 	}
 
 	func showInAppBrowser() {
