@@ -514,11 +514,6 @@ final class MainTimelineViewController: UIViewController, UndoableCommandRunner 
 
 	// MARK: - IBActions
 
-	@objc func openInAppBrowser(_ sender: Any?) {
-		assert(coordinator != nil)
-		coordinator?.showInAppBrowser()
-	}
-
 	@IBAction func toggleFilter(_ sender: Any) {
 		assert(coordinator != nil)
 		coordinator?.toggleReadArticlesFilter()

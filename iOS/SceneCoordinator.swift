@@ -1708,7 +1708,7 @@ struct SidebarItemNode: Hashable, Sendable {
 		guard currentArticle != nil else {
 			return
 		}
-		articleViewController?.toggleReaderView(nil)
+		articleViewController?.toggleArticleExtractor(self)
 	}
 
 	func toggleRead(_ article: Article) {
