@@ -1029,8 +1029,7 @@ private extension MainWindowController {
 		}
 
 		window.contentView?.layoutSubtreeIfNeeded()
-		applyRememberedGeometry()
-		sidebarSplitViewItem?.isCollapsed = isSidebarHidden
+		applyRememberedGeometry(isSidebarHidden: isSidebarHidden)
 
 		if let firstResponderView, firstResponderView.window === window {
 			window.makeFirstResponder(firstResponderView)
@@ -1208,6 +1207,18 @@ private extension MainWindowController {
 			if let timelineView = contentSplitViewController?.splitView.arrangedSubviews.first {
 				rememberedColumnLayoutTimelineHeight = Int(floor(timelineView.frame.height))
 			}
+		}
+	}
+
+	/// Applies the remembered geometry, then hides or shows the sidebar.
+	func applyRememberedGeometry(isSidebarHidden: Bool) {
+		applyRememberedGeometry()
+		sidebarSplitViewItem?.isCollapsed = isSidebarHidden
+
+		// In a narrow window, the timeline’s full width may not have fit while the sidebar was expanded.
+		// <https://github.com/Ranchero-Software/NetNewsWire/issues/5590>
+		if isSidebarHidden, timelineLayout == .standard, rememberedStandardLayoutWidths.count == 3, rememberedStandardLayoutWidths[1] > 0 {
+			splitViewController?.splitView.setPosition(CGFloat(rememberedStandardLayoutWidths[1]), ofDividerAt: 1)
 		}
 	}
 
@@ -1607,8 +1618,7 @@ private extension MainWindowController {
 			rememberedStandardLayoutWidths = state.splitViewWidths
 		}
 		rememberedColumnLayoutTimelineHeight = state.columnLayoutTimelineHeight
-		applyRememberedGeometry()
-		sidebarSplitViewItem?.isCollapsed = state.isSidebarHidden
+		applyRememberedGeometry(isSidebarHidden: state.isSidebarHidden)
 	}
 
 	func configureToolbarView() {
