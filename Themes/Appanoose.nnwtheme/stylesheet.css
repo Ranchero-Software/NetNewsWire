@@ -71,11 +71,17 @@ a:hover {
 	color: var(--attribution-color);
 }
 
+.dateColumn {
+	flex-shrink: 0;
+	margin-inline: auto 0;
+}
+
 body .header {
 	padding: 6px;
 	border: 1px solid var(--header-footer-border-color);
 	border-radius: 4px;
 	display: flex;
+	flex-wrap: wrap;
 }
 
 body .footer {
@@ -109,7 +115,8 @@ body > .systemMessage {
 	display: inline-block;
 	vertical-align: middle;
 	text-align: left;
-	flex: 20 1 auto;
+	flex: 20 1 6em;
+	min-width: 0;
 	color: var(--attribution-color);
 }
 
