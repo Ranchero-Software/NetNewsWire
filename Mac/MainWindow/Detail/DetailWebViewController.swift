@@ -78,6 +78,9 @@ final class DetailWebViewController: NSViewController {
 	// which windowDidScroll messages still arriving from the previous article can overwrite.
 	private var pendingScrollRestorationY: CGFloat?
 
+	// The most recent load from reloadHTML. Earlier loads can still finish after it starts.
+	private var currentNavigation: WKNavigation?
+
 	// The page posts windowDidScroll continuously while scrolling, including during momentum.
 	private var lastWindowDidScrollMessageDate: Date?
 	private static let recentScrollInterval: TimeInterval = 0.2
@@ -270,7 +273,7 @@ extension DetailWebViewController: WKNavigationDelegate, WKUIDelegate {
 
 		removeOldWebViews()
 
-		if let pendingScrollRestorationY {
+		if let pendingScrollRestorationY, navigation === currentNavigation {
 			webView.evaluateJavaScript("window.scrollTo(0, \(pendingScrollRestorationY));")
 			self.pendingScrollRestorationY = nil
 		}
@@ -423,7 +426,7 @@ private extension DetailWebViewController {
 		}
 
 		WebViewConfiguration.addContentBlockingRules(to: webView)
-		webView.loadHTMLString(html, baseURL: URL(string: rendering.baseURL))
+		currentNavigation = webView.loadHTMLString(html, baseURL: URL(string: rendering.baseURL))
 	}
 
 	func fetchScrollInfo() async -> ScrollInfo? {

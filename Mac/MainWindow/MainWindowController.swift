@@ -69,7 +69,7 @@ final class MainWindowController: NSWindowController, NSUserInterfaceValidations
 		}
 	}
 	private var searchSmartFeed: SmartFeed?
-	private var restoreArticleWindowScrollY: CGFloat?
+	private var restoredScrollPosition: RestoredScrollPosition?
 	// Holds the split view controller and the status bar.
 	private let mainWindowContentViewController = MainWindowContentViewController()
 	private var mouseoverLink: String? {
@@ -795,8 +795,7 @@ extension MainWindowController: TimelineContainerViewControllerDelegate {
 					detailState = .loading
 					startArticleExtractorForCurrentLink()
 				} else {
-					detailState = .article(articles.first!, restoreArticleWindowScrollY)
-					restoreArticleWindowScrollY = nil
+					detailState = .article(articles.first!, takeRestoredScrollY(for: articles.first!))
 				}
 			} else {
 				detailState = .multipleSelection
@@ -895,8 +894,7 @@ extension MainWindowController: ArticleExtractorDelegate {
 		// Replace the Loading page with the article’s own content.
 		// <https://github.com/Ranchero-Software/NetNewsWire/issues/5429>
 		if let article = oneSelectedArticle, articleExtractor?.state != .cancelled, detailViewController?.state(for: timelineSourceMode) == .loading {
-			let detailState = DetailState.article(article, restoreArticleWindowScrollY)
-			restoreArticleWindowScrollY = nil
+			let detailState = DetailState.article(article, takeRestoredScrollY(for: article))
 			detailViewController?.setState(detailState, mode: timelineSourceMode)
 		}
 		makeToolbarValidate()
@@ -905,8 +903,7 @@ extension MainWindowController: ArticleExtractorDelegate {
 	func articleExtractionDidComplete(extractedArticle: ExtractedArticle) {
 		if let article = oneSelectedArticle, articleExtractor?.state != .cancelled {
 			isShowingExtractedArticle = true
-			let detailState = DetailState.extracted(article, extractedArticle, restoreArticleWindowScrollY)
-			restoreArticleWindowScrollY = nil
+			let detailState = DetailState.extracted(article, extractedArticle, takeRestoredScrollY(for: article))
 			detailViewController?.setState(detailState, mode: timelineSourceMode)
 			makeToolbarValidate()
 		}
@@ -1270,14 +1267,33 @@ private extension MainWindowController {
 
 		sidebarViewController?.restoreState(from: state.sidebarWindowState)
 
+		let isShowingExtractedArticle = state.detailWindowState?.isShowingExtractedArticle ?? false
+		let scrollPosition = RestoredScrollPosition(state)
+
+		// Restoring the timeline selects the article, which uses the scroll position right away.
+		// <https://github.com/Ranchero-Software/NetNewsWire/issues/5653>
+		if !isShowingExtractedArticle {
+			restoredScrollPosition = scrollPosition
+		}
 		timelineContainerViewController?.restoreState(from: state.timelineWindowState)
 		focusTimelineIfSidebarIsCollapsed()
-		restoreArticleWindowScrollY = state.detailWindowState?.windowScrollY
 
-		let isShowingExtractedArticle = state.detailWindowState?.isShowingExtractedArticle ?? false
+		// The scroll position is for the extracted article, not the regular article that shows first.
 		if isShowingExtractedArticle {
+			restoredScrollPosition = scrollPosition
 			startArticleExtractorForCurrentLink()
 		}
+	}
+
+	/// The restored scroll position, if it’s for this article. Clears it either way, so it’s used at most once.
+	func takeRestoredScrollY(for article: Article) -> CGFloat? {
+		defer {
+			restoredScrollPosition = nil
+		}
+		guard let restoredScrollPosition, restoredScrollPosition.articleKey == ArticleIdentityKey(article) else {
+			return nil
+		}
+		return restoredScrollPosition.scrollY
 	}
 
 	// MARK: - Command Validation
@@ -1699,5 +1715,22 @@ private extension MainWindowController {
 		} else {
 			toolbarView.timelineUnreadIndicatorPosition = nil
 		}
+	}
+}
+
+// MARK: - RestoredScrollPosition
+
+/// The article view scroll position from state restoration, and the article it belongs to.
+private struct RestoredScrollPosition {
+
+	let articleKey: ArticleIdentityKey
+	let scrollY: CGFloat
+
+	init?(_ state: MainWindowState) {
+		guard let accountID = state.timelineWindowState?.selectedAccountID, let articleID = state.timelineWindowState?.selectedArticleID, let scrollY = state.detailWindowState?.windowScrollY else {
+			return nil
+		}
+		self.articleKey = ArticleIdentityKey(accountID: accountID, articleID: articleID)
+		self.scrollY = scrollY
 	}
 }
